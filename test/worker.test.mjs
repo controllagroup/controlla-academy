@@ -20,7 +20,7 @@ const seed = () => ({
   accounts: { u1: { email: 'u1@x.com', name: 'Maria', role: 'usuario', company_ids: ['alfa'] }, u9: { email: 'adm@x.com', name: 'Admin', role: 'admin', company_ids: [] } },
   learners: { u1: { id: 'u1', email: 'u1@x.com', name: 'Maria', last_access: '2026-01-01' } }
 });
-const user = { id: 'u1', email: 'u1@x.com', name: 'Maria', manager: false, companyIds: ['alfa'] };
+const user = { id: 'u1', email: 'u1@x.com', name: 'Maria Souza', manager: false, companyIds: ['alfa'] };
 const admin = { id: 'u9', email: 'adm@x.com', name: 'Admin', manager: true, companyIds: [] };
 
 async function call(db, who, method, path, body) {
@@ -98,4 +98,11 @@ test('/admin.js só é entregue a administradores', async () => {
   const ok = await call(db, admin, 'GET', '/admin.js');
   assert.equal(ok.status, 200);
   assert.match(ok.headers.get("content-type"), /javascript/);
+});
+
+test('certificado mostra o nome ATUAL do perfil, não o nome de quando foi emitido', async () => {
+  const db = await withCertificate();
+  const html = await (await call(db, { ...user, name: 'Maria Silva Souza' }, 'GET', '/api/certificados/b1-3')).text();
+  assert.ok(html.includes('Maria Silva Souza'));
+  assert.equal(html.includes('>Maria Souza<'), false);
 });

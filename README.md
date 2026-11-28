@@ -18,6 +18,10 @@ A aplicação usa Firebase Authentication (login e redefinição de senha) e Fir
 
 Os papéis antigos `gestor` e `colaborador` continuam sendo aceitos (`gestor` = `admin`).
 
+## Meu perfil
+
+Todo usuário tem a tela **Meu perfil**: edita o **nome completo** (é o nome impresso nos certificados, inclusive nos já emitidos) e **altera a senha** (exige a senha atual, mínimo de 8 caracteres, limite de 5 tentativas a cada 15 minutos; as outras sessões são encerradas). E-mail e empresas são definidos pela Controlla.
+
 ## Telas do administrador
 
 **Empresas**, **Usuários**, **Trilhas** (trilha → módulo → aula), **Liberações** e **Painel** (acompanhamento por empresa e módulo). Módulos criados pelas telas ainda não têm avaliação nem certificado; as avaliações dos módulos importados continuam valendo.

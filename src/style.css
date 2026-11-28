@@ -68,3 +68,4 @@ td:first-child{display:block;text-align:left;font-size:1rem}
 td:first-child::before{content:none}
 td[colspan]::before{content:none}
 }
+.vh{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}

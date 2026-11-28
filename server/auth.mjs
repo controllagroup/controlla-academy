@@ -66,6 +66,18 @@ async function sendReset(email){
     });
   if(!response.ok)throw new Error('FIREBASE_PASSWORD_RESET_REQUEST_FAILED');
 }
+export async function signInWithPassword(email,password){
+  if(!firebaseApiKey)throw new Error('FIREBASE_API_KEY_NOT_CONFIGURED');
+  const response=await fetch('https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key='+
+    encodeURIComponent(firebaseApiKey),{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({email,password,returnSecureToken:true})
+    });
+  return response.ok?(await response.json()).idToken:null;
+}
+export const createSessionToken=idToken=>auth.createSessionCookie(idToken,{expiresIn:sessionTtl});
+export const sessionCookieHeader=token=>setCookie(token,sessionTtl/1000);
+export {rateLimit};
 async function authenticate(request){
   const token=sessionValue(request);
   if(!validToken(token))return null;

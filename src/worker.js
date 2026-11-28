@@ -51,8 +51,9 @@ async function readPayload(request) {
   } catch { return null; }
 }
 
-function certificate(env, group, record) {
-  const body=env.certificateHtml({name:record.certificate_name,moduleTitle:group.title,trackTitle:group.track,
+function certificate(env, group, record, currentName) {
+  // Usa o nome atual do perfil; o nome gravado na emissão é só reserva.
+  const body=env.certificateHtml({name:currentName||record.certificate_name,moduleTitle:group.title,trackTitle:group.track,
     score:record.certified_score,issuedAt:record.certified_at,certificateId:record.certificate_id});
   return new Response(body,{headers:{...securityHeaders,'Content-Type':'text/html; charset=utf-8',
     'Content-Security-Policy':pagePolicy}});
@@ -62,7 +63,7 @@ async function assessment(env, db, group, user, get, post, payload, now, wantsCe
   const ref=db.collection('learners').doc(user.id).collection('assessments').doc(group.id);
   const snapshot=await ref.get();
   const record=snapshot.exists?snapshot.data():null;
-  if(wantsCertificate&&get)return record?.certificate_id?certificate(env,group,record):deny('Certificado ainda indisponível.',404);
+  if(wantsCertificate&&get)return record?.certificate_id?certificate(env,group,record,user.name):deny('Certificado ainda indisponível.',404);
   if(wantsCertificate||(!get&&!post))return deny('Página indisponível.',404);
   const progressSnapshot=await db.collection('learners').doc(user.id).collection('progress').get();
   const completed=new Set(progressSnapshot.docs.filter(doc=>doc.data().completed_at).map(doc=>doc.id));

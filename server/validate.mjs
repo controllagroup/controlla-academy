@@ -83,3 +83,19 @@ export function makeId(title, taken = new Set()) {
     if (!taken.has(id)) return id;
   }
 }
+
+export function validateProfile(input = {}) {
+  const name = String(input.name ?? '').replace(/\s+/g, ' ').trim();
+  if (name.length < 2) return fail('Informe seu nome completo.');
+  if (name.length > 200) return fail('O nome aceita até 200 caracteres.');
+  return ok({ name });
+}
+
+export function validatePassword(current, next) {
+  const now = String(current ?? ''), wanted = String(next ?? '');
+  if (!now) return fail('Informe a senha atual.');
+  if (wanted.length < 8) return fail('A nova senha deve ter pelo menos 8 caracteres.');
+  if (wanted.length > 128) return fail('A nova senha aceita até 128 caracteres.');
+  if (wanted === now) return fail('A nova senha deve ser diferente da atual.');
+  return ok({ current: now, next: wanted });
+}

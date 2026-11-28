@@ -10,9 +10,10 @@ function setup(user, seedData = {}) {
   const db = createFakeDb(seedData);
   const seen = [];
   const app = { fetch: async (request, env, who) => { seen.push({ env, who }); return new Response('app'); } };
-  const ctx = { app, db, auth: createFakeAuth(), store: createCatalogStore(db), user, legacyCatalog: legacy, validOrigin: () => true };
-  const run = path => dispatch(new Request('https://x.test' + path), ctx);
-  return { seen, run };
+  const session = { signIn: async () => 'tok', createSession: async () => 's', sessionCookie: t => 'c=' + t, rateLimit: async () => true };
+  const ctx = { app, db, auth: createFakeAuth([{ uid: 'u', email: 'u@x.com' }]), store: createCatalogStore(db), user, legacyCatalog: legacy, validOrigin: () => true, session };
+  const run = (path, init) => dispatch(new Request('https://x.test' + path, init), ctx);
+  return { seen, run, db };
 }
 
 test('sem usuário: encaminha ao app com user null', async () => {
@@ -45,4 +46,20 @@ test('usuário sem empresas em banco migrado: catálogo vazio, sem lançar', asy
   const { seen, run } = setup({ id: 'u', manager: false, companyIds: [] }, { meta: { migration: { done_at: 'x' } } });
   await run('/api/home');
   assert.deepEqual(seen[0].env.access.catalog, []);
+});
+
+test('/api/perfil vai para o perfil, não para o app', async () => {
+  const { seen, run, db } = setup({ id: 'u', email: 'u@x.com', name: 'Antigo', manager: false, companyIds: [] });
+  const r = await run('/api/perfil', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: 'Nome Novo' }) });
+  assert.equal(r.status, 200);
+  assert.equal((await r.json()).name, 'Nome Novo');
+  assert.equal(seen.length, 0);
+  assert.equal(db.dump()['accounts/u'].name, 'Nome Novo');
+});
+
+test('/api/senha sem sessão não chega ao perfil', async () => {
+  const { seen, run } = setup(null);
+  await run('/api/senha', { method: 'POST', body: '{}' });
+  assert.equal(seen.length, 1);
+  assert.equal(seen[0].who, null);
 });

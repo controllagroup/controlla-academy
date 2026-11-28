@@ -70,3 +70,21 @@ test('makeId gera slug sem acentos e evita colisão', () => {
   const taken = new Set();
   for (let i = 0; i < 50; i++) { const id = makeId('x', taken); assert.equal(taken.has(id), false); taken.add(id); }
 });
+
+import { validateProfile, validatePassword } from '../server/validate.mjs';
+
+test('validateProfile: aparar, juntar espaços e limitar o nome', () => {
+  assert.deepEqual(validateProfile({ name: '  Maria   de  Souza ' }), { ok: true, value: { name: 'Maria de Souza' } });
+  assert.equal(validateProfile({ name: ' ' }).ok, false);
+  assert.equal(validateProfile({ name: 'A' }).ok, false);
+  assert.equal(validateProfile({ name: 'x'.repeat(201) }).ok, false);
+  assert.equal(validateProfile({}).ok, false);
+});
+
+test('validatePassword: mínimo de 8, diferente da atual, limite de tamanho', () => {
+  assert.equal(validatePassword('antiga123', 'nova12345').ok, true);
+  assert.equal(validatePassword('antiga123', 'curta1').ok, false);
+  assert.equal(validatePassword('igual12345', 'igual12345').ok, false);
+  assert.equal(validatePassword('', 'nova12345').ok, false);
+  assert.equal(validatePassword('antiga123', 'x'.repeat(129)).ok, false);
+});

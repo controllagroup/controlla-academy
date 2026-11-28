@@ -9,6 +9,7 @@ const shapes = {
  people:'<circle cx="9" cy="8" r="3"/><path d="M3 20v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2m2-15a3 3 0 0 1 0 6m1 3a4 4 0 0 1 3 4v2"/>',
  play:'<path d="m8 5 12 7-12 7z"/>',
  check:'<path d="m4 12 5 5L20 6"/>',
+ user:'<circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/>',
  file:'<path d="M6 3h8l4 4v14H6zM9 12h6m-6 4h6M14 3v5h4"/>'
 };
 const icon = name => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+shapes[name]+'</svg>';
@@ -53,12 +54,15 @@ function flash(message) {
   clearTimeout(timer);
   timer=setTimeout(()=>{notice.textContent='';},4500);
 }
+function renderAccount() {
+  const initials=state.user.name.split(/\s+/).slice(0,2).map(part=>part[0]).join('').toUpperCase();
+  document.querySelector('#account').innerHTML='<span class="avatar">'+esc(initials)+'</span><span><strong>'+esc(state.user.name)+'</strong><small>'+(state.manager?'Administrador':'Usuário')+(state.companies.length?' · '+esc(state.companies.map(company=>company.name).join(', ')):'')+'</small><form method="post" action="/logout"><button class="btn quiet">Sair</button></form></span>';
+}
 async function load() {
   state=await api('home');
   lessons=state.catalog.flatMap(group=>group.lessons);
   progress=new Map(state.progress.map(row=>[row.lesson_id,row]));
-  const initials=state.user.name.split(/\s+/).slice(0,2).map(part=>part[0]).join('').toUpperCase();
-  document.querySelector('#account').innerHTML='<span class="avatar">'+esc(initials)+'</span><span><strong>'+esc(state.user.name)+'</strong><small>'+(state.manager?'Administrador':'Usuário')+(state.companies.length?' · '+esc(state.companies.map(company=>company.name).join(', ')):'')+'</small><form method="post" action="/logout"><button class="btn quiet">Sair</button></form></span>';
+  renderAccount();
 }
 const completed = items => items.filter(item=>progress.get(item.id)?.completed_at).length;
 function stat(label,value,symbol) {
@@ -116,6 +120,23 @@ function myProgress() {
   const recent=[...progress.values()].sort((a,b)=>b.opened_at.localeCompare(a.opened_at)).map(row=>lessons.find(item=>item.id===row.lesson_id)).filter(Boolean);
   return '<h1 class="page-title">Meu progresso</h1><div class="stats">'+stat('Conteúdos acessados',recent.length,'play')+stat('Conteúdos concluídos',completed(lessons),'check')+stat('Módulos concluídos',state.catalog.filter(group=>completed(group.lessons)===group.lessons.length).length,'book')+'</div><section class="section"><h2>Atividade recente</h2>'+(recent.length?rows(recent):blank('Suas aulas e materiais acessados aparecerão aqui.'))+'</section><section class="section"><h2>Meus certificados</h2>'+(state.certificates.length?'<div class="rows">'+state.certificates.map(item=>'<a class="row" href="/api/certificados/'+esc(item.module_id)+'" target="_blank" rel="noopener">'+tile('check')+'<span><strong>'+esc(item.title)+'</strong><small>'+esc(item.track)+' · '+item.certified_score*20+'% · '+formatDate(item.certified_at)+'</small></span><span class="pill">Abrir certificado</span></a>').join('')+'</div>':blank('Seus certificados aparecerão aqui quando você for aprovado em uma avaliação.'))+'</section><section class="section"><h2>Progresso por módulo</h2><div class="grid section">'+cards(state.catalog)+'</div></section>';
 }
+function profilePage() {
+  const companyNames=state.companies.map(company=>company.name).join(', ');
+  return '<h1 class="page-title">Meu perfil</h1><p class="sub">Seus dados aparecem nos certificados.</p>'+
+    '<section class="panel section"><h2>Dados pessoais</h2><form class="admin-form" id="profile-form">'+
+    '<label>Nome completo (como deve aparecer no certificado)<input name="name" required minlength="2" maxlength="200" autocomplete="name" value="'+esc(state.user.name)+'"></label>'+
+    '<label>E-mail<input value="'+esc(state.user.email)+'" readonly></label>'+
+    (companyNames?'<label>Empresas<input value="'+esc(companyNames)+'" readonly></label>':'')+
+    '<p class="sub">O e-mail e as empresas são definidos pela Controlla. Ao salvar o nome, os certificados passam a exibir o nome novo.</p>'+
+    '<div class="actions"><button class="btn">Salvar dados</button></div></form></section>'+
+    '<section class="panel section"><h2>Alterar senha</h2><form class="admin-form" id="password-form">'+
+    '<input class="vh" type="text" name="username" autocomplete="username" tabindex="-1" aria-hidden="true" value="'+esc(state.user.email)+'">'+
+    '<label>Senha atual<input type="password" name="current_password" autocomplete="current-password" required maxlength="256"></label>'+
+    '<label>Nova senha (mínimo de 8 caracteres)<input type="password" name="new_password" autocomplete="new-password" required minlength="8" maxlength="128"></label>'+
+    '<label>Confirmar nova senha<input type="password" name="confirm_password" autocomplete="new-password" required minlength="8" maxlength="128"></label>'+
+    '<p class="sub">Ao alterar a senha, as outras sessões abertas são encerradas.</p>'+
+    '<div class="actions"><button class="btn">Alterar senha</button></div></form></section>';
+}
 function teamRows() {
   const selection=team.catalog.find(group=>group.id===teamModule);
   const relevant=selection?.lessons||team.catalog.flatMap(group=>group.lessons);
@@ -139,7 +160,7 @@ function teamPage() {
 function render() {
   const [page,query]=route().split('?');
   const active=(page.startsWith('modulo/')||page.startsWith('avaliacao/'))?'catalogo':page;
-  const links=[['inicio','Início','home'],['catalogo','Treinamentos','book'],['progresso','Meu progresso','chart']];
+  const links=[['inicio','Início','home'],['catalogo','Treinamentos','book'],['progresso','Meu progresso','chart'],['perfil','Meu perfil','user']];
   if (state.manager) links.push(['empresas','Empresas','people'],['usuarios','Usuários','people'],['trilhas','Trilhas','book'],['liberacoes','Liberações','check'],['gestao','Painel','chart']);
   nav.innerHTML=links.map(([id,label,symbol])=>'<a href="#'+id+'" '+(id===active?'aria-current="page"':'')+'>'+icon(symbol)+esc(label)+'</a>').join('');
   let body;
@@ -147,6 +168,7 @@ function render() {
   else if(page.startsWith('modulo/')) body=modulePage(page.split('/')[1],new URLSearchParams(query).get('q'));
   else if(page.startsWith('avaliacao/')) body=quizPage(page.split('/')[1]);
   else if(page==='progresso') body=myProgress();
+  else if(page==='perfil') body=profilePage();
   else if(page==='gestao') body=teamPage();
   else if(adminPages.includes(page)&&state.manager) body=adminBody??'<p role="status">Carregando…</p>';
   else body=home();
@@ -233,6 +255,20 @@ main.addEventListener('submit',async event=>{
   const form=event.target, fields=new FormData(form), submit=form.querySelector('button');
   submit.disabled=true;
   try {
+    if(form.id==='profile-form'){
+      const data=await api('perfil',{name:fields.get('name')});
+      state.user.name=data.name;
+      renderAccount();
+      render();
+      flash('Dados salvos. O nome já vale nos certificados.');
+    }
+    if(form.id==='password-form'){
+      if(fields.get('new_password')!==fields.get('confirm_password'))throw new Error('A confirmação não confere com a nova senha.');
+      await api('senha',{current_password:fields.get('current_password'),new_password:fields.get('new_password')});
+      form.reset();
+      flash('Senha alterada. Voltando ao início…');
+      setTimeout(()=>location.assign('/'),1400);
+    }
     if(form.id==='quiz-form'){
       const id=form.dataset.module;
       const response=await api('avaliacoes/'+id,{answers:Array.from({length:5},(_,i)=>fields.has('q'+i)?Number(fields.get('q'+i)):null)});

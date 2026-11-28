@@ -35,7 +35,21 @@ const users = {
   sem: { id: 'u-sem', email: 'diego@cliente.local', name: 'Diego Sem Empresa', manager: false, companyIds: [] }
 };
 const store = createCatalogStore(db);
-const auth = createFakeAuth();
+const auth = createFakeAuth(Object.values(users).map(user => ({ uid: user.id, email: user.email, displayName: user.name })));
+// Senha de exemplo de todos os usuários locais: Senha@123 (troca de senha funciona só em memória).
+const passwords = new Map(Object.values(users).map(user => [user.email, 'Senha@123']));
+const updateUser = auth.updateUser.bind(auth);
+auth.updateUser = async (uid, props) => {
+  const user = Object.values(users).find(item => item.id === uid);
+  if (props.password && user) passwords.set(user.email, props.password);
+  return updateUser(uid, props);
+};
+const session = {
+  signIn: async (email, password) => (passwords.get(email) === password ? 'dev-token' : null),
+  createSession: async () => 'dev-session',
+  sessionCookie: () => 'dev-session=1; Path=/',
+  rateLimit: async () => true
+};
 
 createServer(async (req, res) => {
   try {
@@ -47,7 +61,9 @@ createServer(async (req, res) => {
       return;
     }
     const cookie = /dev-user=(\w+)/.exec(req.headers.cookie ?? '')?.[1];
-    const user = users[cookie] ?? users.admin;
+    const base = users[cookie] ?? users.admin;
+    // Como em produção, o nome vem da conta no banco a cada requisição.
+    const user = { ...base, name: (await db.collection('accounts').doc(base.id).get()).data()?.name || base.name };
     if (url.pathname === '/logout') { res.writeHead(302, { Location: '/' }).end(); return; }
     const chunks = [];
     for await (const chunk of req) chunks.push(chunk);
@@ -55,7 +71,7 @@ createServer(async (req, res) => {
       method: req.method, headers: Object.fromEntries(Object.entries(req.headers).filter(([k]) => k !== 'content-length')),
       ...(req.method === 'GET' || req.method === 'HEAD' ? {} : { body: Buffer.concat(chunks) })
     });
-    const response = await dispatch(request, { app, db, auth, store, user, legacyCatalog, validOrigin });
+    const response = await dispatch(request, { app, db, auth, store, user, legacyCatalog, validOrigin, session });
     res.writeHead(response.status, Object.fromEntries(response.headers)).end(Buffer.from(await response.arrayBuffer()));
   } catch (error) {
     console.error(error);
