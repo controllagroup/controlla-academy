@@ -2,7 +2,7 @@ import { canRelease } from './access.mjs';
 import { importLegacy } from './migrate.mjs';
 import { normalizeEmail, validEmail } from './accounts.mjs';
 import { upsertUser } from './users.mjs';
-import { DETAIL_COLUMNS, SUMMARY_COLUMNS, buildReport, detailRows, summaryRows, toCsv } from './report.mjs';
+import { DETAIL_COLUMNS, QUALITY_COLUMNS, SUMMARY_COLUMNS, buildQuality, buildReport, detailRows, qualityRows, summaryRows, toCsv } from './report.mjs';
 import { makeId, validateCompany, validateLesson, validateModule, validateQuestion, validateTrack, validateUser } from './validate.mjs';
 
 const MAX_BODY = 16384;
@@ -217,28 +217,32 @@ route('POST', '/api/admin/aulas', async (ctx, body) => {
 // ---- Painel e relatórios ----
 async function reportData(ctx, url) {
   const group = async name => (await ctx.db.collectionGroup(name).get()).docs.map(doc => ({ user_id: doc.ref.parent.parent.id, lesson_id: doc.id, module_id: doc.id, ...doc.data() }));
-  const [learners, accounts, companies, tracks, modules, meta, progress, watch, assessments] = await Promise.all([
+  const [learners, accounts, companies, tracks, modules, meta, progress, watch, assessments, ratings, quizzes] = await Promise.all([
     rows(ctx.db, 'learners'), rows(ctx.db, 'accounts'), rows(ctx.db, 'companies'), rows(ctx.db, 'tracks'), rows(ctx.db, 'modules'), rows(ctx.db, 'lesson_meta'),
-    group('progress'), group('watch'), group('assessments')
+    group('progress'), group('watch'), group('assessments'), group('ratings'), group('lessonquiz')
   ]);
   const durations = Object.fromEntries(meta.map(item => [item.id, item.duration]));
   const filters = { companyId: url.searchParams.get('empresa') ?? '', trackId: url.searchParams.get('trilha') ?? '' };
-  return { companies, tracks, ...buildReport({ learners, accounts, progress, watch, assessments, companies, tracks, modules, durations, ...filters }) };
+  return {
+    companies, tracks, ...buildReport({ learners, accounts, progress, watch, assessments, companies, tracks, modules, durations, ratings, quizzes, ...filters }),
+    quality: buildQuality({ modules, tracks, accounts, ratings, quizzes, ...filters })
+  };
 }
 
 route('GET', '/api/admin/painel', async (ctx, body, url) => {
   const data = await reportData(ctx, url);
   return json({
-    users: data.users, byCompany: data.byCompany, byTrack: data.byTrack, details: data.details.slice(0, 5000),
+    users: data.users, byCompany: data.byCompany, byTrack: data.byTrack, quality: data.quality, details: data.details.slice(0, 5000),
     companies: data.companies.map(({ id, name }) => ({ id, name })), tracks: data.tracks.map(({ id, title }) => ({ id, title }))
   });
 });
 
 route('GET', '/api/admin/relatorio', async (ctx, body, url) => {
   const kind = url.searchParams.get('tipo');
-  if (!['resumo', 'detalhe'].includes(kind)) return deny('Tipo de relatório inválido.');
+  if (!['resumo', 'detalhe', 'qualidade'].includes(kind)) return deny('Tipo de relatório inválido.');
   const data = await reportData(ctx, url);
-  const csv = kind === 'resumo' ? toCsv(SUMMARY_COLUMNS, summaryRows(data.users)) : toCsv(DETAIL_COLUMNS, detailRows(data.details));
+  const csv = kind === 'resumo' ? toCsv(SUMMARY_COLUMNS, summaryRows(data.users))
+    : kind === 'qualidade' ? toCsv(QUALITY_COLUMNS, qualityRows(data.quality)) : toCsv(DETAIL_COLUMNS, detailRows(data.details));
   return new Response(csv, { status: 200, headers: {
     'Content-Type': 'text/csv; charset=utf-8', 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff',
     'Content-Disposition': `attachment; filename="controlla-academy-${kind}-${new Date().toISOString().slice(0, 10)}.csv"`

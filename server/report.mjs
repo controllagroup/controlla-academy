@@ -12,13 +12,14 @@ const groupBy = (rows, key) => {
 // Retorna { users, details, byCompany, byTrack }.
 export function buildReport({
   learners = [], accounts = [], progress = [], watch = [], assessments = [], companies = [], tracks = [], modules = [],
-  durations = {}, companyId = '', trackId = ''
+  durations = {}, companyId = '', trackId = '', ratings = [], quizzes = []
 }) {
   const companyById = new Map(companies.map(company => [company.id, company]));
   const trackById = new Map(tracks.map(track => [track.id, track]));
   const learnerById = new Map(learners.map(learner => [learner.id, learner]));
   const progressBy = groupBy(progress, 'user_id'), watchBy = groupBy(watch, 'user_id');
   const certificatesBy = groupBy(assessments.filter(item => item.certificate_id), 'user_id');
+  const ratingsBy = groupBy(ratings, 'user_id'), quizBy = groupBy(quizzes, 'user_id');
 
   const users = [], details = [];
   const trackStats = new Map(); // trackId -> { access:Set, started:Set, completed:Set, wall }
@@ -43,6 +44,8 @@ export function buildReport({
     const known = new Map(lessons.map(lesson => [lesson.id, lesson]));
     const done = new Map((progressBy.get(account.id) ?? []).filter(row => known.has(row.lesson_id)).map(row => [row.lesson_id, row]));
     const seen = new Map((watchBy.get(account.id) ?? []).filter(row => known.has(row.lesson_id)).map(row => [row.lesson_id, row]));
+    const rated = new Map((ratingsBy.get(account.id) ?? []).filter(row => known.has(row.lesson_id)).map(row => [row.lesson_id, row]));
+    const quizzed = new Map((quizBy.get(account.id) ?? []).filter(row => known.has(row.lesson_id)).map(row => [row.lesson_id, row]));
 
     let wall = 0, content = 0, covered = 0, totalSeconds = 0, completedCount = 0, maxRate = 0;
     for (const lesson of lessons) {
@@ -60,12 +63,15 @@ export function buildReport({
       completedPercent: pct(completedCount, lessons.length),
       wallSeconds: Math.round(wall), contentSeconds: Math.round(content), averageRate: wall ? Math.round(content / wall * 100) / 100 : 1, maxRate,
       coveredSeconds: Math.round(covered), totalSeconds, coveredPercent: pct(covered, totalSeconds),
-      certificates: (certificatesBy.get(account.id) ?? []).length
+      certificates: (certificatesBy.get(account.id) ?? []).length,
+      quizzesTaken: quizzed.size,
+      quizFirstAverage: quizzed.size ? Math.round([...quizzed.values()].reduce((sum, row) => sum + (row.first_percent ?? 0), 0) / quizzed.size) : null,
+      ratingsGiven: rated.size
     });
 
     for (const lesson of lessons) {
-      const row = seen.get(lesson.id), entry = done.get(lesson.id);
-      if (!row && !entry) continue;
+      const row = seen.get(lesson.id), entry = done.get(lesson.id), rating = rated.get(lesson.id), quiz = quizzed.get(lesson.id);
+      if (!row && !entry && !rating && !quiz) continue;
       const duration = lesson.duration || row?.duration || 0;
       details.push({
         userId: account.id, user: account.name ?? '', email: account.email ?? '', companies: userCompanies.map(company => company.name).join(', '),
@@ -73,7 +79,8 @@ export function buildReport({
         status: entry?.completed_at ? 'Concluída' : 'Em andamento', openedAt: entry?.opened_at ?? null, completedAt: entry?.completed_at ?? null,
         watchedPercent: duration && row ? Math.min(100, pct(row.unique_seconds ?? 0, duration)) : null,
         wallSeconds: Math.round(row?.wall_seconds ?? 0), contentSeconds: Math.round(row?.content_seconds ?? 0),
-        averageRate: row?.wall_seconds ? Math.round((row.content_seconds ?? 0) / row.wall_seconds * 100) / 100 : null, maxRate: row?.max_rate ?? null
+        averageRate: row?.wall_seconds ? Math.round((row.content_seconds ?? 0) / row.wall_seconds * 100) / 100 : null, maxRate: row?.max_rate ?? null,
+        stars: rating?.stars ?? null, quizFirstPercent: quiz?.first_percent ?? null, quizBestPercent: quiz?.best_percent ?? null, quizAttempts: quiz?.attempts ?? null
       });
     }
 
@@ -110,6 +117,40 @@ export function buildReport({
   return { users, details, byCompany, byTrack };
 }
 
+// Qualidade de cada vídeo: nota média (estrelas), distribuição, comentários e acerto médio nos quizzes.
+// Só entram vídeos com ao menos uma nota ou um quiz respondido; os de menor nota vêm primeiro.
+export function buildQuality({ modules = [], tracks = [], accounts = [], ratings = [], quizzes = [], companyId = '', trackId = '' }) {
+  const trackTitle = new Map(tracks.map(track => [track.id, track.title]));
+  const people = new Map(accounts.filter(account => !companyId || (account.company_ids ?? []).includes(companyId)).map(account => [account.id, account]));
+  const info = new Map();
+  for (const module of modules) {
+    if (module.active === false || (trackId && module.track_id !== trackId)) continue;
+    for (const lesson of module.lessons ?? []) {
+      if (lesson.active !== false) info.set(lesson.id, { lessonId: lesson.id, lesson: lesson.title, moduleId: module.id, module: module.title, track: trackTitle.get(module.track_id) ?? '' });
+    }
+  }
+  const rows = new Map();
+  const row = id => { if (!rows.has(id)) rows.set(id, { ...info.get(id), ratings: 0, stars: 0, distribution: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 }, comments: [], quizTakers: 0, first: 0, best: 0 }); return rows.get(id); };
+  for (const item of ratings) {
+    if (!info.has(item.lesson_id) || !people.has(item.user_id) || !(item.stars >= 1 && item.stars <= 5)) continue;
+    const target = row(item.lesson_id);
+    target.ratings++; target.stars += item.stars; target.distribution[item.stars]++;
+    if (item.comment) target.comments.push({ user: people.get(item.user_id).name ?? '', stars: item.stars, comment: item.comment, at: item.updated_at ?? '' });
+  }
+  for (const item of quizzes) {
+    if (!info.has(item.lesson_id) || !people.has(item.user_id)) continue;
+    const target = row(item.lesson_id);
+    target.quizTakers++; target.first += item.first_percent ?? 0; target.best += item.best_percent ?? 0;
+  }
+  return [...rows.values()].map(target => ({
+    lessonId: target.lessonId, lesson: target.lesson, moduleId: target.moduleId, module: target.module, track: target.track,
+    ratings: target.ratings, average: target.ratings ? round1(target.stars / target.ratings) : null, distribution: target.distribution,
+    quizTakers: target.quizTakers, quizFirstAverage: target.quizTakers ? Math.round(target.first / target.quizTakers) : null,
+    quizBestAverage: target.quizTakers ? Math.round(target.best / target.quizTakers) : null,
+    comments: target.comments.sort((a, b) => String(b.at).localeCompare(String(a.at))).slice(0, 5)
+  })).sort((a, b) => (a.average ?? 99) - (b.average ?? 99) || b.ratings - a.ratings);
+}
+
 // ---- CSV (padrão pt-BR para planilhas: separador ";", vírgula decimal, BOM UTF-8) ----
 export function csvCell(value) {
   if (value === null || value === undefined) return '';
@@ -134,15 +175,27 @@ export const SUMMARY_COLUMNS = [
   { key: 'lessonsTotal', label: 'Aulas liberadas' }, { key: 'lessonsAccessed', label: 'Aulas acessadas' }, { key: 'lessonsCompleted', label: 'Aulas concluídas' },
   { key: 'completedPercent', label: '% concluído' }, { key: 'wallMinutes', label: 'Tempo assistido (min)' }, { key: 'coveredMinutes', label: 'Vídeo coberto (min)' },
   { key: 'totalMinutes', label: 'Total de vídeo (min)' }, { key: 'coveredPercent', label: '% do vídeo coberto' }, { key: 'averageRate', label: 'Velocidade média (x)' },
-  { key: 'maxRate', label: 'Velocidade máxima (x)' }, { key: 'certificates', label: 'Certificados' }
+  { key: 'maxRate', label: 'Velocidade máxima (x)' }, { key: 'certificates', label: 'Certificados' },
+  { key: 'quizzesTaken', label: 'Quizzes de vídeo respondidos' }, { key: 'quizFirstAverage', label: '% acerto médio nos quizzes (1ª tentativa)' }, { key: 'ratingsGiven', label: 'Notas dadas' }
 ];
 export const DETAIL_COLUMNS = [
   { key: 'user', label: 'Usuário' }, { key: 'email', label: 'E-mail' }, { key: 'companies', label: 'Empresas' }, { key: 'track', label: 'Trilha' },
   { key: 'module', label: 'Módulo' }, { key: 'lesson', label: 'Aula' }, { key: 'type', label: 'Tipo' }, { key: 'status', label: 'Situação' },
   { key: 'openedAt', label: 'Aberta em' }, { key: 'completedAt', label: 'Concluída em' }, { key: 'watchedPercent', label: '% do vídeo assistido' },
   { key: 'wallMinutes', label: 'Tempo assistido (min)' }, { key: 'contentMinutes', label: 'Conteúdo assistido (min)' },
-  { key: 'averageRate', label: 'Velocidade média (x)' }, { key: 'maxRate', label: 'Velocidade máxima (x)' }
+  { key: 'averageRate', label: 'Velocidade média (x)' }, { key: 'maxRate', label: 'Velocidade máxima (x)' },
+  { key: 'stars', label: 'Nota (estrelas)' }, { key: 'quizFirstPercent', label: 'Quiz: % acerto 1ª tentativa' }, { key: 'quizBestPercent', label: 'Quiz: melhor %' }, { key: 'quizAttempts', label: 'Quiz: tentativas' }
 ];
+export const QUALITY_COLUMNS = [
+  { key: 'module', label: 'Treinamento' }, { key: 'track', label: 'Trilha' }, { key: 'lesson', label: 'Aula' }, { key: 'ratings', label: 'Avaliações' }, { key: 'average', label: 'Nota média' },
+  { key: 'd5', label: '5 estrelas' }, { key: 'd4', label: '4 estrelas' }, { key: 'd3', label: '3 estrelas' }, { key: 'd2', label: '2 estrelas' }, { key: 'd1', label: '1 estrela' },
+  { key: 'quizTakers', label: 'Quiz: pessoas que responderam' }, { key: 'quizFirstAverage', label: 'Quiz: acerto médio 1ª tentativa (%)' }, { key: 'quizBestAverage', label: 'Quiz: acerto médio melhor (%)' },
+  { key: 'commentsText', label: 'Comentários recentes' }
+];
+export const qualityRows = rows => rows.map(row => ({
+  ...row, d1: row.distribution[1], d2: row.distribution[2], d3: row.distribution[3], d4: row.distribution[4], d5: row.distribution[5],
+  commentsText: row.comments.map(item => `${item.user} (${item.stars}★): ${item.comment}`).join(' | ')
+}));
 
 // Prepara as linhas para exportação (datas e tempos legíveis).
 export const summaryRows = users => users.map(user => ({
