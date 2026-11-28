@@ -75,7 +75,7 @@ function certificate(env, group, record, currentName, origin) {
     'Content-Security-Policy':pagePolicy}});
 }
 
-async function assessment(env, db, group, user, get, post, payload, now, wantsCertificate, origin) {
+async function assessment(env, db, group, user, get, post, payload, now, wantsCertificate, origin, starting=false) {
   const ref=db.collection('learners').doc(user.id).collection('assessments').doc(group.id);
   const snapshot=await ref.get();
   const record=snapshot.exists?snapshot.data():null;
@@ -94,6 +94,15 @@ async function assessment(env, db, group, user, get, post, payload, now, wantsCe
   const ready=videos.length>0&&videos.every(lesson=>completed.has(lesson.id));
   const questions=questionsFor(env,group.id);
   if(!questions)return post?deny('Este módulo não tem avaliação.',404):json({title:group.title,ready:false,best:null,certified:false,questions:[],unavailable:true});
+  const limitMinutes=Number(group.assessment_minutes??0),limitSeconds=limitMinutes*60;
+  const publicQuestions=()=>questions.map(({question,options})=>({question,options}));
+  if(post&&starting){
+    if(!ready)return deny('Conclua os vídeos do módulo antes de iniciar.',403);
+    if(record?.certificate_id)return deny('A avaliação já foi aprovada.',409);
+    const startedAt=Date.now();
+    if(limitSeconds)await ref.set({attempt_started_ms:startedAt,attempt_limit_seconds:limitSeconds},{merge:true});
+    return json({seconds:limitSeconds,expires_at:limitSeconds?startedAt+limitSeconds*1000:null,questions:publicQuestions()});
+  }
   if(post){
     if(!ready)return deny('Conclua os vídeos do módulo antes de responder.',403);
     if(record?.certificate_id)return deny('A avaliação já foi aprovada.',409);
@@ -102,7 +111,7 @@ async function assessment(env, db, group, user, get, post, payload, now, wantsCe
       return deny('Muitas tentativas. Aguarde um pouco antes de tentar de novo.',429);
     const {answers}=payload;
     if(!Array.isArray(answers)||answers.length!==questions.length||
-      answers.some((value,index)=>!Number.isInteger(value)||value<0||value>=questions[index].options.length)){
+      answers.some((value,index)=>!(limitSeconds>0&&value===null)&&(!Number.isInteger(value)||value<0||value>=questions[index].options.length))){
       return deny('Responda a todas as perguntas.',400);
     }
     const score=questions.reduce((count,question,index)=>count+Number(answers[index]===question.answer),0);
@@ -111,7 +120,16 @@ async function assessment(env, db, group, user, get, post, payload, now, wantsCe
       await db.runTransaction(async transaction=>{
         const current=await transaction.get(ref);
         if(current.data()?.certificate_id)throw new Error('ASSESSMENT_ALREADY_PASSED');
+        if(limitSeconds){
+          const started=current.data()?.attempt_started_ms;
+          if(!started)throw new Error('ASSESSMENT_NOT_STARTED');
+          if(Date.now()-started>(current.data().attempt_limit_seconds??limitSeconds)*1000+15000){
+            transaction.set(ref,{attempt_started_ms:null,attempt_limit_seconds:null},{merge:true});
+            throw new Error('ASSESSMENT_EXPIRED');
+          }
+        }
         transaction.set(ref,{
+          attempt_started_ms:null,attempt_limit_seconds:null,
           best_score:Math.max(current.data()?.best_score??0,score),
           best_total:score>=(current.data()?.best_score??0)?total:(current.data()?.best_total??5),
           certified_score:passed?score:null,
@@ -126,12 +144,14 @@ async function assessment(env, db, group, user, get, post, payload, now, wantsCe
       });
     }catch(error){
       if(error.message==='ASSESSMENT_ALREADY_PASSED')return deny('A avaliação já foi aprovada.',409);
+      if(error.message==='ASSESSMENT_NOT_STARTED')return deny('Clique em "Começar" para iniciar a avaliação com tempo.',409);
+      if(error.message==='ASSESSMENT_EXPIRED')return json({error:'O tempo para responder acabou. Comece de novo.',expired:true},409);
       throw error;
     }
     return json({score,passed,total});
   }
-  return json({title:group.title,ready,best:record?.best_score??null,best_total:record?.best_total??5,total:questions.length,certified:Boolean(record?.certificate_id),
-    questions:ready&&!record?.certificate_id?questions.map(({question,options})=>({question,options})):[]});
+  return json({title:group.title,ready,best:record?.best_score??null,best_total:record?.best_total??5,total:questions.length,certified:Boolean(record?.certificate_id),time_limit_minutes:limitMinutes,
+    questions:ready&&!record?.certificate_id&&!limitSeconds?publicQuestions():[]});
 }
 
 async function api(request, env, url, user) {
@@ -144,12 +164,13 @@ async function api(request, env, url, user) {
     if(!payload)return deny('Conteúdo inválido ou acima do limite.',400);
   }
   const db=env.firestore,now=new Date().toISOString();
-  const assessmentRoute=/^\/api\/(avaliacoes|certificados)\/([a-z0-9-]+)$/.exec(url.pathname);
+  const assessmentRoute=/^\/api\/(avaliacoes|certificados)\/([a-z0-9-]+)(\/iniciar)?$/.exec(url.pathname);
   if(assessmentRoute){
     const wantsCertificate=assessmentRoute[1]==='certificados';
     // Certificados já emitidos valem mesmo se o módulo deixou de estar visível.
     const group=wantsCertificate?env.access.allModules.get(assessmentRoute[2]):env.access.moduleById.get(assessmentRoute[2]);
-    return group?assessment(env,db,group,user,get,post,payload,now,wantsCertificate,url.origin):deny('Conteúdo indisponível.',404);
+    if(assessmentRoute[3]&&(wantsCertificate||!post))return deny('Página indisponível.',404);
+    return group?assessment(env,db,group,user,get,post,payload,now,wantsCertificate,url.origin,Boolean(assessmentRoute[3])):deny('Conteúdo indisponível.',404);
   }
   if(get&&url.pathname==='/api/home'){
     const learnerRef=db.collection('learners').doc(user.id);

@@ -49,7 +49,7 @@ export async function loadAccess(db, store, user, legacyCatalog) {
     .filter(module => visible.has(module.id))
     .sort((a, b) => byOrder(trackById.get(a.track_id), trackById.get(b.track_id)) || byOrder(a, b))
     .map(module => ({
-      id: module.id, title: module.title,
+      id: module.id, title: module.title, assessment_minutes: module.assessment_minutes ?? 0,
       track: trackById.get(module.track_id).title, track_id: module.track_id,
       companies: visible.get(module.id).companies,
       require_watch: Boolean(trackById.get(module.track_id).require_watch),
