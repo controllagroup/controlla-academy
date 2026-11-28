@@ -1,0 +1,32 @@
+import { canDemoteOrDeactivate } from './access.mjs';
+import { validateUser } from './validate.mjs';
+
+// Cria ou atualiza um usuário no Firebase Auth e em accounts/{uid}. deps = { auth, db }.
+export async function upsertUser({ auth, db }, input, actorId) {
+  const parsed = validateUser(input);
+  if (!parsed.ok) throw new Error(parsed.error);
+  const { email, name, role, company_ids, active } = parsed.value;
+
+  let existing = null;
+  try { existing = await auth.getUserByEmail(email); }
+  catch (error) { if (error.code !== 'auth/user-not-found') throw error; }
+
+  if (existing) {
+    const losesAdmin = role !== 'admin' || !active;
+    if (losesAdmin && existing.uid === actorId) throw new Error('Você não pode remover seu próprio acesso de administrador.');
+    if (losesAdmin) {
+      const accounts = (await db.collection('accounts').get()).docs.map(doc => ({ id: doc.id, ...doc.data() }));
+      if (!canDemoteOrDeactivate(accounts, existing.uid)) throw new Error('Não é possível remover o último administrador.');
+    }
+  }
+
+  const user = existing
+    ? await auth.updateUser(existing.uid, { displayName: name, disabled: !active })
+    : await auth.createUser({ email, displayName: name, emailVerified: false, disabled: !active });
+
+  await db.collection('accounts').doc(user.uid).set({
+    email, name, role, company_ids, active, updated_by: actorId, updated_at: new Date().toISOString()
+  }, { merge: true });
+  if (!active) await auth.revokeRefreshTokens(user.uid);
+  return { uid: user.uid, created: !existing };
+}

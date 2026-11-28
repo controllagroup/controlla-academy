@@ -2,6 +2,7 @@ import { waitUntil } from '@vercel/functions';
 import { Timestamp } from 'firebase-admin/firestore';
 import { auth, firestore } from './firebase.mjs';
 import { digest,normalizeEmail,validEmail,validToken } from './accounts.mjs';
+import { normalizeRole } from './access.mjs';
 
 const sessionCookie='__Host-academy-session';
 const sessionTtl=60*60*1000;
@@ -13,7 +14,7 @@ const allowedOrigins=new Set([
     .filter(Boolean).map(value=>'https://'+value.replace(/^https?:\/\//,'')),
   ...(process.env.ACADEMY_ALLOWED_ORIGINS||'').split(',').map(value=>value.trim()).filter(Boolean)
 ]);
-const validOrigin=(request,url)=>{
+export const validOrigin=(request,url)=>{
   const origin=request.headers.get('origin');
   return origin===url.origin||allowedOrigins.has(origin);
 };
@@ -72,10 +73,12 @@ async function authenticate(request){
   const snapshot=await firestore.collection('accounts').doc(claims.uid).get();
   if(!snapshot.exists)return null;
   const data=snapshot.data();
+  if(data.active===false)return null;
   const email=data.email||claims.email;
   const name=String(data.name||claims.name||email||'').trim();
   if(!email||!name)return null;
-  return {id:snapshot.id,email,name,manager:data.role==='gestor'};
+  return {id:snapshot.id,email,name,manager:normalizeRole(data.role)==='admin',
+    companyIds:Array.isArray(data.company_ids)?data.company_ids:[]};
 }
 
 async function handleAuth(request,url){
@@ -125,6 +128,7 @@ async function handleAuth(request,url){
     const identity=await response.json();
     const account=await firestore.collection('accounts').doc(identity.localId).get();
     if(!account.exists)return loginPage(403,'<p>Esta conta ainda não foi liberada para a Controlla Academy.</p>');
+    if(account.data().active===false)return loginPage(403,'<p>Esta conta está desativada.</p>');
     const session=await auth.createSessionCookie(identity.idToken,{expiresIn:sessionTtl});
     return redirect('/',setCookie(session,sessionTtl/1000));
   }
