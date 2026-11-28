@@ -1,6 +1,6 @@
 import { validatePassword, validateProfile } from './validate.mjs';
 
-const json = (data, status = 200, headers = {}) => Response.json(data, { status, headers: { 'Cache-Control': 'private, no-store', ...headers } });
+const json = (data, status = 200, headers = {}) => Response.json(data, { status, headers: { 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'private, no-store', ...headers } });
 const deny = (error, status = 400) => json({ error }, status);
 
 async function readBody(request) {
@@ -18,6 +18,7 @@ async function readBody(request) {
 export async function handleProfile(request, url, ctx) {
   if (request.method !== 'POST' || !['/api/perfil', '/api/senha'].includes(url.pathname)) return deny('Página indisponível.', 404);
   if (!ctx.validOrigin(request, url)) return deny('Origem inválida.', 403);
+  if (!request.headers.get('content-type')?.toLowerCase().startsWith('application/json')) return deny('Formato de solicitação inválido.', 415);
   const body = await readBody(request);
   if (!body) return deny('Conteúdo inválido ou acima do limite.');
   const { user } = ctx;

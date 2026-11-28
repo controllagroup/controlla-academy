@@ -22,6 +22,9 @@ export const validOrigin=(request,url)=>{
 const htmlHeaders={
   'Content-Type':'text/html; charset=utf-8','Cache-Control':'private, no-store',
   'X-Content-Type-Options':'nosniff','Referrer-Policy':'same-origin',
+  'Strict-Transport-Security':'max-age=63072000; includeSubDomains',
+  'Permissions-Policy':'camera=(), microphone=(), geolocation=(), payment=(), usb=()',
+  'Cross-Origin-Opener-Policy':'same-origin','Cross-Origin-Resource-Policy':'same-origin',
   'Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
 };
 const html=(status,title,body,headers={})=>new Response(
@@ -35,7 +38,8 @@ const sessionValue=request=>(request.headers.get('cookie')||'').split(';').map(v
   .find(value=>value.startsWith(sessionCookie+'='))?.slice(sessionCookie.length+1);
 const setCookie=(token,maxAge)=>sessionCookie+'='+token+'; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age='+maxAge;
 const redirect=(path,cookie)=>new Response(null,{status:303,headers:{
-  Location:path,'Cache-Control':'no-store','Referrer-Policy':'no-referrer',
+  Location:path,'Cache-Control':'no-store','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff',
+  'Strict-Transport-Security':'max-age=63072000; includeSubDomains',
   ...(cookie?{'Set-Cookie':cookie}:{})
 }});
 function loginPage(status=200,error=''){

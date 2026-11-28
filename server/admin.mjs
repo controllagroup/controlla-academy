@@ -4,7 +4,7 @@ import { upsertUser } from './users.mjs';
 import { makeId, validateCompany, validateLesson, validateModule, validateTrack, validateUser } from './validate.mjs';
 
 const MAX_BODY = 16384;
-const json = (data, status = 200) => Response.json(data, { status, headers: { 'Cache-Control': 'private, no-store' } });
+const json = (data, status = 200) => Response.json(data, { status, headers: { 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'private, no-store' } });
 const deny = (error, status = 400) => json({ error }, status);
 
 async function readBody(request) {
@@ -78,6 +78,11 @@ route('POST', '/api/admin/usuarios', async (ctx, body) => {
   try {
     return json(await upsertUser({ auth: ctx.auth, db: ctx.db }, body, ctx.user.id, { merge: body.merge === true }));
   } catch (error) {
+    // Mensagens próprias (validação, último administrador) seguem para a tela; erros do Firebase não vazam.
+    if (error.code) {
+      console.error('Falha do Firebase ao salvar usuário:', error.code);
+      return deny('Não foi possível salvar o usuário no Firebase. Tente novamente.', 502);
+    }
     return deny(error.message);
   }
 });
@@ -167,6 +172,7 @@ export async function handleAdmin(request, url, ctx) {
   let body = {};
   if (request.method !== 'GET') {
     if (!ctx.validOrigin(request, url)) return deny('Origem inválida.', 403);
+    if (!request.headers.get('content-type')?.toLowerCase().startsWith('application/json')) return deny('Formato de solicitação inválido.', 415);
     body = await readBody(request);
     if (!body) return deny('Conteúdo inválido ou acima do limite.');
   }

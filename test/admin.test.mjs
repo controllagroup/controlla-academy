@@ -223,3 +223,11 @@ test('erro do Firebase ao cadastrar usuário não vaza a mensagem interna', asyn
   assert.equal(JSON.stringify(r.body).includes('project 12345'), false);
   assert.match(r.body.error, /Firebase/);
 });
+
+test('POST de administração exige Content-Type application/json (415)', async () => {
+  const { call } = make();
+  const r = await call('POST', '/api/admin/empresas', { name: 'X', type: 'externa' }, { 'content-type': 'text/plain' });
+  assert.equal(r.status, 415);
+  const form = await call('POST', '/api/admin/empresas', { name: 'X', type: 'externa' }, { 'content-type': 'application/x-www-form-urlencoded' });
+  assert.equal(form.status, 415);
+});

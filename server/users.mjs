@@ -29,8 +29,13 @@ export async function upsertUser({ auth, db }, input, actorId, { merge = false }
     const losesAdmin = role !== 'admin' || !active;
     if (losesAdmin && existing.uid === actorId) throw new Error('Você não pode remover seu próprio acesso de administrador.');
     if (losesAdmin) {
-      const accounts = (await db.collection('accounts').get()).docs.map(doc => ({ id: doc.id, ...doc.data() }));
-      if (!canDemoteOrDeactivate(accounts, existing.uid)) throw new Error('Não é possível remover o último administrador.');
+      // Conferência e gravação na mesma transação: dois administradores não conseguem se rebaixar ao mesmo tempo.
+      const ref = db.collection('accounts').doc(existing.uid);
+      await db.runTransaction(async transaction => {
+        const accounts = (await transaction.get(db.collection('accounts'))).docs.map(doc => ({ id: doc.id, ...doc.data() }));
+        if (!canDemoteOrDeactivate(accounts, existing.uid)) throw new Error('Não é possível remover o último administrador.');
+        transaction.set(ref, { role, active, updated_by: actorId, updated_at: new Date().toISOString() }, { merge: true });
+      });
     }
   }
 

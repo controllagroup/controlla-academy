@@ -80,3 +80,9 @@ test('senha: limite de tentativas devolve 429', async () => {
   assert.equal(r.status, 429);
   assert.equal(passwords.get('a@x.com'), 'antiga123');
 });
+
+test('perfil e senha exigem Content-Type application/json (415)', async () => {
+  const { call } = make();
+  assert.equal((await call('/api/perfil', { name: 'Ana Lima' }, { 'content-type': 'text/plain' })).status, 415);
+  assert.equal((await call('/api/senha', { current_password: 'antiga123', new_password: 'nova-senha-99' }, { 'content-type': 'text/plain' })).status, 415);
+});

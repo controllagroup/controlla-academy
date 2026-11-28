@@ -7,6 +7,10 @@ const assets = new Map([
   ['/admin.js', [adminJs, 'text/javascript']]
 ]);
 const securityHeaders = {
+  'Strict-Transport-Security': 'max-age=63072000; includeSubDomains',
+  'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=()',
+  'Cross-Origin-Opener-Policy': 'same-origin',
+  'Cross-Origin-Resource-Policy': 'same-origin',
   'Cache-Control': 'private, no-store',
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'strict-origin-when-cross-origin'
@@ -73,6 +77,9 @@ async function assessment(env, db, group, user, get, post, payload, now, wantsCe
   if(post){
     if(!ready)return deny('Conclua os vídeos do módulo antes de responder.',403);
     if(record?.certificate_id)return deny('A avaliação já foi aprovada.',409);
+    // Limita tentativas para que ninguém consiga o certificado chutando respostas em massa.
+    if(env.rateLimit&&!(await env.rateLimit('quiz:'+user.id+':'+group.id,6,60*60*1000)))
+      return deny('Muitas tentativas. Aguarde um pouco antes de tentar de novo.',429);
     const {answers}=payload;
     if(!Array.isArray(answers)||answers.length!==questions.length||
       answers.some((value,index)=>!Number.isInteger(value)||value<0||value>=questions[index].options.length)){
@@ -176,7 +183,7 @@ export default {
     }
     if(request.method==='GET'&&url.pathname==='/controlla-logo.png'){
       return new Response(Uint8Array.from(atob(logo),character=>character.charCodeAt(0)),{
-        headers:{'Content-Type':'image/png','Cache-Control':'private, max-age=86400','X-Content-Type-Options':'nosniff'}
+        headers:{...securityHeaders,'Content-Type':'image/png','Cache-Control':'private, max-age=86400'}
       });
     }
     if(url.pathname==='/admin.js'&&!user.manager)return deny('Disponível para administradores.',403);

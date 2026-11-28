@@ -96,10 +96,15 @@ async function createAccounts(data) {
           user = await auth.createUser({ email: person.email, displayName: person.name, emailVerified: false });
           created = true;
         }
-        await firestore.collection('accounts').doc(user.uid).set({
+        // Contas novas entram na empresa Controlla; contas que já têm empresas não são alteradas.
+        const accountRef = firestore.collection('accounts').doc(user.uid);
+        const current = await accountRef.get();
+        const link = current.exists && current.data().company_ids !== undefined ? {} : { company_ids: ['controlla'] };
+        await accountRef.set({
           email: person.email,
           name: person.name,
           role: person.role,
+          ...link,
           updated_at: new Date().toISOString()
         }, { merge: true });
         let emailSent = false;
