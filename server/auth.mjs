@@ -81,7 +81,7 @@ export async function signInWithPassword(email,password){
 }
 export const createSessionToken=idToken=>auth.createSessionCookie(idToken,{expiresIn:sessionTtl});
 export const sessionCookieHeader=token=>setCookie(token,sessionTtl/1000);
-export {rateLimit};
+export {rateLimit,sendReset};
 async function authenticate(request){
   const token=sessionValue(request);
   if(!validToken(token))return null;

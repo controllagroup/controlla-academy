@@ -1,13 +1,13 @@
 import { Readable } from 'node:stream';
 import app, { legacyCatalog, legacyQuestionCounts } from '../dist/server/index.js';
 import { auth, firestore } from '../server/firebase.mjs';
-import { resolveUser, authenticateRequest, validOrigin, signInWithPassword, createSessionToken, sessionCookieHeader, rateLimit } from '../server/auth.mjs';
+import { resolveUser, authenticateRequest, validOrigin, signInWithPassword, createSessionToken, sessionCookieHeader, rateLimit, sendReset } from '../server/auth.mjs';
 import { createCatalogStore } from '../server/catalog.mjs';
 import { dispatch } from '../server/dispatch.mjs';
 import { restoreRequestUrl as requestUrl } from '../server/request-url.mjs';
 
 const store=createCatalogStore(firestore);
-const session={signIn:signInWithPassword,createSession:createSessionToken,sessionCookie:sessionCookieHeader,rateLimit};
+const session={signIn:signInWithPassword,createSession:createSessionToken,sessionCookie:sessionCookieHeader,rateLimit,sendInvite:sendReset};
 
 function requestHeaders(headers){
   const result=new Headers();

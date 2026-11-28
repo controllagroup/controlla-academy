@@ -39,7 +39,7 @@ function usersPage(params) {
   const edit = data.users.find(user => user.id === params.get('editar')) ?? null;
   const names = new Map(data.companies.map(company => [company.id, company.name]));
   const rows = [...data.users].sort((a, b) => String(a.name).localeCompare(String(b.name), 'pt-BR')).map(user =>
-    `<tr><td><strong>${ctx.esc(user.name)}</strong><small>${ctx.esc(user.email)}</small></td><td>${roleLabel(user.role)}</td><td>${ctx.esc((user.company_ids ?? []).map(id => names.get(id) ?? id).join(', ') || '—')}</td><td>${statusPill(user.active)}</td><td><a class="btn quiet" href="#usuarios?editar=${ctx.esc(user.id)}">Editar</a></td></tr>`).join('');
+    `<tr><td><strong>${ctx.esc(user.name)}</strong><small>${ctx.esc(user.email)}</small></td><td>${roleLabel(user.role)}</td><td>${ctx.esc((user.company_ids ?? []).map(id => names.get(id) ?? id).join(', ') || '—')}</td><td>${statusPill(user.active)}</td><td><a class="btn quiet" href="#usuarios?editar=${ctx.esc(user.id)}">Editar</a> <form class="inline" data-admin="convite">${hidden('email', user.email)}<button class="btn quiet" title="Envia o e-mail para a pessoa definir a senha">Reenviar convite</button></form></td></tr>`).join('');
   const checks = data.companies.map(company => checkbox('company', ctx.esc(company.name) + (company.active ? '' : ' (inativa)'), (edit?.company_ids ?? []).includes(company.id), `value="${ctx.esc(company.id)}"`)).join('');
   return '<h1 class="page-title">Usuários</h1><p class="sub">Cadastre quem pode entrar e a quais empresas a pessoa pertence. Não há cadastro público.</p>' +
     panel('Usuários cadastrados', table(['Usuário', 'Papel', 'Empresas', 'Situação', ''], rows, 'Nenhum usuário cadastrado.')) +
@@ -176,6 +176,7 @@ function request(kind, form, element) {
     }
     case 'pergunta': return ['admin/perguntas', { module_id: text('module_id'), question: { ...optional(form, 'id'), question: text('question'), correct: text('correct'), wrong: String(form.get('wrong') ?? '').split('\n').map(line => line.trim()).filter(Boolean) } }, 'Pergunta salva.'];
     case 'pergunta-remover': return ['admin/perguntas/remover', { module_id: text('module_id'), id: text('id') }, 'Pergunta removida.'];
+    case 'convite': return ['admin/convites', { email: text('email') }, 'Convite enviado por e-mail.'];
     case 'migrar': return ['admin/migrar', { simular: element.dataset.simular === '1' }, null];
     default: return null;
   }
@@ -192,7 +193,8 @@ async function onSubmit(event) {
   button.disabled = true;
   try {
     const result = await ctx.api(path, body);
-    ctx.flash(message ?? `${body.simular ? 'Simulação' : 'Importação concluída'}: ${result.modules} módulos e ${result.accounts} contas ${body.simular ? 'seriam' : 'foram'} acrescentados.`);
+    const note = element.dataset.admin === 'usuario' && result.created ? (result.invited ? ' Convite enviado por e-mail.' : ' Não foi possível enviar o convite; use "Reenviar convite".') : '';
+    ctx.flash(message ? message + note : `${body.simular ? 'Simulação' : 'Importação concluída'}: ${result.modules} módulos e ${result.accounts} contas ${body.simular ? 'seriam' : 'foram'} acrescentados.`);
     await ctx.refresh();
   } catch (error) {
     ctx.flash(error.message);

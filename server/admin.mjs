@@ -1,5 +1,6 @@
 import { canRelease } from './access.mjs';
 import { importLegacy } from './migrate.mjs';
+import { normalizeEmail, validEmail } from './accounts.mjs';
 import { upsertUser } from './users.mjs';
 import { DETAIL_COLUMNS, SUMMARY_COLUMNS, buildReport, detailRows, summaryRows, toCsv } from './report.mjs';
 import { makeId, validateCompany, validateLesson, validateModule, validateQuestion, validateTrack, validateUser } from './validate.mjs';
@@ -87,7 +88,14 @@ route('POST', '/api/admin/usuarios', async (ctx, body) => {
   const known = new Set((await rows(ctx.db, 'companies')).map(company => company.id));
   if (parsed.value.company_ids.some(id => !known.has(id))) return deny('Empresa inexistente.');
   try {
-    return json(await upsertUser({ auth: ctx.auth, db: ctx.db }, body, ctx.user.id, { merge: body.merge === true }));
+    const result = await upsertUser({ auth: ctx.auth, db: ctx.db }, body, ctx.user.id, { merge: body.merge === true });
+    // Usuário novo recebe o e-mail para definir a senha; se o envio falhar, o cadastro vale e dá para reenviar.
+    let invited = false;
+    if (result.created && ctx.sendInvite) {
+      try { await ctx.sendInvite(parsed.value.email); invited = true; }
+      catch (error) { console.error('Convite não enviado:', error.message); }
+    }
+    return json({ ...result, invited });
   } catch (error) {
     // Mensagens próprias (validação, último administrador) seguem para a tela; erros do Firebase não vazam.
     if (error.code) {
@@ -96,6 +104,19 @@ route('POST', '/api/admin/usuarios', async (ctx, body) => {
     }
     return deny(error.message);
   }
+});
+
+route('POST', '/api/admin/convites', async (ctx, body) => {
+  const email = normalizeEmail(body.email);
+  if (!validEmail(email)) return deny('Informe um e-mail válido.');
+  if (!(await rows(ctx.db, 'accounts')).some(account => account.email === email)) return deny('Usuário não encontrado.', 404);
+  if (ctx.rateLimit && !(await ctx.rateLimit('invite:' + email, 3, 30 * 60 * 1000))) return deny('Muitos envios para este e-mail. Aguarde alguns minutos.', 429);
+  try { await ctx.sendInvite(email); }
+  catch (error) {
+    console.error('Convite não enviado:', error.message);
+    return deny('Não foi possível enviar o e-mail agora. Tente novamente.', 502);
+  }
+  return json({ ok: true });
 });
 
 route('POST', '/api/admin/migrar', async (ctx, body) => {

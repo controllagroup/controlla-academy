@@ -18,7 +18,7 @@ export async function dispatch(request, ctx) {
     });
   };
   if (url.pathname.startsWith('/api/admin/')) {
-    return handleAdmin(request, url, { db, auth, store, user, legacyCatalog, legacyQuestionCounts, validOrigin }).catch(failed);
+    return handleAdmin(request, url, { db, auth, store, user, legacyCatalog, legacyQuestionCounts, validOrigin, sendInvite: session?.sendInvite, rateLimit: session?.rateLimit }).catch(failed);
   }
   if (url.pathname === '/api/perfil' || url.pathname === '/api/senha') {
     return handleProfile(request, url, { db, auth, user, validOrigin, ...session }).catch(failed);

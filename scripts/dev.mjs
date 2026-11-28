@@ -48,7 +48,8 @@ const session = {
   signIn: async (email, password) => (passwords.get(email) === password ? 'dev-token' : null),
   createSession: async () => 'dev-session',
   sessionCookie: () => 'dev-session=1; Path=/',
-  rateLimit: async () => true
+  rateLimit: async () => true,
+  sendInvite: async email => console.log('[dev] convite enviado para', email)
 };
 
 createServer(async (req, res) => {
