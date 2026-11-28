@@ -70,9 +70,9 @@ footer strong{color:#040b2d}
 @media print{:root{--s:1}body{background:#fff}.fit{width:297mm;height:210mm;margin:0}.sheet{box-shadow:none;break-inside:avoid;transform:none}.hint{display:none}}
 `;
 
-export function certificateHtml({ name, moduleTitle, trackTitle, score, issuedAt, certificateId }) {
+export function certificateHtml({ name, moduleTitle, trackTitle, score, total = 5, issuedAt, certificateId, verifyUrl }) {
   const date = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'long', timeZone: 'America/Sao_Paulo' }).format(new Date(issuedAt));
-  const percent = Number(score) * 20;
+  const percent = Math.round(Number(score) / Number(total || 5) * 100);
   return '<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">' +
     '<meta name="viewport" content="width=device-width, initial-scale=1"><title>Certificado | Controlla Academy</title>' +
     '<link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Ubuntu:400,500,700&amp;display=swap">' +
@@ -85,10 +85,11 @@ export function certificateHtml({ name, moduleTitle, trackTitle, score, issuedAt
     '<h2>' + escapeHtml(name) + '</h2>' +
     '<p class="text">concluiu com êxito o módulo <strong>' + escapeHtml(moduleTitle) + '</strong>' +
     (trackTitle ? ' da trilha <strong>' + escapeHtml(trackTitle) + '</strong>' : '') + '.</p>' +
-    '<p class="score">Aproveitamento de ' + percent + '% <span>· ' + Number(score) + ' de 5 acertos</span></p>' +
+    '<p class="score">Aproveitamento de ' + percent + '% <span>· ' + Number(score) + ' de ' + Number(total || 5) + ' acertos</span></p>' +
     '<footer>' + seal + '<p><strong>Emitido em</strong> ' + escapeHtml(date) + '</p></footer>' +
     '<p class="brand">Controlla Group</p>' +
     '<p class="ident">Identificador ' + escapeHtml(certificateId) + '</p>' +
+    (verifyUrl ? '<p class="ident">Verifique a autenticidade em ' + escapeHtml(verifyUrl) + '</p>' : '') +
     '</div></main></div>' +
     '<p class="hint">Use a opção Imprimir do navegador (Ctrl+P) e escolha "Salvar como PDF", em A4 paisagem.</p>' +
     '</body></html>';

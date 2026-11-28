@@ -55,24 +55,26 @@ async function readPayload(request) {
   } catch { return null; }
 }
 
-function certificate(env, group, record, currentName) {
+function certificate(env, group, record, currentName, origin) {
   // Usa o nome atual do perfil; o nome gravado na emissão é só reserva.
   const body=env.certificateHtml({name:currentName||record.certificate_name,moduleTitle:group.title,trackTitle:group.track,
-    score:record.certified_score,issuedAt:record.certified_at,certificateId:record.certificate_id});
+    score:record.certified_score,total:record.certified_total??5,issuedAt:record.certified_at,certificateId:record.certificate_id,
+    verifyUrl:origin+'/verificar/'+record.certificate_id});
   return new Response(body,{headers:{...securityHeaders,'Content-Type':'text/html; charset=utf-8',
     'Content-Security-Policy':pagePolicy}});
 }
 
-async function assessment(env, db, group, user, get, post, payload, now, wantsCertificate) {
+async function assessment(env, db, group, user, get, post, payload, now, wantsCertificate, origin) {
   const ref=db.collection('learners').doc(user.id).collection('assessments').doc(group.id);
   const snapshot=await ref.get();
   const record=snapshot.exists?snapshot.data():null;
-  if(wantsCertificate&&get)return record?.certificate_id?certificate(env,group,record,user.name):deny('Certificado ainda indisponível.',404);
+  if(wantsCertificate&&get)return record?.certificate_id?certificate(env,group,record,user.name,origin):deny('Certificado ainda indisponível.',404);
   if(wantsCertificate||(!get&&!post))return deny('Página indisponível.',404);
   const progressSnapshot=await db.collection('learners').doc(user.id).collection('progress').get();
   const completed=new Set(progressSnapshot.docs.filter(doc=>doc.data().completed_at).map(doc=>doc.id));
   const ready=group.lessons.filter(lesson=>lesson.type==='video').every(lesson=>completed.has(lesson.id));
-  const questions=bank[group.id];
+  const own=env.access.questions?.get(group.id);
+  const questions=own?.length?own:bank[group.id];
   if(!questions)return post?deny('Este módulo não tem avaliação.',404):json({title:group.title,ready:false,best:null,certified:false,questions:[],unavailable:true});
   if(post){
     if(!ready)return deny('Conclua os vídeos do módulo antes de responder.',403);
@@ -83,17 +85,19 @@ async function assessment(env, db, group, user, get, post, payload, now, wantsCe
     const {answers}=payload;
     if(!Array.isArray(answers)||answers.length!==questions.length||
       answers.some((value,index)=>!Number.isInteger(value)||value<0||value>=questions[index].options.length)){
-      return deny('Responda às cinco perguntas.',400);
+      return deny('Responda a todas as perguntas.',400);
     }
     const score=questions.reduce((count,question,index)=>count+Number(answers[index]===question.answer),0);
-    const passed=score>=4;
+    const total=questions.length,passed=score>=Math.ceil(total*0.8);
     try{
       await db.runTransaction(async transaction=>{
         const current=await transaction.get(ref);
         if(current.data()?.certificate_id)throw new Error('ASSESSMENT_ALREADY_PASSED');
         transaction.set(ref,{
           best_score:Math.max(current.data()?.best_score??0,score),
+          best_total:score>=(current.data()?.best_score??0)?total:(current.data()?.best_total??5),
           certified_score:passed?score:null,
+          certified_total:passed?total:null,
           certificate_id:passed?crypto.randomUUID():null,
           certified_at:passed?now:null,
           certificate_name:passed?user.name:null
@@ -103,9 +107,9 @@ async function assessment(env, db, group, user, get, post, payload, now, wantsCe
       if(error.message==='ASSESSMENT_ALREADY_PASSED')return deny('A avaliação já foi aprovada.',409);
       throw error;
     }
-    return json({score,passed});
+    return json({score,passed,total});
   }
-  return json({title:group.title,ready,best:record?.best_score??null,certified:Boolean(record?.certificate_id),
+  return json({title:group.title,ready,best:record?.best_score??null,best_total:record?.best_total??5,total:questions.length,certified:Boolean(record?.certificate_id),
     questions:ready&&!record?.certificate_id?questions.map(({question,options})=>({question,options})):[]});
 }
 
@@ -124,7 +128,7 @@ async function api(request, env, url, user) {
     const wantsCertificate=assessmentRoute[1]==='certificados';
     // Certificados já emitidos valem mesmo se o módulo deixou de estar visível.
     const group=wantsCertificate?env.access.allModules.get(assessmentRoute[2]):env.access.moduleById.get(assessmentRoute[2]);
-    return group?assessment(env,db,group,user,get,post,payload,now,wantsCertificate):deny('Conteúdo indisponível.',404);
+    return group?assessment(env,db,group,user,get,post,payload,now,wantsCertificate,url.origin):deny('Conteúdo indisponível.',404);
   }
   if(get&&url.pathname==='/api/home'){
     const learnerRef=db.collection('learners').doc(user.id);
@@ -139,8 +143,14 @@ async function api(request, env, url, user) {
     const assessmentsSnapshot=await learnerRef.collection('assessments').get();
     const certificates=assessmentsSnapshot.docs.map(doc=>({module_id:doc.id,...doc.data()})).filter(row=>row.certificate_id)
       .map(row=>({module_id:row.module_id,title:env.access.allModules.get(row.module_id)?.title??row.module_id,
-        track:env.access.allModules.get(row.module_id)?.track??'',certified_at:row.certified_at,certified_score:row.certified_score}));
-    return json({user:{email:user.email,name:user.name},catalog:env.access.catalog,companies:env.access.companies,certificates,
+        track:env.access.allModules.get(row.module_id)?.track??'',certified_at:row.certified_at,certified_score:row.certified_score,
+        certified_percent:Math.round(100*row.certified_score/(row.certified_total??5))}));
+    const withAssessment=env.access.catalog.map(module=>{
+      const own=env.access.questions?.get(module.id);
+      const count=own?.length||bank[module.id]?.length||0;
+      return {...module,has_assessment:count>0,question_count:count};
+    });
+    return json({user:{email:user.email,name:user.name},catalog:withAssessment,companies:env.access.companies,certificates,
       progress,manager:user.manager,legacy:env.access.legacy,migrated:!env.access.legacy,isOwner:false,setup:false});
   }
   if(post&&url.pathname==='/api/progress'){
@@ -199,3 +209,5 @@ export default {
     }
   }
 };
+
+export const legacyQuestionCounts = Object.fromEntries(Object.entries(bank).map(([id, list]) => [id, list.length]));

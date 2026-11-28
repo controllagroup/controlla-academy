@@ -7,7 +7,7 @@ import { createCatalogStore } from '../server/catalog.mjs';
 import { dispatch } from '../server/dispatch.mjs';
 import { importLegacy } from '../server/migrate.mjs';
 import { validOrigin } from './dev-origin.mjs';
-import app, { legacyCatalog } from '../dist/server/index.js';
+import app, { legacyCatalog, legacyQuestionCounts } from '../dist/server/index.js';
 
 if (process.env.VERCEL || process.env.NODE_ENV === 'production') throw new Error('scripts/dev.mjs é só para uso local.');
 
@@ -71,7 +71,7 @@ createServer(async (req, res) => {
       method: req.method, headers: Object.fromEntries(Object.entries(req.headers).filter(([k]) => k !== 'content-length')),
       ...(req.method === 'GET' || req.method === 'HEAD' ? {} : { body: Buffer.concat(chunks) })
     });
-    const response = await dispatch(request, { app, db, auth, store, user, legacyCatalog, validOrigin, session });
+    const response = await dispatch(request, { app, db, auth, store, user, legacyCatalog, validOrigin, session, legacyQuestionCounts });
     res.writeHead(response.status, Object.fromEntries(response.headers)).end(Buffer.from(await response.arrayBuffer()));
   } catch (error) {
     console.error(error);

@@ -1,7 +1,7 @@
 import { canRelease } from './access.mjs';
 import { importLegacy } from './migrate.mjs';
 import { upsertUser } from './users.mjs';
-import { makeId, validateCompany, validateLesson, validateModule, validateTrack, validateUser } from './validate.mjs';
+import { makeId, validateCompany, validateLesson, validateModule, validateQuestion, validateTrack, validateUser } from './validate.mjs';
 
 const MAX_BODY = 16384;
 const json = (data, status = 200) => Response.json(data, { status, headers: { 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'private, no-store' } });
@@ -26,7 +26,7 @@ route('GET', '/api/admin/overview', async ctx => {
   const [companies, tracks, modules, users, migrated] = await Promise.all([
     rows(ctx.db, 'companies'), rows(ctx.db, 'tracks'), rows(ctx.db, 'modules'), rows(ctx.db, 'accounts'), ctx.store.isMigrated()
   ]);
-  return json({ migrated, companies, tracks, modules, users });
+  return json({ migrated, companies, tracks, modules, users, legacy_questions: ctx.legacyQuestionCounts ?? {} });
 });
 
 route('POST', '/api/admin/empresas', async (ctx, body) => {
@@ -168,6 +168,49 @@ route('POST', '/api/admin/aulas', async (ctx, body) => {
       outcome = json(lesson);
     }
     transaction.set(ref, { lessons, ...stamp(ctx) }, { merge: true });
+  });
+  if (outcome.status === 200) ctx.store.invalidate();
+  return outcome;
+});
+
+// Perguntas da avaliação ficam dentro do documento do módulo (máx. 30).
+route('POST', '/api/admin/perguntas', async (ctx, body) => {
+  const parsed = validateQuestion(body.question);
+  if (!parsed.ok) return deny(parsed.error);
+  const ref = ctx.db.collection('modules').doc(String(body.module_id ?? ''));
+  let outcome;
+  await ctx.db.runTransaction(async transaction => {
+    const snapshot = await transaction.get(ref);
+    if (!snapshot.exists) { outcome = deny('Módulo não encontrado.', 404); return; }
+    const questions = [...(snapshot.data().questions ?? [])];
+    const id = body.question?.id;
+    if (id !== undefined) {
+      const index = questions.findIndex(item => item.id === id);
+      if (index < 0) { outcome = deny('Pergunta não encontrada.', 404); return; }
+      questions[index] = { id, ...parsed.value };
+      outcome = json({ id });
+    } else {
+      if (questions.length >= 30) { outcome = deny('Cada módulo aceita até 30 perguntas.'); return; }
+      const created = makeId(parsed.value.question, new Set(questions.map(item => item.id)));
+      questions.push({ id: created, ...parsed.value });
+      outcome = json({ id: created });
+    }
+    transaction.set(ref, { questions, ...stamp(ctx) }, { merge: true });
+  });
+  if (outcome.status === 200) ctx.store.invalidate();
+  return outcome;
+});
+
+route('POST', '/api/admin/perguntas/remover', async (ctx, body) => {
+  const ref = ctx.db.collection('modules').doc(String(body.module_id ?? ''));
+  let outcome;
+  await ctx.db.runTransaction(async transaction => {
+    const snapshot = await transaction.get(ref);
+    if (!snapshot.exists) { outcome = deny('Módulo não encontrado.', 404); return; }
+    const questions = snapshot.data().questions ?? [];
+    if (!questions.some(item => item.id === body.id)) { outcome = deny('Pergunta não encontrada.', 404); return; }
+    transaction.set(ref, { questions: questions.filter(item => item.id !== body.id), ...stamp(ctx) }, { merge: true });
+    outcome = json({ id: body.id });
   });
   if (outcome.status === 200) ctx.store.invalidate();
   return outcome;

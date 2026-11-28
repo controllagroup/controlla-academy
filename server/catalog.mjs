@@ -23,10 +23,10 @@ const byOrder = (a, b) => (a.order ?? 0) - (b.order ?? 0);
 function legacyAccess(legacyCatalog) {
   const catalog = legacyCatalog.map(group => ({ ...group, track_id: 'legacy', companies: [] }));
   return {
-    legacy: true, companies: [], catalog, fullCatalog: catalog,
+    legacy: true, companies: [], catalog, fullCatalog: catalog, questions: new Map(),
     lessonIds: new Set(catalog.flatMap(group => group.lessons.map(lesson => lesson.id))),
     moduleById: new Map(catalog.map(group => [group.id, group])),
-    allModules: new Map(catalog.map(group => [group.id, { id: group.id, title: group.title, track: group.track }]))
+    allModules: new Map(catalog.map(group => [group.id, { id: group.id, title: group.title, track: group.track, lesson_ids: group.lessons.map(lesson => lesson.id) }]))
   };
 }
 
@@ -57,12 +57,14 @@ export async function loadAccess(db, store, user, legacyCatalog) {
     }));
   return {
     legacy: false, fullCatalog,
+    questions: new Map(modules.filter(module => visible.has(module.id) && module.questions?.length).map(module => [module.id, module.questions])),
     companies: companies.filter(c => c.active).map(({ id, name, type }) => ({ id, name, type })),
     catalog,
     lessonIds: new Set(catalog.flatMap(module => module.lessons.map(lesson => lesson.id))),
     moduleById: new Map(catalog.map(module => [module.id, module])),
     allModules: new Map(modules.map(module => [module.id, {
-      id: module.id, title: module.title, track: trackById.get(module.track_id)?.title ?? ''
+      id: module.id, title: module.title, track: trackById.get(module.track_id)?.title ?? '',
+      lesson_ids: (module.lessons ?? []).map(lesson => lesson.id)
     }]))
   };
 }

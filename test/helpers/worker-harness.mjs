@@ -1,10 +1,9 @@
 // Auxiliar dos testes que exercitam o worker real (dist/server/index.js) com Firestore falso.
-import { execFileSync } from 'node:child_process';
 import { createFakeDb } from './fake-db.mjs';
 import { createCatalogStore, loadAccess } from '../../server/catalog.mjs';
 import { certificateHtml } from '../../server/certificate.mjs';
 
-execFileSync(process.execPath, ['scripts/build.mjs'], { cwd: new URL('../..', import.meta.url) });
+// O build (dist/server/index.js) é feito uma vez por `npm test` antes dos testes.
 const built = await import('../../dist/server/index.js');
 export const app = built.default;
 export const legacyCatalog = built.legacyCatalog;

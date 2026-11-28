@@ -1,5 +1,5 @@
 import { Readable } from 'node:stream';
-import app, { legacyCatalog } from '../dist/server/index.js';
+import app, { legacyCatalog, legacyQuestionCounts } from '../dist/server/index.js';
 import { auth, firestore } from '../server/firebase.mjs';
 import { resolveUser, authenticateRequest, validOrigin, signInWithPassword, createSessionToken, sessionCookieHeader, rateLimit } from '../server/auth.mjs';
 import { createCatalogStore } from '../server/catalog.mjs';
@@ -36,7 +36,7 @@ export default async function handler(req,res){
       return;
     }
     const user=await resolveUser(request);
-    const response=await dispatch(request,{app,db:firestore,auth,store,user,legacyCatalog,validOrigin,session});
+    const response=await dispatch(request,{app,db:firestore,auth,store,user,legacyCatalog,legacyQuestionCounts,validOrigin,session});
     const headers=Object.fromEntries(response.headers);
     const cookies=response.headers.getSetCookie();
     if(cookies.length)headers['Set-Cookie']=cookies;

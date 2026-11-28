@@ -53,3 +53,10 @@ test('perguntas: remover pela id', async () => {
   assert.equal(db.dump()['modules/mod1'].questions.length, 0);
   assert.equal((await call('/api/admin/perguntas/remover', { module_id: 'mod1', id: first.id })).status, 404);
 });
+
+test('overview informa as perguntas do banco antigo por módulo', async () => {
+  const db = createFakeDb({ accounts: { u1: { role: 'admin' } } });
+  const ctx = { db, auth: createFakeAuth(), store: createCatalogStore(db), user: { id: 'u1', manager: true }, legacyCatalog: [], legacyQuestionCounts: { 'b1-2': 5 }, validOrigin: () => true };
+  const r = await handleAdmin(new Request(BASE + '/api/admin/overview'), new URL(BASE + '/api/admin/overview'), ctx);
+  assert.deepEqual((await r.json()).legacy_questions, { 'b1-2': 5 });
+});

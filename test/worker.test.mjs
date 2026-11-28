@@ -1,11 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
 import { createFakeDb } from './helpers/fake-db.mjs';
 import { createCatalogStore, loadAccess } from '../server/catalog.mjs';
 import { certificateHtml } from '../server/certificate.mjs';
 
-execFileSync(process.execPath, ['scripts/build.mjs'], { cwd: new URL('..', import.meta.url) });
 const { default: app, legacyCatalog } = await import('../dist/server/index.js');
 
 const lesson = (id) => ({ id, title: id, description: '', url: 'https://youtu.be/UrP9RoujCHY', video: 'UrP9RoujCHY', type: 'video', active: true, order: 0 });

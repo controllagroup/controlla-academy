@@ -99,3 +99,22 @@ export function validatePassword(current, next) {
   if (wanted === now) return fail('A nova senha deve ser diferente da atual.');
   return ok({ current: now, next: wanted });
 }
+
+// Pergunta de avaliação: informa a alternativa correta e 1 a 4 incorretas; o servidor embaralha
+// as alternativas e guarda o índice da correta (a resposta nunca vai ao navegador).
+export function validateQuestion(input = {}) {
+  const question = text(input.question, 300), correct = text(input.correct, 150);
+  if (question.length < 5 || question.length > 300) return fail('A pergunta deve ter de 5 a 300 caracteres.');
+  if (!correct || correct.length > 150) return fail('Informe a alternativa correta (até 150 caracteres).');
+  const wrong = (Array.isArray(input.wrong) ? input.wrong : []).map(value => text(value, 150)).filter(Boolean);
+  if (wrong.length < 1 || wrong.length > 4) return fail('Informe de 1 a 4 alternativas incorretas.');
+  if (wrong.some(value => value.length > 150)) return fail('Cada alternativa aceita até 150 caracteres.');
+  const all = [correct, ...wrong];
+  if (new Set(all.map(value => value.toLowerCase())).size !== all.length) return fail('As alternativas não podem se repetir.');
+  const options = [...all];
+  for (let index = options.length - 1; index > 0; index--) {
+    const other = randomInt(index + 1);
+    [options[index], options[other]] = [options[other], options[index]];
+  }
+  return ok({ question, options, answer: options.indexOf(correct) });
+}

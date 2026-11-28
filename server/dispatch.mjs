@@ -7,7 +7,7 @@ import { handleProfile } from './profile.mjs';
 // ctx = { app, db, auth, store, user, legacyCatalog, validOrigin, session }
 // session = { signIn, createSession, sessionCookie, rateLimit } (usado só pelas rotas de senha)
 export async function dispatch(request, ctx) {
-  const { app, db, auth, store, user, legacyCatalog, validOrigin, session } = ctx;
+  const { app, db, auth, store, user, legacyCatalog, legacyQuestionCounts, validOrigin, session } = ctx;
   if (!user) return app.fetch(request, {}, null);
   const url = new URL(request.url);
   const failed = error => {
@@ -17,7 +17,7 @@ export async function dispatch(request, ctx) {
     });
   };
   if (url.pathname.startsWith('/api/admin/')) {
-    return handleAdmin(request, url, { db, auth, store, user, legacyCatalog, validOrigin }).catch(failed);
+    return handleAdmin(request, url, { db, auth, store, user, legacyCatalog, legacyQuestionCounts, validOrigin }).catch(failed);
   }
   if (url.pathname === '/api/perfil' || url.pathname === '/api/senha') {
     return handleProfile(request, url, { db, auth, user, validOrigin, ...session }).catch(failed);

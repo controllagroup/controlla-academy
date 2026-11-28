@@ -75,3 +75,4 @@ td[colspan]::before{content:none}
 .tree-body{margin-left:20px;display:grid;gap:2px;border-left:2px solid var(--line);padding-left:12px}
 .tree-lessons{margin:2px 0 8px 20px;display:grid;gap:4px}
 .tree small{color:var(--muted);font-weight:400}
+.inline{display:inline-flex;margin:0}

@@ -96,7 +96,31 @@ function tracksPage(params) {
       field('Link (https)', `<input name="url" type="url" required value="${ctx.esc(lesson?.url ?? '')}" placeholder="https://youtu.be/…">`) +
       field('Ordem', `<input name="order" type="number" min="0" value="${lesson?.order ?? (module.lessons ?? []).length}">`) +
       checkbox('active', 'Aula ativa', lesson?.active !== false) +
-      `<div class="actions"><button class="btn">${lesson ? 'Salvar aula' : 'Adicionar aula'}</button></div></form>`);
+      `<div class="actions"><button class="btn">${lesson ? 'Salvar aula' : 'Adicionar aula'}</button></div></form>`) + questionsPanel(module, params.get('pergunta'));
+}
+
+function questionsPanel(module, editId) {
+  const questions = module.questions ?? [];
+  const edit = questions.find(item => item.id === editId) ?? null;
+  const legacy = data.legacy_questions?.[module.id] ?? 0;
+  const base = `#trilhas?trilha=${ctx.esc(module.track_id)}&modulo=${ctx.esc(module.id)}`;
+  const note = questions.length
+    ? `Este módulo usa as ${questions.length} perguntas cadastradas abaixo. Aprovação com 80% de acertos.`
+    : legacy
+      ? `Este módulo usa as ${legacy} perguntas do banco antigo (somente leitura). Ao cadastrar uma pergunta aqui, as perguntas cadastradas passam a valer no lugar delas.`
+      : 'Este módulo ainda não tem avaliação. Cadastre as perguntas abaixo para liberar a avaliação e o certificado.';
+  const rows = questions.map((item, index) =>
+    `<tr><td><strong>${index + 1}. ${ctx.esc(item.question)}</strong><small>Correta: ${ctx.esc(item.options[item.answer])}</small></td><td><a class="btn quiet" href="${base}&pergunta=${ctx.esc(item.id)}">Editar</a> <form class="inline" data-admin="pergunta-remover">${hidden('module_id', module.id)}${hidden('id', item.id)}<button class="btn quiet">Remover</button></form></td></tr>`).join('');
+  const wrong = edit ? edit.options.filter((_, index) => index !== edit.answer).join('\n') : '';
+  return panel('Avaliação do módulo',
+      `<p class="sub">${note}</p>` + (rows ? table(['Pergunta', ''], rows, '') : '')) +
+    panel(edit ? 'Editar pergunta' : 'Nova pergunta',
+      `<form class="admin-form" data-admin="pergunta">${hidden('module_id', module.id)}${edit ? hidden('id', edit.id) : ''}` +
+      field('Pergunta', `<textarea name="question" required minlength="5" maxlength="300" rows="2">${ctx.esc(edit?.question ?? '')}</textarea>`) +
+      field('Alternativa correta', `<input name="correct" required maxlength="150" value="${ctx.esc(edit ? edit.options[edit.answer] : '')}">`) +
+      field('Alternativas incorretas (uma por linha, de 1 a 4)', `<textarea name="wrong" required rows="4">${ctx.esc(wrong)}</textarea>`) +
+      '<p class="sub">As alternativas são embaralhadas automaticamente. Cada módulo aceita até 30 perguntas.</p>' +
+      `<div class="actions"><button class="btn">${edit ? 'Salvar pergunta' : 'Adicionar pergunta'}</button>${edit ? `<a class="btn quiet" href="${base}">Cancelar</a>` : ''}</div></form>`);
 }
 
 function releasesPage() {
@@ -147,6 +171,8 @@ function request(kind, form, element) {
       const hiddenLessons = modules.filter(module => keepModules.has(module.id)).flatMap(module => (module.lessons ?? []).filter(lesson => !keepLessons.has(lesson.id)).map(lesson => lesson.id));
       return ['admin/liberacoes', { company_id: element.dataset.company, track_ids: trackIds, hidden_modules: hiddenModules, hidden_lessons: hiddenLessons }, 'Liberações salvas.'];
     }
+    case 'pergunta': return ['admin/perguntas', { module_id: text('module_id'), question: { ...optional(form, 'id'), question: text('question'), correct: text('correct'), wrong: String(form.get('wrong') ?? '').split('\n').map(line => line.trim()).filter(Boolean) } }, 'Pergunta salva.'];
+    case 'pergunta-remover': return ['admin/perguntas/remover', { module_id: text('module_id'), id: text('id') }, 'Pergunta removida.'];
     case 'migrar': return ['admin/migrar', { simular: element.dataset.simular === '1' }, null];
     default: return null;
   }
@@ -158,6 +184,7 @@ async function onSubmit(event) {
   event.preventDefault();
   const [path, body, message] = request(element.dataset.admin, new FormData(element), element) ?? [];
   if (!path) return;
+  if (element.dataset.admin === 'pergunta-remover' && !window.confirm('Remover esta pergunta?')) return;
   const button = element.querySelector('button');
   button.disabled = true;
   try {
