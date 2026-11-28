@@ -6,7 +6,7 @@ import { handleFeedback } from './feedback.mjs';
 import { handleVerify } from './verify.mjs';
 import { handleWatch } from './watch.mjs';
 
-const STATIC_PATHS = new Set(['/', '/style.css', '/app.js', '/admin.js', '/watch.js', '/watch-core.js', '/controlla-logo.png']);
+const STATIC_PATHS = new Set(['/', '/style.css', '/app.js', '/admin.js', '/watch.js', '/watch-core.js', '/feedback.js', '/controlla-logo.png']);
 
 // Decide para onde vai cada requisição já autenticada.
 // ctx = { app, db, auth, store, user, legacyCatalog, legacyQuestionCounts, validOrigin, session }

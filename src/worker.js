@@ -6,7 +6,8 @@ const assets = new Map([
   ['/app.js', [app, 'text/javascript']],
   ['/admin.js', [adminJs, 'text/javascript']],
   ['/watch-core.js', [watchCoreJs, 'text/javascript']],
-  ['/watch.js', [watchJs, 'text/javascript']]
+  ['/watch.js', [watchJs, 'text/javascript']],
+  ['/feedback.js', [feedbackJs, 'text/javascript']]
 ]);
 const securityHeaders = {
   'Strict-Transport-Security': 'max-age=63072000; includeSubDomains',

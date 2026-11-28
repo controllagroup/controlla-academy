@@ -34,10 +34,10 @@ test('arquivos estáticos são servidos sem ler o Firestore', async () => {
     app: { fetch: async () => { appCalls++; return new Response('app'); } }, db, auth: createFakeAuth(), store: createCatalogStore(db),
     user: { id: 'u1', companyIds: ['alfa'], manager: false }, legacyCatalog: [], validOrigin: () => true, session: { rateLimit: async () => true }
   };
-  for (const path of ['/', '/style.css', '/app.js', '/admin.js', '/watch.js', '/watch-core.js', '/controlla-logo.png']) {
+  for (const path of ['/', '/style.css', '/app.js', '/admin.js', '/watch.js', '/watch-core.js', '/feedback.js', '/controlla-logo.png']) {
     await dispatch(new Request('https://x.test' + path), ctx);
   }
-  assert.equal(appCalls, 7);
+  assert.equal(appCalls, 8);
   assert.equal(db.reads, 0);
   await dispatch(new Request('https://x.test/api/home'), ctx);
   assert.ok(db.reads > 0, 'rotas de dados continuam lendo o banco');

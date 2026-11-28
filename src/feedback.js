@@ -1,0 +1,47 @@
+// Construtores de HTML (puros, sem DOM) da nota por estrelas e do quiz de cada vídeo.
+const esc = value => String(value ?? '').replace(/[&<>"']/g, character => ({
+  '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+}[character]));
+
+export const STAR_LABELS = ['Ruim', 'Fraco', 'Regular', 'Bom', 'Excelente'];
+
+// Cinco estrelas (as até a nota ficam marcadas) e comentário opcional.
+export function ratingHtml({ stars = 0, comment = '' } = {}) {
+  const buttons = [1, 2, 3, 4, 5].map(value =>
+    `<button type="button" class="star${value <= stars ? ' on' : ''}" data-stars="${value}" aria-pressed="${value <= stars}" aria-label="${value} ${value === 1 ? 'estrela' : 'estrelas'}: ${STAR_LABELS[value - 1]}">★</button>`).join('');
+  return `<section class="feedback" aria-labelledby="rating-title"><h3 id="rating-title">O que você achou deste vídeo?</h3>` +
+    `<div class="stars" role="group" aria-label="Nota de 1 a 5 estrelas">${buttons}</div>` +
+    `<p class="sub" id="rating-hint">${stars ? `Sua nota: ${stars} de 5 (${STAR_LABELS[stars - 1]}). Você pode mudar quando quiser.` : 'Toque em uma estrela de 1 a 5.'}</p>` +
+    `<label class="rating-comment">Comentário (opcional)<textarea id="rating-comment" maxlength="300" rows="2" placeholder="O que foi bom ou o que podemos melhorar?">${esc(comment)}</textarea></label>` +
+    `<div class="actions"><button type="button" class="btn quiet" id="send-rating">${stars ? 'Atualizar nota' : 'Enviar nota'}</button></div></section>`;
+}
+
+const history = stats => (stats?.attempts
+  ? `<p class="sub">Seu acerto: primeira tentativa <strong>${stats.first_percent}%</strong> · melhor <strong>${stats.best_percent}%</strong> · última <strong>${stats.last_percent}%</strong> · ${stats.attempts} ${stats.attempts === 1 ? 'tentativa' : 'tentativas'}.</p>`
+  : '');
+
+// Bloco do quiz: bloqueado até concluir o vídeo.
+export function quizBlockHtml({ count, completed, stats }) {
+  if (!count) return '';
+  const label = `${count} ${count === 1 ? 'pergunta' : 'perguntas'}`;
+  return `<section class="feedback" aria-labelledby="quiz-title"><h3 id="quiz-title">Quiz do vídeo</h3>` +
+    (completed
+      ? `<p class="sub">Teste o que você aprendeu (${label}). Você pode refazer; guardamos a primeira tentativa e a melhor.</p>${history(stats)}<div class="actions"><button type="button" class="btn" id="open-quiz">${stats?.attempts ? 'Refazer o quiz' : 'Responder ao quiz'}</button></div>`
+      : `<p class="sub">Conclua o vídeo para liberar o quiz (${label}).</p>`) +
+    '<div id="quiz-area"></div></section>';
+}
+
+// Formulário: uma pergunta por bloco, alternativas em rádio.
+export function quizFormHtml(questions) {
+  return '<form id="video-quiz" class="quiz-form">' + questions.map((item, index) =>
+    `<fieldset class="panel"><legend>${index + 1}. ${esc(item.question)}</legend>` +
+    item.options.map((option, value) => `<label><input type="radio" name="q${index}" value="${value}" required> ${esc(option)}</label>`).join('') + '</fieldset>').join('') +
+    '<div class="actions"><button class="btn">Enviar respostas</button></div></form>';
+}
+
+// Resultado: percentual e quais perguntas acertou (a alternativa certa não é revelada).
+export function quizResultHtml({ score, total, percent, correct, stats }) {
+  return `<div class="quiz-result" role="status"><p><strong>Você acertou ${score} de ${total} (${percent}%).</strong></p>` +
+    `<ul class="marks">${correct.map((hit, index) => `<li class="${hit ? 'ok' : 'no'}">${index + 1}. ${hit ? 'Acertou' : 'Errou'}</li>`).join('')}</ul>` +
+    history(stats) + '<div class="actions"><button type="button" class="btn quiet" id="retry-quiz">Tentar de novo</button></div></div>';
+}

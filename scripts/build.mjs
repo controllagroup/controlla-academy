@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { readFile, mkdir, writeFile } from 'node:fs/promises';
-const files = ['catalog.json', 'index.html', 'style.css', 'app.js', 'admin.js', 'watch-core.js', 'watch.js'];
+const files = ['catalog.json', 'index.html', 'style.css', 'app.js', 'admin.js', 'watch-core.js', 'watch.js', 'feedback.js'];
 const inputs = await Promise.all(files.map(name => readFile(new URL('../src/' + name, import.meta.url), 'utf8')));
 const allowedHosts = new Set(['youtu.be','youtube.com','www.youtube.com','drive.google.com']);
 for (const group of JSON.parse(inputs[0])) {
@@ -44,4 +44,4 @@ const worker = await readFile(new URL('../src/worker.js', import.meta.url), 'utf
 await mkdir('dist/server', {recursive: true});
 await mkdir('public', {recursive: true});
 await writeFile('public/.keep', '');
-await writeFile('dist/server/index.js', 'const [catalogText, html, css, app, adminJs, watchCoreJs, watchJs] = ' + JSON.stringify(inputs) + ';\nconst logo = ' + JSON.stringify(logo.toString('base64')) + ';\nconst bank = ' + JSON.stringify(bank) + ';\n' + worker);
+await writeFile('dist/server/index.js', 'const [catalogText, html, css, app, adminJs, watchCoreJs, watchJs, feedbackJs] = ' + JSON.stringify(inputs) + ';\nconst logo = ' + JSON.stringify(logo.toString('base64')) + ';\nconst bank = ' + JSON.stringify(bank) + ';\n' + worker);

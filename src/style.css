@@ -1417,3 +1417,17 @@ form {
   }
 }
 .notice.error{background:#9a1c1c}
+
+/* Nota por estrelas e quiz do vídeo (diálogo da aula) */
+.feedback{margin-top:18px;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:#fbfcff}
+.feedback h3{font-size:1.05rem;margin-bottom:6px}
+.stars{display:flex;gap:4px;margin:6px 0}
+.star{min-width:46px;min-height:46px;font-size:2rem;line-height:1;background:none;border:0;border-radius:10px;color:#c3cbe0;cursor:pointer;padding:0}
+.star:hover,.star:focus-visible{background:#fff4d6}
+.star.on{color:#f5a524}
+.rating-comment{display:grid;gap:6px;font-weight:500;margin-top:8px}
+.rating-comment textarea{width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;font:inherit;resize:vertical}
+.quiz-result{margin-top:12px;padding:12px 14px;border-radius:10px;background:#eef6ff}
+.marks{display:flex;flex-wrap:wrap;gap:8px 14px;list-style:none;padding:0;margin:8px 0}
+.marks .ok{color:#137556;font-weight:600}
+.marks .no{color:#9a1c1c;font-weight:600}
