@@ -43,34 +43,62 @@ export async function handleFeedback(request, url, ctx) {
     return json({ lesson_id: lessonId, ...parsed.value });
   }
 
-  const match = /^\/api\/quiz-video\/([a-z0-9-]+)$/.exec(url.pathname);
+  const match = /^\/api\/quiz-video\/([a-z0-9-]+)(\/iniciar)?$/.exec(url.pathname);
   if (!match) return deny('Página indisponível.', 404);
   const lessonId = lessonIdOf(match[1]);
   const questions = lessonId ? ctx.access.lessonQuestions?.get(lessonId) : null;
   if (!lessonId || !questions?.length) return deny(lessonId ? 'Este vídeo não tem quiz.' : 'Conteúdo indisponível.', 404);
+  const starting = Boolean(match[2]);
+  if (starting && !post) return deny('Página indisponível.', 404);
+  const limitMinutes = Number(ctx.access.lessonMinutes?.get(lessonId) ?? 0);
+  const limitSeconds = limitMinutes * 60;
   const quizRef = learner.collection('lessonquiz').doc(lessonId);
   const stats = data => ({ attempts: data?.attempts ?? 0, first_percent: data?.first_percent ?? null, best_percent: data?.best_percent ?? null, last_percent: data?.last_percent ?? null });
   // O quiz abre depois de concluir o vídeo (assistido ou marcado como concluído).
   const ready = Boolean((await learner.collection('progress').doc(lessonId).get()).data()?.completed_at);
 
+  const publicQuestions = () => questions.map(({ question, options }) => ({ question, options }));
   if (!post) {
-    return json({ lesson_id: lessonId, total: questions.length, ready, stats: stats((await quizRef.get()).data()),
-      questions: ready ? questions.map(({ question, options }) => ({ question, options })) : [] });
+    // Quiz com tempo: as perguntas só saem em /iniciar, quando o relógio começa.
+    return json({ lesson_id: lessonId, total: questions.length, ready, time_limit_minutes: limitMinutes, stats: stats((await quizRef.get()).data()),
+      questions: ready && !limitSeconds ? publicQuestions() : [] });
   }
-  if (!ready) return deny('Conclua o vídeo antes de responder ao quiz.', 403);
+  if (!ready) return deny(starting ? 'Conclua o vídeo antes de iniciar o quiz.' : 'Conclua o vídeo antes de responder ao quiz.', 403);
+
+  if (starting) {
+    if (!(await ctx.rateLimit(`lessonquiz-start:${ctx.user.id}:${lessonId}`, 20, 60 * 60 * 1000))) return deny('Muitas tentativas. Aguarde um pouco.', 429);
+    const startedAt = ctx.now ? ctx.now() : Date.now();
+    if (limitSeconds) await ctx.db.runTransaction(async transaction => {
+      const previous = (await transaction.get(quizRef)).data() ?? {};
+      transaction.set(quizRef, { ...previous, attempt_started_ms: startedAt, attempt_limit_seconds: limitSeconds });
+    });
+    return json({ lesson_id: lessonId, seconds: limitSeconds, expires_at: limitSeconds ? startedAt + limitSeconds * 1000 : null, questions: publicQuestions() });
+  }
+
   const body = await readBody(request);
   const answers = body?.answers;
+  const blankOk = limitSeconds > 0; // com tempo, pergunta em branco conta como erro (o tempo pode acabar antes)
   if (!Array.isArray(answers) || answers.length !== questions.length ||
-      answers.some((value, index) => !Number.isInteger(value) || value < 0 || value >= questions[index].options.length)) {
+      answers.some((value, index) => !(blankOk && value === null) && (!Number.isInteger(value) || value < 0 || value >= questions[index].options.length))) {
     return deny('Responda a todas as perguntas.');
   }
   if (!(await ctx.rateLimit(`lessonquiz:${ctx.user.id}:${lessonId}`, 10, 60 * 60 * 1000))) return deny('Muitas tentativas. Aguarde um pouco.', 429);
 
   const correct = questions.map((item, index) => answers[index] === item.answer);
   const score = correct.filter(Boolean).length, total = questions.length, percent = Math.round(100 * score / total);
-  let saved;
+  let saved, refusal = null;
   await ctx.db.runTransaction(async transaction => {
     const previous = (await transaction.get(quizRef)).data();
+    if (limitSeconds) {
+      const started = previous?.attempt_started_ms;
+      const nowMs = ctx.now ? ctx.now() : Date.now();
+      if (!started) { refusal = deny('Clique em "Começar" para iniciar o quiz com tempo.', 409); return; }
+      if (nowMs - started > (previous.attempt_limit_seconds ?? limitSeconds) * 1000 + 15000) {
+        transaction.set(quizRef, Object.fromEntries(Object.entries(previous).filter(([key]) => !key.startsWith('attempt_'))));
+        refusal = json({ error: 'O tempo para responder acabou. Comece de novo.', expired: true }, 409);
+        return;
+      }
+    }
     saved = {
       attempts: (previous?.attempts ?? 0) + 1, total,
       first_score: previous?.first_score ?? score, first_percent: previous?.first_percent ?? percent,
@@ -79,5 +107,6 @@ export async function handleFeedback(request, url, ctx) {
     };
     transaction.set(quizRef, saved);
   });
+  if (refusal) return refusal;
   return json({ lesson_id: lessonId, score, total, percent, correct, stats: stats(saved) });
 }

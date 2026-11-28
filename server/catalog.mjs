@@ -41,7 +41,7 @@ export async function loadAccess(db, store, user, legacyCatalog) {
   const visible = visibleContent(companies, tracks, modules);
   // A duração vem do cadastro da aula ou do que o player já relatou (lesson_meta).
   // As perguntas do vídeo ficam só no servidor; o navegador recebe apenas a quantidade (quiz_count).
-  const lessonQuestions = new Map();
+  const lessonQuestions = new Map(), lessonMinutes = new Map();
   const hideQuestions = ({ questions, ...lesson }) => (questions?.length ? { ...lesson, quiz_count: questions.length } : lesson);
   const withDuration = lesson => (lesson.duration ?? meta?.get(lesson.id) ? { ...lesson, duration: lesson.duration ?? meta.get(lesson.id) } : lesson);
   const trackById = new Map(tracks.map(track => [track.id, track]));
@@ -54,7 +54,7 @@ export async function loadAccess(db, store, user, legacyCatalog) {
       companies: visible.get(module.id).companies,
       require_watch: Boolean(trackById.get(module.track_id).require_watch),
       lessons: [...(module.lessons ?? [])].filter(lesson => lesson.active !== false && visible.get(module.id).lessonVisible(lesson.id)).sort(byOrder)
-        .map(lesson => { if (lesson.questions?.length) lessonQuestions.set(lesson.id, lesson.questions); return hideQuestions(withDuration(lesson)); })
+        .map(lesson => { if (lesson.questions?.length) lessonQuestions.set(lesson.id, lesson.questions); if (lesson.quiz_minutes) lessonMinutes.set(lesson.id, lesson.quiz_minutes); return hideQuestions(withDuration(lesson)); })
     }));
   const fullCatalog = [...modules]
     .sort((a, b) => byOrder(trackById.get(a.track_id) ?? {}, trackById.get(b.track_id) ?? {}) || byOrder(a, b))
@@ -63,7 +63,7 @@ export async function loadAccess(db, store, user, legacyCatalog) {
       companies: [], lessons: [...(module.lessons ?? [])].sort(byOrder).map(lesson => hideQuestions(withDuration(lesson)))
     }));
   return {
-    legacy: false, fullCatalog, lessonQuestions,
+    legacy: false, fullCatalog, lessonQuestions, lessonMinutes,
     questions: new Map(modules.filter(module => visible.has(module.id) && module.questions?.length).map(module => [module.id, module.questions])),
     companies: companies.filter(c => c.active).map(({ id, name, type }) => ({ id, name, type })),
     catalog,

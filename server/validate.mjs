@@ -39,12 +39,23 @@ export function validateTrack(input = {}) {
   return ok({ title, description, classification: input.classification, active: flag(input.active), order: order(input.order), require_watch: Boolean(input.require_watch) });
 }
 
+// Tempo para responder (minutos): vazio ou 0 = sem limite. Retorna undefined se o campo não veio.
+function minutesField(value, label) {
+  if (value === undefined || value === null) return { absent: true };
+  if (String(value).trim() === '') return { minutes: 0 };
+  const minutes = Number(value);
+  if (!Number.isInteger(minutes) || minutes < 0 || minutes > 180) return { error: `O tempo ${label} deve ser um número inteiro de minutos (1 a 180), ou vazio para sem limite.` };
+  return { minutes };
+}
+
 export function validateModule(input = {}) {
   const title = text(input.title, 120);
   if (!title || title.length > 120) return fail('Informe o título do módulo (até 120 caracteres).');
   // track_id vazio = treinamento ainda sem trilha (não aparece para ninguém até ser vinculado).
   if (input.track_id !== '' && !ID.test(input.track_id ?? '')) return fail('Trilha inválida.');
-  return ok({ track_id: input.track_id, title, active: flag(input.active), order: order(input.order) });
+  const time = minutesField(input.assessment_minutes, 'da avaliação final');
+  if (time.error) return fail(time.error);
+  return ok({ track_id: input.track_id, title, active: flag(input.active), order: order(input.order), ...(time.absent ? {} : { assessment_minutes: time.minutes }) });
 }
 
 export function validateLesson(input = {}) {
@@ -67,7 +78,9 @@ export function validateLesson(input = {}) {
     duration = Number(input.duration);
     if (!Number.isInteger(duration) || duration < 1 || duration > 21600) return fail('A duração deve ser um número inteiro de segundos (1 a 21600).');
   }
-  return ok({ title, description, url: url.href, type: input.type, video, active: flag(input.active), order: order(input.order), ...(duration === undefined ? {} : { duration }) });
+  const time = minutesField(input.quiz_minutes, 'do quiz');
+  if (time.error) return fail(time.error);
+  return ok({ title, description, url: url.href, type: input.type, video, active: flag(input.active), order: order(input.order), ...(duration === undefined ? {} : { duration }), ...(time.absent ? {} : { quiz_minutes: time.minutes }) });
 }
 
 export function validateUser(input = {}) {
