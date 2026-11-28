@@ -45,7 +45,7 @@ async function adminHtml(page, query) {
   }
   return adminModule.adminPage(page, query);
 }
-let filter = '', track = '', teamTrack = '', teamPerson = '', teamCompany = '';
+let filter = '', track = '', courseStatus = '', teamTrack = '', teamPerson = '', teamCompany = '';
 async function api(path, body) {
   const response = await fetch('/api/' + path, body === undefined ? undefined : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   const data = await response.json();

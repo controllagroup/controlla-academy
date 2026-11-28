@@ -16,10 +16,7 @@ const table = (head, body, empty) => `<div class="table-wrap"><table><thead><tr>
 const panel = (title, content) => `<section class="panel section"><h2>${title}</h2>${content}</section>`;
 
 function migrationBanner() {
-  if (data.migrated) {
-    return '<details class="panel section"><summary><strong>Manutenção do catálogo</strong></summary><p class="sub">Reaplica a importação do catálogo antigo: só acrescenta o que falta (trilhas, módulos e certificados antigos no cadastro público) e corrige trilhas importadas antes. Use Simular primeiro.</p>' +
-      '<div class="actions"><form data-admin="migrar" data-simular="1"><button class="btn quiet">Simular</button></form><form data-admin="migrar"><button class="btn quiet">Aplicar importação</button></form></div></details>';
-  }
+  if (data.migrated) return ''; // catálogo já importado: nada a mostrar
   const total = Object.keys(data.legacy_questions ?? {}).length;
   return '<section class="panel section alert"><h2>Seus treinamentos atuais ainda não foram importados</h2>' +
     `<p>${total ? `Os ${total} treinamentos que as pessoas já veem no portal` : 'Os treinamentos que as pessoas já veem no portal'} ainda estão no catálogo antigo, por isso não aparecem aqui para você editar, vincular a trilhas ou liberar a empresas. ` +
