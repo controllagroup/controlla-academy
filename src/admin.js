@@ -1,6 +1,7 @@
 // Telas de administração. Carregado sob demanda e só entregue a administradores.
 import { formatDuration } from '/watch-core.js';
 let ctx, data;
+let qualityByLesson = new Map();
 
 const roleLabel = role => (role === 'admin' || role === 'gestor' ? 'Administrador' : 'Usuário');
 const typeLabel = type => (type === 'interna' ? 'Interna' : 'Externa');
@@ -110,18 +111,43 @@ const iconSvg = name => `<svg viewBox="0 0 24 24" fill="none" stroke="currentCol
 const statCard = (label, value, shape) => `<div class="stat"><span class="tile">${iconSvg(shape)}</span><div><strong>${ctx.esc(value)}</strong><small>${ctx.esc(label)}</small></div></div>`;
 
 // ---- Cadastro de treinamentos (módulos): cadastrar, editar, trocar de trilha, aulas e avaliação ----
-function lessonsPanels(module, lesson, base) {
+function lessonQuizPanel(module, lesson, editId, base) {
+  const questions = lesson.questions ?? [];
+  const edit = questions.find(item => item.id === editId) ?? null;
+  const here = `${base}&aula=${ctx.esc(lesson.id)}`;
+  const rows = questions.map((item, index) =>
+    `<tr><td><strong>${index + 1}. ${ctx.esc(item.question)}</strong><small>Correta: ${ctx.esc(item.options[item.answer])}</small></td><td><a class="btn quiet" href="${here}&vp=${ctx.esc(item.id)}">Editar</a> <form class="inline" data-admin="pergunta-video-remover">${hidden('module_id', module.id)}${hidden('lesson_id', lesson.id)}${hidden('id', item.id)}<button class="btn quiet">Remover</button></form></td></tr>`).join('');
+  const wrong = edit ? edit.options.filter((_, index) => index !== edit.answer).join('\n') : '';
+  const quality = qualityByLesson.get(lesson.id);
+  const comments = quality?.comments?.length
+    ? `<h3>O que as pessoas disseram sobre este vídeo</h3><ul class="members">${quality.comments.map(item => `<li>${ctx.esc(item.user)} (${item.stars}★): ${ctx.esc(item.comment)}</li>`).join('')}</ul>` : '';
+  return panel(`Quiz deste vídeo: ${ctx.esc(lesson.title)}`,
+      '<p class="sub">Perguntas rápidas que a pessoa responde depois de concluir o vídeo. O sistema guarda o percentual de acerto de cada pessoa (primeira tentativa, melhor e última) e mostra a média no Painel. Até 10 perguntas.</p>' +
+      (quality ? `<p class="sub">Nota média: <strong>${quality.average ?? '—'}★</strong> (${quality.ratings} avaliações) · acerto médio no quiz: <strong>${quality.quizFirstAverage ?? '—'}${quality.quizTakers ? '%' : ''}</strong> (${quality.quizTakers} pessoas)</p>` : '') +
+      (rows ? table(['Pergunta', ''], rows, '') : '<p class="sub">Este vídeo ainda não tem quiz.</p>') + comments) +
+    panel(edit ? 'Editar pergunta do vídeo' : 'Nova pergunta do vídeo',
+      `<form class="admin-form" data-admin="pergunta-video">${hidden('module_id', module.id)}${hidden('lesson_id', lesson.id)}${edit ? hidden('id', edit.id) : ''}` +
+      field('Pergunta', `<textarea name="question" required minlength="5" maxlength="300" rows="2">${ctx.esc(edit?.question ?? '')}</textarea>`) +
+      field('Alternativa correta', `<input name="correct" required maxlength="150" value="${ctx.esc(edit ? edit.options[edit.answer] : '')}">`) +
+      field('Alternativas incorretas (uma por linha, de 1 a 4)', `<textarea name="wrong" required rows="4">${ctx.esc(wrong)}</textarea>`) +
+      '<p class="sub">As alternativas são embaralhadas automaticamente.</p>' +
+      `<div class="actions"><button class="btn">${edit ? 'Salvar pergunta' : 'Adicionar pergunta'}</button>${edit ? `<a class="btn quiet" href="${here}">Cancelar</a>` : ''}</div></form>`);
+}
+
+function lessonsPanels(module, lesson, base, quizEditId) {
   const rows = [...(module.lessons ?? [])].sort(byOrder).map(item =>
     `<tr>
       <td><strong>${ctx.esc(item.title)}</strong>${item.description ? `<small>${ctx.esc(item.description)}</small>` : ''}</td>
       <td><span class="pill ${item.type === 'video' ? 'doing' : 'todo'}">${item.type === 'video' ? 'Vídeo' : 'Material'}</span></td>
       <td>${item.duration || data.durations?.[item.id] ? formatDuration(item.duration || data.durations[item.id]) : '—'}</td>
+      <td>${(item.questions ?? []).length ? `${(item.questions ?? []).length} perg.${qualityByLesson.get(item.id)?.quizTakers ? ` · ${qualityByLesson.get(item.id).quizFirstAverage}% de acerto` : ''}` : '—'}</td>
+      <td>${qualityByLesson.get(item.id)?.ratings ? `${qualityByLesson.get(item.id).average} ★ (${qualityByLesson.get(item.id).ratings})` : '—'}</td>
       <td>${statusPill(item.active)}</td>
       <td><a class="btn quiet" href="${base}&aula=${ctx.esc(item.id)}">${lesson?.id === item.id ? 'Editando' : 'Editar aula'}</a></td>
     </tr>`).join('');
 
   return panel(`2. Aulas deste treinamento (${(module.lessons ?? []).length})`,
-      table(['Aula', 'Tipo', 'Duração', 'Situação', ''], rows, 'Este treinamento ainda não tem aulas cadastradas.') +
+      table(['Aula', 'Tipo', 'Duração', 'Quiz', 'Nota dos alunos', 'Situação', ''], rows, 'Este treinamento ainda não tem aulas cadastradas.') +
       `<div class="actions"><a class="btn ${lesson ? 'quiet' : ''}" href="${base}">+ Nova aula</a></div>`) +
     panel(lesson ? `Editar aula: ${ctx.esc(lesson.title)}` : 'Adicionar nova aula',
       `<p class="sub">${lesson ? 'Faça as alterações desejadas e clique em Salvar.' : 'Adicione vídeos do YouTube ou links de materiais no Google Drive.'}</p>` +
@@ -133,7 +159,7 @@ function lessonsPanels(module, lesson, base) {
       field('Ordem da aula', `<input name="order" type="number" min="0" value="${lesson?.order ?? (module.lessons ?? []).length}">`) +
       field('Duração em segundos (opcional; informe para trilhas que exigem 90% assistido)', `<input name="duration" type="number" min="1" max="21600" placeholder="Ex: 300 para 5 minutos" value="${ctx.esc(lesson?.duration ?? '')}">`) +
       checkbox('active', 'Aula ativa (visível para os alunos)', lesson?.active !== false) +
-      `<div class="actions"><button class="btn">${lesson ? 'Salvar aula' : 'Adicionar aula'}</button>${lesson ? `<a class="btn quiet" href="${base}">Cancelar edição</a>` : ''}</div></form>`);
+      `<div class="actions"><button class="btn">${lesson ? 'Salvar aula' : 'Adicionar aula'}</button>${lesson ? `<a class="btn quiet" href="${base}">Cancelar edição</a>` : ''}</div></form>`) + (lesson ? lessonQuizPanel(module, lesson, quizEditId, base) : '');
 }
 
 function trainingsPage(params) {
@@ -177,7 +203,7 @@ function trainingsPage(params) {
       `<div class="actions"><button class="btn">Salvar alterações do treinamento</button><a class="btn quiet" href="#cadastro">Voltar</a></div></form>`);
 
     return header + form +
-      lessonsPanels(module, (module.lessons ?? []).find(item => item.id === params.get('aula')) ?? null, base) +
+      lessonsPanels(module, (module.lessons ?? []).find(item => item.id === params.get('aula')) ?? null, base, params.get('vp')) +
       questionsPanel(module, params.get('pergunta'), base);
   }
 
@@ -346,7 +372,12 @@ export async function adminPage(section, query = '') {
       ctx.flash('Não foi possível importar o catálogo automaticamente. Use o botão "Importar catálogo atual" no topo da página.', 'error');
     }
   }
-  return migrationBanner() + pages[section](new URLSearchParams(query));
+  const params = new URLSearchParams(query);
+  qualityByLesson = new Map();
+  if (section === 'cadastro' && params.get('editar')) { // notas e acerto médio dos vídeos deste treinamento
+    try { qualityByLesson = new Map((await ctx.api('admin/qualidade')).quality.map(row => [row.lessonId, row])); } catch { /* segue sem as médias */ }
+  }
+  return migrationBanner() + pages[section](params);
 }
 
 const number = value => { const n = parseInt(value, 10); return Number.isInteger(n) && n >= 0 ? n : 0; };
@@ -369,6 +400,8 @@ function request(kind, form, element) {
       return ['admin/liberacoes', { company_id: element.dataset.company, track_ids: trackIds, hidden_modules: hiddenModules, hidden_lessons: hiddenLessons }, 'Liberações salvas.'];
     }
     case 'pergunta': return ['admin/perguntas', { module_id: text('module_id'), question: { ...optional(form, 'id'), question: text('question'), correct: text('correct'), wrong: String(form.get('wrong') ?? '').split('\n').map(line => line.trim()).filter(Boolean) } }, 'Pergunta salva.'];
+    case 'pergunta-video': return ['admin/perguntas-video', { module_id: text('module_id'), lesson_id: text('lesson_id'), question: { ...optional(form, 'id'), question: text('question'), correct: text('correct'), wrong: String(form.get('wrong') ?? '').split('\n').map(line => line.trim()).filter(Boolean) } }, 'Pergunta do vídeo salva.'];
+    case 'pergunta-video-remover': return ['admin/perguntas-video/remover', { module_id: text('module_id'), lesson_id: text('lesson_id'), id: text('id') }, 'Pergunta removida.'];
     case 'pergunta-remover': return ['admin/perguntas/remover', { module_id: text('module_id'), id: text('id') }, 'Pergunta removida.'];
     case 'certificado-nome': return ['admin/certificados/atualizar-nome', { user_id: text('user_id') }, null];
     case 'vincular': {
@@ -387,7 +420,7 @@ async function onSubmit(event) {
   event.preventDefault();
   const [path, body, message] = request(element.dataset.admin, new FormData(element), element) ?? [];
   if (!path) return;
-  if (element.dataset.admin === 'pergunta-remover' && !window.confirm('Remover esta pergunta?')) return;
+  if (['pergunta-remover', 'pergunta-video-remover'].includes(element.dataset.admin) && !window.confirm('Remover esta pergunta?')) return;
   const button = element.querySelector('button');
   button.disabled = true;
   try {

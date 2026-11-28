@@ -237,6 +237,8 @@ route('GET', '/api/admin/painel', async (ctx, body, url) => {
   });
 });
 
+route('GET', '/api/admin/qualidade', async (ctx, body, url) => json({ quality: (await reportData(ctx, url)).quality }));
+
 route('GET', '/api/admin/relatorio', async (ctx, body, url) => {
   const kind = url.searchParams.get('tipo');
   if (!['resumo', 'detalhe', 'qualidade'].includes(kind)) return deny('Tipo de relatório inválido.');
