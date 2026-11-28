@@ -1,7 +1,11 @@
 import { Readable } from 'node:stream';
-import app from '../dist/server/index.js';
-import { firestore } from '../server/firebase.mjs';
-import { resolveUser, authenticateRequest } from '../server/auth.mjs';
+import app, { legacyCatalog } from '../dist/server/index.js';
+import { auth, firestore } from '../server/firebase.mjs';
+import { resolveUser, authenticateRequest, validOrigin } from '../server/auth.mjs';
+import { createCatalogStore } from '../server/catalog.mjs';
+import { dispatch } from '../server/dispatch.mjs';
+
+const store=createCatalogStore(firestore);
 
 function requestUrl(req){
   const host=(req.headers['x-forwarded-host']||req.headers.host||'').split(',')[0].trim();
@@ -45,7 +49,7 @@ export default async function handler(req,res){
       return;
     }
     const user=await resolveUser(request);
-    const response=await app.fetch(request,{firestore},user);
+    const response=await dispatch(request,{app,db:firestore,auth,store,user,legacyCatalog,validOrigin});
     const headers=Object.fromEntries(response.headers);
     const cookies=response.headers.getSetCookie();
     if(cookies.length)headers['Set-Cookie']=cookies;

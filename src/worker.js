@@ -1,5 +1,5 @@
 const catalog = JSON.parse(catalogText);
-const lessonIds = new Set(catalog.flatMap(group => group.lessons.map(lesson => lesson.id)));
+export const legacyCatalog = catalog;
 const assets = new Map([
   ['/', [html, 'text/html']],
   ['/style.css', [css, 'text/css']],
@@ -22,7 +22,6 @@ const deny = (message, status) => json({error:message}, status);
 const escapeHtml = value => String(value??'').replace(/[&<>"']/g,character=>({
   '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
 }[character]));
-const modules = new Map(catalog.map(group=>[group.id,group]));
 const allowedOrigins = new Set([
   'https://controlla-academy.vercel.app',
   'https://controlla-academy-controlla-group.vercel.app',
@@ -51,38 +50,24 @@ async function readPayload(request) {
   } catch { return null; }
 }
 
-function certificate(group, record) {
-  const date=new Intl.DateTimeFormat('pt-BR',{dateStyle:'long',timeZone:'America/Sao_Paulo'})
-    .format(new Date(record.certified_at));
-  const body='<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">'+
-    '<meta name="viewport" content="width=device-width"><title>Certificado | Controlla Academy</title>'+
-    '<style>@page{size:A4 landscape;margin:12mm}body{margin:0;background:#f7f8fb;color:#040b2d;font:1rem system-ui}'+
-    'main{max-width:900px;margin:32px auto;padding:48px 28px;text-align:center;background:white;border:3px solid #04155d}'+
-    'header{background:#040b2d;padding:16px;display:inline-block;border-radius:8px}img{width:150px;height:auto}'+
-    'h1{font-size:clamp(1.8rem,5vw,3.3rem)}h2{font-size:2rem;overflow-wrap:anywhere}strong{color:#04155d}'+
-    'footer{border-top:1px solid #dce1ed;margin-top:28px;padding-top:18px}p{line-height:1.5}'+
-    '@media print{body{background:white}main{margin:0;padding:20px;border:2px solid #04155d;break-inside:avoid}aside{display:none}'+
-    'header{print-color-adjust:exact;-webkit-print-color-adjust:exact}}</style></head><body><main>'+
-    '<header><img src="/controlla-logo.png" alt="Controlla"></header><p>CONTROLLA ACADEMY</p>'+
-    '<h1>Certificado de aproveitamento</h1><p>Certificamos que</p><h2>'+escapeHtml(record.certificate_name)+'</h2>'+
-    '<p>concluiu o módulo <strong>'+escapeHtml(group.title)+'</strong> da trilha de SAP Business One.</p>'+
-    '<p><strong>Aproveitamento de '+(record.certified_score*20)+'%</strong> · '+record.certified_score+' de 5 acertos</p>'+
-    '<footer><p>Emitido em '+escapeHtml(date)+' · Identificador '+escapeHtml(record.certificate_id)+'</p></footer>'+
-    '<aside>Use a opção Imprimir do navegador para salvar em PDF.</aside></main></body></html>';
+function certificate(env, group, record) {
+  const body=env.certificateHtml({name:record.certificate_name,moduleTitle:group.title,trackTitle:group.track,
+    score:record.certified_score,issuedAt:record.certified_at,certificateId:record.certificate_id});
   return new Response(body,{headers:{...securityHeaders,'Content-Type':'text/html; charset=utf-8',
     'Content-Security-Policy':pagePolicy}});
 }
 
-async function assessment(db, group, user, get, post, payload, now, wantsCertificate) {
+async function assessment(env, db, group, user, get, post, payload, now, wantsCertificate) {
   const ref=db.collection('learners').doc(user.id).collection('assessments').doc(group.id);
   const snapshot=await ref.get();
   const record=snapshot.exists?snapshot.data():null;
-  if(wantsCertificate&&get)return record?.certificate_id?certificate(group,record):deny('Certificado ainda indisponível.',404);
+  if(wantsCertificate&&get)return record?.certificate_id?certificate(env,group,record):deny('Certificado ainda indisponível.',404);
   if(wantsCertificate||(!get&&!post))return deny('Página indisponível.',404);
   const progressSnapshot=await db.collection('learners').doc(user.id).collection('progress').get();
   const completed=new Set(progressSnapshot.docs.filter(doc=>doc.data().completed_at).map(doc=>doc.id));
   const ready=group.lessons.filter(lesson=>lesson.type==='video').every(lesson=>completed.has(lesson.id));
   const questions=bank[group.id];
+  if(!questions)return post?deny('Este módulo não tem avaliação.',404):json({title:group.title,ready:false,best:null,certified:false,questions:[],unavailable:true});
   if(post){
     if(!ready)return deny('Conclua os vídeos do módulo antes de responder.',403);
     if(record?.certificate_id)return deny('A avaliação já foi aprovada.',409);
@@ -127,8 +112,10 @@ async function api(request, env, url, user) {
   const db=env.firestore,now=new Date().toISOString();
   const assessmentRoute=/^\/api\/(avaliacoes|certificados)\/([a-z0-9-]+)$/.exec(url.pathname);
   if(assessmentRoute){
-    const group=modules.get(assessmentRoute[2]);
-    return group?assessment(db,group,user,get,post,payload,now,assessmentRoute[1]==='certificados'):deny('Módulo indisponível.',404);
+    const wantsCertificate=assessmentRoute[1]==='certificados';
+    // Certificados já emitidos valem mesmo se o módulo deixou de estar visível.
+    const group=wantsCertificate?env.access.allModules.get(assessmentRoute[2]):env.access.moduleById.get(assessmentRoute[2]);
+    return group?assessment(env,db,group,user,get,post,payload,now,wantsCertificate):deny('Conteúdo indisponível.',404);
   }
   if(get&&url.pathname==='/api/home'){
     const learnerRef=db.collection('learners').doc(user.id);
@@ -139,12 +126,18 @@ async function api(request, env, url, user) {
     });
     const progressSnapshot=await learnerRef.collection('progress').get();
     const progress=progressSnapshot.docs.map(doc=>({lesson_id:doc.id,...doc.data()}))
-      .filter(row=>lessonIds.has(row.lesson_id));
-    return json({user:{email:user.email,name:user.name},catalog,progress,manager:user.manager,isOwner:false,setup:false});
+      .filter(row=>env.access.lessonIds.has(row.lesson_id));
+    const assessmentsSnapshot=await learnerRef.collection('assessments').get();
+    const certificates=assessmentsSnapshot.docs.map(doc=>({module_id:doc.id,...doc.data()})).filter(row=>row.certificate_id)
+      .map(row=>({module_id:row.module_id,title:env.access.allModules.get(row.module_id)?.title??row.module_id,
+        track:env.access.allModules.get(row.module_id)?.track??'',certified_at:row.certified_at,certified_score:row.certified_score}));
+    return json({user:{email:user.email,name:user.name},catalog:env.access.catalog,companies:env.access.companies,certificates,
+      progress,manager:user.manager,legacy:env.access.legacy,migrated:!env.access.legacy,isOwner:false,setup:false});
   }
   if(post&&url.pathname==='/api/progress'){
     const {id,action}=payload;
-    if(!lessonIds.has(id)||!['open','complete','undo'].includes(action))return deny('Aula ou ação inválida.',400);
+    if(!['open','complete','undo'].includes(action)||typeof id!=='string')return deny('Aula ou ação inválida.',400);
+    if(!env.access.lessonIds.has(id))return deny('Conteúdo indisponível.',404);
     const progressRef=db.collection('learners').doc(user.id).collection('progress').doc(id);
     await db.runTransaction(async transaction=>{
       const current=await transaction.get(progressRef),completedAt=action==='undo'?null:
@@ -156,14 +149,18 @@ async function api(request, env, url, user) {
   }
   if(get&&url.pathname==='/api/team'){
     if(!user.manager)return deny('Disponível para gestores.',403);
-    const [learnersSnapshot,progressSnapshot]=await Promise.all([
-      db.collection('learners').get(),db.collectionGroup('progress').get()
+    const [learnersSnapshot,progressSnapshot,accountsSnapshot,companiesSnapshot]=await Promise.all([
+      db.collection('learners').get(),db.collectionGroup('progress').get(),
+      db.collection('accounts').get(),db.collection('companies').get()
     ]);
-    const learners=learnersSnapshot.docs.map(doc=>doc.data())
+    const companyIds=new Map(accountsSnapshot.docs.map(doc=>[doc.id,doc.data().company_ids??[]]));
+    const known=new Set(env.access.fullCatalog.flatMap(group=>group.lessons.map(lesson=>lesson.id)));
+    const learners=learnersSnapshot.docs.map(doc=>({...doc.data(),company_ids:companyIds.get(doc.id)??[]}))
       .sort((a,b)=>String(b.last_access).localeCompare(String(a.last_access)));
     const progress=progressSnapshot.docs.map(doc=>({user_id:doc.ref.parent.parent.id,
-      lesson_id:doc.id,...doc.data()})).filter(row=>lessonIds.has(row.lesson_id));
-    return json({learners,progress,managers:[]});
+      lesson_id:doc.id,...doc.data()})).filter(row=>known.has(row.lesson_id));
+    return json({learners,progress,managers:[],catalog:env.access.fullCatalog,
+      companies:companiesSnapshot.docs.map(doc=>({id:doc.id,name:doc.data().name}))});
   }
   return deny('Página indisponível.',404);
 }

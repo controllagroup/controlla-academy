@@ -107,3 +107,16 @@ test('empresas são lidas ao vivo mesmo com conteúdo em cache', async () => {
   await db.collection('companies').doc('alfa').update({ track_ids: [] });
   assert.equal((await loadAccess(db, store, user, legacy)).catalog.length, 0);
 });
+
+test('fullCatalog traz tudo (módulos e aulas inativos) para o painel do administrador', async () => {
+  const result = await access(createFakeDb(seed()), []);
+  assert.deepEqual(result.fullCatalog.map(m => m.id), ['m1', 'm2']);
+  assert.deepEqual(result.fullCatalog[0].lessons.map(l => l.id), ['a2', 'a0', 'a1']);
+  assert.equal(result.fullCatalog[0].track, 'Trilha 1');
+});
+
+test('fullCatalog no modo legado é o catálogo antigo', async () => {
+  const data = seed(); delete data.meta;
+  const result = await access(createFakeDb(data), []);
+  assert.deepEqual(result.fullCatalog.map(m => m.id), ['old']);
+});
