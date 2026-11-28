@@ -5,7 +5,9 @@ import { createFakeDb, seed, user, call, readyForQuiz } from './helpers/worker-h
 const authored = [
   { id: 'q1', question: 'Pergunta 1?', options: ['certa', 'errada'], answer: 0 },
   { id: 'q2', question: 'Pergunta 2?', options: ['errada', 'certa'], answer: 1 },
-  { id: 'q3', question: 'Pergunta 3?', options: ['certa', 'errada', 'outra'], answer: 0 }
+  { id: 'q3', question: 'Pergunta 3?', options: ['certa', 'errada', 'outra'], answer: 0 },
+  { id: 'q4', question: 'Pergunta 4?', options: ['certa', 'errada'], answer: 0 },
+  { id: 'q5', question: 'Pergunta 5?', options: ['errada', 'certa'], answer: 1 }
 ];
 
 async function authoredDb() {
@@ -19,13 +21,13 @@ async function authoredDb() {
 test('avaliação própria: perguntas sem a resposta, total e nota (aprova com 80%)', async () => {
   const db = await authoredDb();
   const info = await (await call(db, user, 'GET', '/api/avaliacoes/b1-2')).json();
-  assert.equal(info.questions.length, 3);
+  assert.equal(info.questions.length, 5);
   assert.equal(JSON.stringify(info).includes('answer'), false);
-  const fail = await (await call(db, user, 'POST', '/api/avaliacoes/b1-2', { answers: [0, 1, 1] })).json();
-  assert.deepEqual([fail.score, fail.total, fail.passed], [2, 3, false]);
-  const pass = await (await call(db, user, 'POST', '/api/avaliacoes/b1-2', { answers: [0, 1, 0] })).json();
-  assert.deepEqual([pass.score, pass.total, pass.passed], [3, 3, true]);
-  assert.equal(db.dump()['learners/u1/assessments/b1-2'].certified_total, 3);
+  const fail = await (await call(db, user, 'POST', '/api/avaliacoes/b1-2', { answers: [0, 1, 1, 1, 0] })).json();
+  assert.deepEqual([fail.score, fail.total, fail.passed], [2, 5, false]);
+  const pass = await (await call(db, user, 'POST', '/api/avaliacoes/b1-2', { answers: [0, 1, 0, 0, 1] })).json();
+  assert.deepEqual([pass.score, pass.total, pass.passed], [5, 5, true]);
+  assert.equal(db.dump()['learners/u1/assessments/b1-2'].certified_total, 5);
 });
 
 test('avaliação própria: quantidade errada de respostas é 400', async () => {
@@ -37,7 +39,7 @@ test('/api/home informa has_assessment e question_count sem vazar respostas', as
   const db = await authoredDb();
   const body = await (await call(db, user, 'GET', '/api/home')).json();
   const mod = body.catalog.find(m => m.id === 'b1-2');
-  assert.deepEqual([mod.has_assessment, mod.question_count], [true, 3]);
+  assert.deepEqual([mod.has_assessment, mod.question_count], [true, 5]);
   assert.equal(JSON.stringify(body).includes('"answer"'), false);
 });
 
@@ -61,10 +63,10 @@ test('módulo sem perguntas próprias nem banco antigo: sem avaliação', async 
 
 test('aprovação registra o certificado no cadastro público (certificates/{id})', async () => {
   const db = await authoredDb();
-  await call(db, user, 'POST', '/api/avaliacoes/b1-2', { answers: [0, 1, 0] });
+  await call(db, user, 'POST', '/api/avaliacoes/b1-2', { answers: [0, 1, 0, 0, 1] });
   const record = db.dump()['learners/u1/assessments/b1-2'];
   const registry = db.dump()['certificates/' + record.certificate_id];
-  assert.deepEqual([registry.user_id, registry.module_id, registry.score, registry.total], ['u1', 'b1-2', 3, 3]);
+  assert.deepEqual([registry.user_id, registry.module_id, registry.score, registry.total], ['u1', 'b1-2', 5, 5]);
   assert.equal(registry.module_title, 'Funcionalidades');
   assert.equal(registry.track_title, 'SAP');
 });

@@ -10,8 +10,8 @@ const ID = '3f2a9c1e-5b7d-4e8a-9c21-7d4e5f6a8b90';
 const BASE = 'https://x.test';
 
 const seed = () => ({
-  certificates: { [ID]: { user_id: 'u1', module_id: 'm1', score: 4, total: 5, issued_at: '2026-11-28T15:00:00.000Z', module_title: 'Módulo antigo', track_title: 'Trilha antiga' } },
-  accounts: { u1: { email: 'segredo@x.com', name: 'Maria <b>Souza</b>', role: 'usuario' } },
+  certificates: { [ID]: { user_id: 'u1', name: 'Maria <b>Souza</b>', module_id: 'm1', score: 4, total: 5, issued_at: '2026-11-28T15:00:00.000Z', module_title: 'Módulo antigo', track_title: 'Trilha antiga' } },
+  accounts: { u1: { email: 'segredo@x.com', name: 'Nome Atual Diferente', role: 'usuario' } },
   modules: { m1: { track_id: 't1', title: 'Módulo atual', active: true, lessons: [] } },
   tracks: { t1: { title: 'Trilha atual', classification: 'mista', active: true } }
 });

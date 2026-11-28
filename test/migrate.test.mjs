@@ -15,7 +15,7 @@ const run = (db, over = {}) => importLegacy({ db, legacyCatalog: legacy, now: '2
 test('cria empresa, trilha e módulos preservando ids e aulas', async () => {
   const db = createFakeDb(seed());
   const r = await run(db);
-  assert.deepEqual(r, { company: 'created', track: 'created', tracks: 1, modules: 2, moved: 0, accounts: 2 });
+  assert.deepEqual(r, { company: 'created', track: 'created', tracks: 1, modules: 2, moved: 0, accounts: 2, certificates: 0 });
   const dump = db.dump();
   assert.deepEqual(dump['companies/controlla'].track_ids, ['sap-business-one']);
   assert.equal(dump['companies/controlla'].type, 'interna');
@@ -41,7 +41,7 @@ test('segunda execução não duplica nem sobrescreve edições', async () => {
   await run(db);
   await db.collection('modules').doc('m-a').update({ title: 'Editado' });
   const r = await run(db);
-  assert.deepEqual(r, { company: 'exists', track: 'exists', tracks: 0, modules: 0, moved: 0, accounts: 0 });
+  assert.deepEqual(r, { company: 'exists', track: 'exists', tracks: 0, modules: 0, moved: 0, accounts: 0, certificates: 0 });
   assert.equal(db.dump()['modules/m-a'].title, 'Editado');
 });
 
@@ -49,7 +49,7 @@ test('dryRun conta mas não grava nada', async () => {
   const db = createFakeDb(seed());
   const before = db.dump();
   const r = await run(db, { dryRun: true });
-  assert.deepEqual(r, { company: 'created', track: 'created', tracks: 1, modules: 2, moved: 0, accounts: 2 });
+  assert.deepEqual(r, { company: 'created', track: 'created', tracks: 1, modules: 2, moved: 0, accounts: 2, certificates: 0 });
   assert.deepEqual(db.dump(), before);
 });
 

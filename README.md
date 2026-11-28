@@ -26,7 +26,7 @@ Todo usuário tem a tela **Meu perfil**: edita o **nome completo** (é o nome im
 
 O player usa a API oficial do YouTube e mede, a cada segundo de reprodução: tempo real, velocidade e trechos do vídeo cobertos (sem contar o que foi pulado nem o que foi rever). O navegador envia os dados a cada 15 s, ao pausar e ao fechar; o servidor recusa o que é fisicamente impossível (mais tempo que o relógio, trechos além do conteúdo avançado). Com 90% do vídeo coberto a aula é concluída automaticamente. Em cada trilha o administrador pode ligar **"Exigir 90% do vídeo assistido para concluir a aula"**; ligada, a conclusão manual só vale com a cobertura mínima.
 
-- A duração vem do campo "Duração" da aula (opcional) ou da primeira reprodução. O player padrão do YouTube chega a 2x; 3x só existe com extensões do navegador, e o sistema registra a velocidade real.
+- A duração vem do campo "Duração" da aula (opcional) ou é **confirmada quando duas pessoas diferentes** reportam a mesma duração (±3 s); um relato isolado nunca define o tamanho do vídeo. Em trilhas que exigem assistir, informe a duração das aulas para a regra valer de imediato. A cobertura exige tempo realmente avançado (sem tempo, não há trechos). O player padrão do YouTube chega a 2x; 3x só existe com extensões do navegador, e o sistema registra a velocidade real.
 - A medição vem do navegador: dá para fraudar com esforço; o limite de plausibilidade reduz o abuso casual. Se um bloqueador impedir a API do YouTube, o vídeo toca normalmente e a tela avisa que não há medição.
 
 ## Liberação por módulo e aula
@@ -35,9 +35,9 @@ Em **Liberações**, cada empresa recebe trilhas inteiras e pode esconder módul
 
 ## Perguntas, avaliação e certificado
 
-Em **Trilhas → módulo → Avaliação do módulo** o administrador cadastra as perguntas (1 a 4 alternativas incorretas, até 30 perguntas). As alternativas são embaralhadas pelo servidor e a resposta correta nunca vai ao navegador. Aprovação com 80% de acertos; até 6 tentativas por hora. Módulos sem perguntas próprias usam o banco antigo (`src/questions.txt`).
+Em **Trilhas → módulo → Avaliação do módulo** o administrador cadastra as perguntas (1 a 4 alternativas incorretas, até 30 perguntas). As alternativas são embaralhadas pelo servidor e a resposta correta nunca vai ao navegador. Aprovação com 80% de acertos; até 6 tentativas por hora. A avaliação própria só vale a partir de **5 perguntas** (antes disso continua valendo o banco antigo, `src/questions.txt`, se houver) e só é liberada depois de concluir ao menos um vídeo do módulo.
 
-O certificado traz o endereço `/verificar/{identificador}`, uma página **pública** que confirma nome, módulo, trilha, aproveitamento e data (sem e-mail).
+O certificado traz o endereço `/verificar/{identificador}`, uma página **pública** que confirma nome, módulo, trilha, aproveitamento e data (sem e-mail). **O nome impresso é o da data da aprovação** (o cadastro público mostra o mesmo): peça às pessoas que corrijam o nome em Meu perfil antes da avaliação. Para atualizar certificados já emitidos depois de corrigir um nome, use **Usuários → Atualizar nome nos certificados**. Certificados antigos entram no cadastro público ao aplicar a importação (Manutenção do catálogo).
 
 ## Convites por e-mail
 
@@ -78,7 +78,7 @@ Enquanto o catálogo não for importado, o portal continua funcionando como ante
 1. Entre no portal com uma conta administradora (papel `admin` ou `gestor`).
 2. Abra **Empresas** (ou **Liberações**) e use **Importar catálogo atual**. Há também **Simular**, que mostra o que seria feito sem gravar nada.
 
-Antes de importar, se possível, exporte o Firestore (Console Firebase > Firestore > Importar/Exportar). Se a importação falhar por tempo, clique de novo: ela só acrescenta o que falta. A importação só acrescenta dados e pode ser repetida: cria a empresa **Controlla** (interna), uma trilha interna para cada origem do catálogo antigo (**SAP Business One** e **Especializações**, mantendo os mesmos ids de módulos e aulas) e vincula à Controlla as contas existentes. O papel das contas não é alterado. Escritas em lotes de 400.
+Depois de importado, a área **Manutenção do catálogo** (em Empresas e Liberações) permite simular e reaplicar a importação: corrige trilhas importadas antes (a trilha nova é liberada às empresas que já viam a antiga e herda a classificação) e preenche o cadastro público de certificados antigos. Antes de importar, se possível, exporte o Firestore (Console Firebase > Firestore > Importar/Exportar). Se a importação falhar por tempo, clique de novo: ela só acrescenta o que falta. A importação só acrescenta dados e pode ser repetida: cria a empresa **Controlla** (interna), uma trilha interna para cada origem do catálogo antigo (**SAP Business One** e **Especializações**, mantendo os mesmos ids de módulos e aulas) e vincula à Controlla as contas existentes. O papel das contas não é alterado. Escritas em lotes de 400.
 
 ## Cadastrar empresas, trilhas e usuários
 

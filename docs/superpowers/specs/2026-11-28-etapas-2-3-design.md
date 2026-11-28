@@ -31,6 +31,13 @@ Fora do escopo (não pedido): prazos, lembretes por e-mail, logo do cliente no c
 - `modules/{id}.questions[]` (`id`, `question`, `options` 2 a 5, `answer`). Se o módulo tem perguntas próprias, elas valem; senão vale o banco antigo (`questions.txt`). Aprovação: **80%** das perguntas (4 de 5 no banco antigo). Respostas corretas nunca vão ao navegador.
 - Registros guardam `certified_total` e o certificado mostra `score de total`.
 
+### Ajustes após a revisão independente
+- Cobertura de vídeo só existe com tempo assistido; acima de 400 trechos descartam-se os menores (sem preencher lacunas).
+- A duração do vídeo só vale se informada pelo administrador ou confirmada por duas pessoas diferentes (±3 s).
+- Perguntas próprias só substituem o banco antigo a partir de 5; avaliação exige ao menos um vídeo visível concluído.
+- O nome no certificado e na página pública é o da emissão; o administrador pode atualizá-lo (reemissão).
+- A importação preenche o cadastro público de certificados antigos e, ao mover módulos de trilha, libera a trilha nova às empresas que viam a antiga e herda a classificação.
+
 ### Convite, verificação, relatórios
 - Cadastro novo envia o e-mail de definição de senha do Firebase; botão **Reenviar convite** (3 por 30 min por e-mail).
 - `certificates/{id}` (registro público mínimo: nome, módulo, trilha, nota, data) criado na aprovação (e preenchido sob demanda para antigos). `GET /verificar/{id}` é público, sem e-mail, limitado por IP, e o certificado imprime o endereço.

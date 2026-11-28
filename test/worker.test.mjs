@@ -90,11 +90,11 @@ test('/admin.js só é entregue a administradores', async () => {
   assert.match(ok.headers.get("content-type"), /javascript/);
 });
 
-test('certificado mostra o nome ATUAL do perfil, não o nome de quando foi emitido', async () => {
+test('certificado mostra o nome da emissão, não o nome atual do perfil', async () => {
   const db = await withCertificate();
   const html = await (await call(db, { ...user, name: 'Maria Silva Souza' }, 'GET', '/api/certificados/b1-3')).text();
-  assert.ok(html.includes('Maria Silva Souza'));
-  assert.equal(html.includes('>Maria Souza<'), false);
+  assert.ok(html.includes('Maria Souza'));
+  assert.equal(html.includes('Maria Silva Souza'), false);
 });
 
 test('respostas da API e das páginas trazem cabeçalhos de segurança', async () => {

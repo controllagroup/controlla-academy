@@ -41,7 +41,9 @@ export function validateReport(input = {}, { nowMs, lastReportMs }) {
     if (start < 0 || end <= start || end > duration + 1) return fail('Trechos inválidos.');
     ranges.push([start, end]);
   }
-  if (intervalsLength(ranges) > content + 4 + ranges.length) return fail('Trechos acima do conteúdo assistido.');
+  // Cobertura só existe se houve conteúdo avançado; folga de 2 s para arredondamentos.
+  if (ranges.length && content <= 0) return fail('Trechos sem tempo assistido.');
+  if (intervalsLength(ranges) > content + 2) return fail('Trechos acima do conteúdo assistido.');
   return ok({ lessonId, wall: round3(wall), rates, content: round3(content), ranges, duration: Math.round(duration), position });
 }
 
@@ -51,18 +53,23 @@ export function applyReport(existing, report, { duration, nowMs }) {
   const rates = { ...(prev.rates ?? {}) };
   for (const [key, seconds] of Object.entries(report.rates)) rates[key] = round3((rates[key] ?? 0) + seconds);
   let intervals = mergeIntervals([...(prev.intervals ?? []), ...report.ranges]);
-  while (intervals.length > MAX_INTERVALS) { // junta os dois trechos mais próximos
-    let best = 1;
-    for (let index = 2; index < intervals.length; index++) if (intervals[index][0] - intervals[index - 1][1] < intervals[best][0] - intervals[best - 1][1]) best = index;
-    intervals.splice(best - 1, 2, [intervals[best - 1][0], intervals[best][1]]);
+  // Acima do limite, descarta os menores trechos (nunca preenche lacunas: isso criaria cobertura que não existiu).
+  let capped = Boolean(prev.capped);
+  while (intervals.length > MAX_INTERVALS) {
+    let smallest = 0;
+    for (let index = 1; index < intervals.length; index++) if (intervals[index][1] - intervals[index][0] < intervals[smallest][1] - intervals[smallest][0]) smallest = index;
+    intervals.splice(smallest, 1);
+    capped = true;
   }
   const clipped = intervals.map(([a, b]) => [Math.min(a, duration), Math.min(b, duration)]);
+  const coverage = Math.min(duration, intervalsLength(clipped));
   const fast = Object.entries(report.rates).filter(([, seconds]) => seconds > 0).map(([key]) => Number(key));
   return {
     wall_seconds: round3((prev.wall_seconds ?? 0) + report.wall),
     content_seconds: round3((prev.content_seconds ?? 0) + report.content),
     rates, intervals, duration,
-    unique_seconds: Math.min(duration, intervalsLength(clipped)),
+    capped,
+    unique_seconds: capped ? Math.min(duration, Math.max(prev.unique_seconds ?? 0, coverage)) : coverage,
     max_rate: Math.max(prev.max_rate ?? 0, ...fast),
     last_position: report.position,
     last_report_ms: nowMs,
@@ -101,14 +108,24 @@ export async function handleWatch(request, url, ctx) {
     const parsed = validateReport(body, { nowMs, lastReportMs: watch.exists ? watch.data().last_report_ms : null });
     if (!parsed.ok) { outcome = deny(parsed.error); return; }
     const report = parsed.value;
-    const known = lesson.duration ?? (meta.exists ? meta.data().duration : null);
+    // A duração só vale se vier do administrador ou for confirmada por duas pessoas diferentes (±3 s);
+    // um relato isolado nunca define o tamanho do vídeo para os outros.
+    const metaData = meta.exists ? meta.data() : {};
+    const known = lesson.duration ?? metaData.duration ?? null;
     const duration = known ?? report.duration;
-    if (known === null || known === undefined) {
-      transaction.set(refs.meta, { duration: report.duration, first_reported_by: ctx.user.id, at: new Date(nowMs).toISOString() });
+    if (known === null) {
+      const candidates = (metaData.candidates ?? []).map(item => ({ ...item, users: [...item.users] }));
+      let match = candidates.find(item => Math.abs(item.duration - report.duration) <= 3);
+      if (!match && candidates.length < 5) { match = { duration: report.duration, users: [] }; candidates.push(match); }
+      if (match && !match.users.includes(ctx.user.id)) match.users = [...match.users, ctx.user.id].slice(0, 5);
+      const confirmed = match && match.users.length >= 2;
+      transaction.set(refs.meta, confirmed
+        ? { duration: match.duration, candidates, confirmed_at: new Date(nowMs).toISOString() }
+        : { candidates }, { merge: true });
     }
     const doc = applyReport(watch.exists ? watch.data() : null, report, { duration, nowMs });
     transaction.set(refs.watch, doc);
-    const completed = doc.unique_seconds / duration >= COMPLETE_RATIO;
+    const completed = known !== null && doc.unique_seconds / duration >= COMPLETE_RATIO;
     if (completed && !progress.data()?.completed_at) {
       transaction.set(refs.progress, { opened_at: progress.data()?.opened_at ?? new Date(nowMs).toISOString(), completed_at: new Date(nowMs).toISOString() }, { merge: true });
     }

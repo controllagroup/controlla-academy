@@ -34,7 +34,8 @@ export async function handleVerify(request, url, ctx) {
   const cert = snapshot.data();
   const [account, module] = await Promise.all([ctx.db.collection('accounts').doc(cert.user_id).get(), ctx.db.collection('modules').doc(cert.module_id).get()]);
   const track = module.exists && module.data().track_id ? await ctx.db.collection('tracks').doc(module.data().track_id).get() : null;
-  const name = account.exists ? account.data().name : null;
+  // Nome da emissão; registros antigos sem nome usam o nome da conta.
+  const name = cert.name || (account.exists ? account.data().name : null);
   const moduleTitle = module.exists ? module.data().title : cert.module_title;
   const trackTitle = track?.exists ? track.data().title : cert.track_title;
   const total = cert.total || 5;

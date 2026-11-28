@@ -60,8 +60,8 @@ Novas superfícies e como foram tratadas:
 
 | Superfície | Risco | Tratamento |
 | --- | --- | --- |
-| `POST /api/watch` | Relato falso de tempo/trechos | Exige sessão, Origin e JSON; aula precisa estar visível; tempo limitado pelo relógio desde o último envio; trechos limitados ao conteúdo avançado; velocidades só da lista; 30 envios por minuto. A medição vem do navegador e pode ser fraudada com esforço (risco aceito). |
-| `GET /verificar/{id}` (público) | Enumeração e vazamento de dados | Identificador UUID aleatório; formato validado antes de consultar o banco; 60 consultas por 10 min por IP; mostra só nome, módulo, trilha, nota e data (sem e-mail); sem scripts; CSP restrita. |
+| `POST /api/watch` | Relato falso de tempo/trechos | Exige sessão, Origin e JSON; aula precisa estar visível; tempo limitado pelo relógio desde o último envio; trechos limitados ao conteúdo avançado (+2 s) e só com tempo assistido; acima de 400 trechos os menores são descartados (nunca se preenchem lacunas); velocidades só da lista; 30 envios por minuto; a duração do vídeo só vale se vier do administrador ou for confirmada por duas pessoas diferentes. A medição vem do navegador e pode ser fraudada com esforço (risco aceito). |
+| `GET /verificar/{id}` (público) | Enumeração e vazamento de dados | Identificador UUID aleatório; nome congelado na emissão (mudar o perfil depois não altera o que a página mostra); formato validado antes de consultar o banco; 60 consultas por 10 min por IP; mostra só nome, módulo, trilha, nota e data (sem e-mail); sem scripts; CSP restrita. |
 | `GET /api/admin/relatorio` (CSV) | Injeção de fórmulas em planilha | Células que começam com `=`, `+`, `-`, `@`, tab ou retorno recebem `'`; só administrador. |
 | CSP do app | Carregar a API do YouTube | `script-src` ganhou `https://www.youtube.com` e `https://s.ytimg.com` apenas nas páginas do app (não no certificado nem nas páginas públicas). |
 | Perguntas da avaliação | Vazar respostas | O catálogo enviado ao navegador nunca contém perguntas; a prova recebe só enunciado e alternativas; correção no servidor. |

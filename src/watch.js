@@ -12,7 +12,7 @@ function loadApi() {
     script.src = 'https://www.youtube.com/iframe_api';
     script.onerror = () => { clearTimeout(timeout); resolve(null); };
     document.head.append(script);
-  });
+  }).then(api => { if (!api) apiPromise = null; return api; }); // falhou: tenta de novo na próxima aula
   return apiPromise;
 }
 
@@ -21,9 +21,10 @@ const SEND_EVERY_MS = 15000;
 
 // startWatching({ mount: id do elemento, video: id do vídeo, onSend(report, { keepalive }) })
 // Devolve { stop() } ou null se não foi possível iniciar o player com medição.
-export async function startWatching({ mount, video, onSend }) {
+// cancelled(): true se o diálogo já foi fechado/trocado enquanto a API carregava.
+export async function startWatching({ mount, video, onSend, cancelled = () => false }) {
   const YT = await loadApi();
-  if (!YT) return null;
+  if (!YT || cancelled()) return null;
   const tracker = createTracker();
   let player, state = -1, timer, lastSend = Date.now(), stopped = false;
 
@@ -57,7 +58,7 @@ export async function startWatching({ mount, video, onSend }) {
       });
     } catch { clearTimeout(guard); resolve(false); }
   });
-  if (!ready) { player?.destroy?.(); return null; }
+  if (!ready || cancelled()) { try { player?.destroy?.(); } catch { /* sem player */ } return null; }
 
   timer = setInterval(() => {
     sample();

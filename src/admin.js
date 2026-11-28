@@ -15,7 +15,10 @@ const table = (head, body, empty) => `<div class="table-wrap"><table><thead><tr>
 const panel = (title, content) => `<section class="panel section"><h2>${title}</h2>${content}</section>`;
 
 function migrationBanner() {
-  if (data.migrated) return '';
+  if (data.migrated) {
+    return '<details class="panel section"><summary><strong>Manutenção do catálogo</strong></summary><p class="sub">Reaplica a importação do catálogo antigo: só acrescenta o que falta (trilhas, módulos e certificados antigos no cadastro público) e corrige trilhas importadas antes. Use Simular primeiro.</p>' +
+      '<div class="actions"><form data-admin="migrar" data-simular="1"><button class="btn quiet">Simular</button></form><form data-admin="migrar"><button class="btn quiet">Aplicar importação</button></form></div></details>';
+  }
   return panel('Importar o catálogo atual',
     '<p class="sub">O catálogo antigo ainda está em uso por todos. Importe-o para criar a empresa Controlla, a trilha SAP Business One e vincular as contas existentes. A importação só acrescenta dados e pode ser repetida. Use "Simular" para ver o que seria feito.</p>' +
     '<div class="actions"><form data-admin="migrar" data-simular="1"><button class="btn quiet">Simular</button></form>' +
@@ -47,7 +50,7 @@ function usersPage(params) {
   const edit = data.users.find(user => user.id === params.get('editar')) ?? null;
   const names = new Map(data.companies.map(company => [company.id, company.name]));
   const rows = [...data.users].sort((a, b) => String(a.name).localeCompare(String(b.name), 'pt-BR')).map(user =>
-    `<tr><td><strong>${ctx.esc(user.name)}</strong><small>${ctx.esc(user.email)}</small></td><td>${roleLabel(user.role)}</td><td>${ctx.esc((user.company_ids ?? []).map(id => names.get(id) ?? id).join(', ') || '—')}</td><td>${statusPill(user.active)}</td><td><a class="btn quiet" href="#usuarios?editar=${ctx.esc(user.id)}">Editar</a> <form class="inline" data-admin="convite">${hidden('email', user.email)}<button class="btn quiet" title="Envia o e-mail para a pessoa definir a senha">Reenviar convite</button></form></td></tr>`).join('');
+    `<tr><td><strong>${ctx.esc(user.name)}</strong><small>${ctx.esc(user.email)}</small></td><td>${roleLabel(user.role)}</td><td>${ctx.esc((user.company_ids ?? []).map(id => names.get(id) ?? id).join(', ') || '—')}</td><td>${statusPill(user.active)}</td><td><a class="btn quiet" href="#usuarios?editar=${ctx.esc(user.id)}">Editar</a> <form class="inline" data-admin="convite">${hidden('email', user.email)}<button class="btn quiet" title="Envia o e-mail para a pessoa definir a senha">Reenviar convite</button></form> <form class="inline" data-admin="certificado-nome">${hidden('user_id', user.id)}<button class="btn quiet" title="Usa o nome atual do cadastro nos certificados já emitidos desta pessoa">Atualizar nome nos certificados</button></form></td></tr>`).join('');
   const checks = data.companies.map(company => checkbox('company', ctx.esc(company.name) + (company.active ? '' : ' (inativa)'), (edit?.company_ids ?? []).includes(company.id), `value="${ctx.esc(company.id)}"`)).join('');
   return '<h1 class="page-title">Usuários</h1><p class="sub">Cadastre quem pode entrar e a quais empresas a pessoa pertence. Não há cadastro público.</p>' +
     panel('Usuários cadastrados', table(['Usuário', 'Papel', 'Empresas', 'Situação', ''], rows, 'Nenhum usuário cadastrado.')) +
@@ -105,7 +108,7 @@ function tracksPage(params) {
       field('Tipo', select('type', [['video', 'Vídeo do YouTube'], ['material', 'Material no Google Drive']], lesson?.type ?? 'video')) +
       field('Link (https)', `<input name="url" type="url" required value="${ctx.esc(lesson?.url ?? '')}" placeholder="https://youtu.be/…">`) +
       field('Ordem', `<input name="order" type="number" min="0" value="${lesson?.order ?? (module.lessons ?? []).length}">`) +
-      field('Duração em segundos (opcional; senão é descoberta quando alguém assiste)', `<input name="duration" type="number" min="1" max="21600" value="${ctx.esc(lesson?.duration ?? '')}">`) +
+      field('Duração em segundos (opcional; informe em trilhas que exigem assistir, senão só é confirmada quando duas pessoas assistem)', `<input name="duration" type="number" min="1" max="21600" value="${ctx.esc(lesson?.duration ?? '')}">`) +
       checkbox('active', 'Aula ativa', lesson?.active !== false) +
       `<div class="actions"><button class="btn">${lesson ? 'Salvar aula' : 'Adicionar aula'}</button></div></form>`) + questionsPanel(module, params.get('pergunta'));
 }
@@ -115,8 +118,10 @@ function questionsPanel(module, editId) {
   const edit = questions.find(item => item.id === editId) ?? null;
   const legacy = data.legacy_questions?.[module.id] ?? 0;
   const base = `#trilhas?trilha=${ctx.esc(module.track_id)}&modulo=${ctx.esc(module.id)}`;
-  const note = questions.length
+  const note = questions.length >= 5
     ? `Este módulo usa as ${questions.length} perguntas cadastradas abaixo. Aprovação com 80% de acertos.`
+    : questions.length
+      ? `Há ${questions.length} pergunta(s) cadastrada(s). A avaliação própria só vale a partir de 5 perguntas${legacy ? `; até lá continua valendo o banco antigo (${legacy} perguntas)` : ''}.`
     : legacy
       ? `Este módulo usa as ${legacy} perguntas do banco antigo (somente leitura). Ao cadastrar uma pergunta aqui, as perguntas cadastradas passam a valer no lugar delas.`
       : 'Este módulo ainda não tem avaliação. Cadastre as perguntas abaixo para liberar a avaliação e o certificado.';
@@ -184,6 +189,7 @@ function request(kind, form, element) {
     }
     case 'pergunta': return ['admin/perguntas', { module_id: text('module_id'), question: { ...optional(form, 'id'), question: text('question'), correct: text('correct'), wrong: String(form.get('wrong') ?? '').split('\n').map(line => line.trim()).filter(Boolean) } }, 'Pergunta salva.'];
     case 'pergunta-remover': return ['admin/perguntas/remover', { module_id: text('module_id'), id: text('id') }, 'Pergunta removida.'];
+    case 'certificado-nome': return ['admin/certificados/atualizar-nome', { user_id: text('user_id') }, null];
     case 'convite': return ['admin/convites', { email: text('email') }, 'Convite enviado por e-mail.'];
     case 'migrar': return ['admin/migrar', { simular: element.dataset.simular === '1' }, null];
     default: return null;
@@ -202,7 +208,10 @@ async function onSubmit(event) {
   try {
     const result = await ctx.api(path, body);
     const note = element.dataset.admin === 'usuario' && result.created ? (result.invited ? ' Convite enviado por e-mail.' : ' Não foi possível enviar o convite; use "Reenviar convite".') : '';
-    ctx.flash(message ? message + note : `${body.simular ? 'Simulação' : 'Importação concluída'}: ${result.modules} módulos e ${result.accounts} contas ${body.simular ? 'seriam' : 'foram'} acrescentados.`);
+    const summary = element.dataset.admin === 'migrar'
+      ? `${body.simular ? 'Simulação' : 'Importação concluída'}: ${result.tracks} trilhas, ${result.modules} módulos, ${result.moved} módulos movidos de trilha, ${result.certificates} certificados antigos e ${result.accounts} contas ${body.simular ? 'seriam' : 'foram'} acrescentados.`
+      : element.dataset.admin === 'certificado-nome' ? `${result.updated} certificado(s) atualizado(s) com o nome atual.` : null;
+    ctx.flash(summary ?? (message + note));
     await ctx.refresh();
   } catch (error) {
     ctx.flash(error.message);

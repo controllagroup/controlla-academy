@@ -94,11 +94,12 @@ test('rota: relato válido grava o tempo e devolve o percentual', async () => {
   assert.equal(r.status, 200);
   assert.deepEqual([r.body.unique_seconds, r.body.duration, r.body.percent, r.body.completed], [20, 100, 20, false]);
   assert.equal(db.dump()['learners/u1/watch/l1'].wall_seconds, 20);
-  assert.equal(db.dump()['lesson_meta/l1'].duration, 100);
+  assert.equal(db.dump()['lesson_meta/l1'].duration, undefined, 'duração só é confirmada por duas pessoas');
+  assert.equal(db.dump()['lesson_meta/l1'].candidates.length, 1);
 });
 
 test('rota: ao chegar a 90% do vídeo a aula é concluída automaticamente', async () => {
-  const { call, db } = await setup();
+  const { call, db } = await setup({ meta: { duration: 100 } });
   const r = await call(report({ wall: 40, rates: { 1: 40 }, ranges: [[0, 40]], position: 40 }), {}, now);
   assert.equal(r.body.completed, false);
   const done = await call(report({ wall: 55, rates: { 1: 55 }, ranges: [[40, 95]], position: 95 }), {}, now + 60000);
@@ -133,4 +134,69 @@ test('rota: limite de envios, Origin e Content-Type', async () => {
   const { call } = await setup();
   assert.equal((await call(report(), { origin: 'https://evil.test' })).status, 403);
   assert.equal((await call(report(), { 'content-type': 'text/plain' })).status, 415);
+});
+
+// ---- correções da revisão: cobertura sem tempo e duração falsa ----
+test('relato com trechos mas sem conteúdo avançado é recusado (não dá para marcar cobertura sem assistir)', () => {
+  const ctx = { nowMs: now, lastReportMs: now - 30000 };
+  const twenty = Array.from({ length: 20 }, (_, i) => [i * 3, i * 3 + 1]);
+  assert.equal(validateReport(report({ wall: 0.001, rates: {}, ranges: twenty, duration: 3600 }), ctx).ok, false);
+  assert.equal(validateReport(report({ wall: 0.001, rates: { 1: 0.001 }, ranges: twenty, duration: 3600 }), ctx).ok, false);
+  assert.equal(validateReport(report({ wall: 10, rates: { 1: 10 }, ranges: [[0, 13]] }), ctx).ok, false, 'folga máxima de 2 s');
+  assert.equal(validateReport(report({ wall: 10, rates: { 1: 10 }, ranges: [[0, 12]] }), ctx).ok, true);
+});
+
+test('além de 400 trechos, a cobertura nunca cresce preenchendo as lacunas', () => {
+  const intervals = Array.from({ length: 400 }, (_, i) => [i * 10, i * 10 + 1]);
+  const existing = { intervals, unique_seconds: 400, wall_seconds: 1, content_seconds: 1, rates: {} };
+  const next = applyReport(existing, { wall: 2, rates: { 1: 2 }, ranges: [[5000, 5002]], duration: 36000, position: 5002, content: 2 }, { duration: 36000, nowMs: now });
+  assert.ok(next.intervals.length <= 400);
+  assert.ok(next.unique_seconds <= 402, `cobertura ${next.unique_seconds} maior que a soma dos trechos reais`);
+});
+
+// ---- duração só vale depois de confirmada por duas pessoas (ou informada pelo administrador) ----
+async function twoUsers() {
+  const db = createFakeDb({
+    meta: { migration: { done_at: 'x' } },
+    tracks: { t: { title: 'T', classification: 'mista', active: true, order: 0 } },
+    modules: { m1: { track_id: 't', title: 'M1', active: true, order: 0, lessons: [lesson('l1')] } },
+    companies: { alfa: { name: 'Alfa', type: 'externa', active: true, track_ids: ['t'] } }
+  });
+  const callAs = async (uid, body, nowMs = now) => {
+    const user = { id: uid, companyIds: ['alfa'] };
+    const access = await loadAccess(db, createCatalogStore(db), user, []);
+    const request = new Request(BASE + '/api/watch', { method: 'POST', headers: { origin: BASE, 'content-type': 'application/json' }, body: JSON.stringify(body) });
+    const response = await handleWatch(request, new URL(BASE + '/api/watch'), { db, user, access, validOrigin: () => true, rateLimit: async () => true, now: () => nowMs });
+    return { status: response.status, body: await response.json() };
+  };
+  return { db, callAs };
+}
+
+test('uma pessoa sozinha não consegue definir a duração nem concluir a aula com duração falsa', async () => {
+  const { db, callAs } = await twoUsers();
+  const r = await callAs('u1', report({ duration: 1, wall: 1, rates: { 1: 1 }, ranges: [[0, 1]], position: 1 }));
+  assert.equal(r.status, 200);
+  assert.equal(r.body.completed, false);
+  assert.equal(db.dump()['lesson_meta/l1'].duration, undefined);
+  const again = await callAs('u1', report({ duration: 1, wall: 1, rates: { 1: 1 }, ranges: [[0, 1]], position: 1 }), now + 5000);
+  assert.equal(again.body.completed, false);
+  assert.equal(db.dump()['lesson_meta/l1'].duration, undefined, 'a mesma pessoa não confirma a própria duração');
+});
+
+test('duas pessoas diferentes com a mesma duração (±3 s) confirmam; depois disso vale para todos', async () => {
+  const { db, callAs } = await twoUsers();
+  await callAs('u1', report({ duration: 100, wall: 10, rates: { 1: 10 }, ranges: [[0, 10]] }));
+  await callAs('u2', report({ duration: 101, wall: 10, rates: { 1: 10 }, ranges: [[0, 10]] }));
+  assert.ok([100, 101].includes(db.dump()['lesson_meta/l1'].duration));
+  const liar = await callAs('u3', report({ duration: 1, wall: 1, rates: { 1: 1 }, ranges: [[0, 1]], position: 1 }));
+  assert.equal(liar.body.completed, false);
+  assert.ok(liar.body.duration >= 100, 'a duração confirmada prevalece sobre o relato isolado');
+});
+
+test('durações divergentes de pessoas diferentes ficam como candidatas, sem confirmar', async () => {
+  const { db, callAs } = await twoUsers();
+  await callAs('u1', report({ duration: 100, wall: 10, rates: { 1: 10 }, ranges: [[0, 10]] }));
+  await callAs('u2', report({ duration: 500, wall: 10, rates: { 1: 10 }, ranges: [[0, 10]] }));
+  assert.equal(db.dump()['lesson_meta/l1'].duration, undefined);
+  assert.equal(db.dump()['lesson_meta/l1'].candidates.length, 2);
 });

@@ -106,6 +106,23 @@ route('POST', '/api/admin/usuarios', async (ctx, body) => {
   }
 });
 
+// Reemissão: o nome nos certificados é o da emissão; após corrigir o nome do perfil, o administrador o atualiza aqui.
+route('POST', '/api/admin/certificados/atualizar-nome', async (ctx, body) => {
+  const account = await ctx.db.collection('accounts').doc(String(body.user_id ?? '')).get();
+  if (!account.exists) return deny('Usuário não encontrado.', 404);
+  const name = account.data().name;
+  if (!name) return deny('Este usuário não tem nome cadastrado.');
+  let updated = 0;
+  for (const doc of (await ctx.db.collection('learners').doc(account.id).collection('assessments').get()).docs) {
+    const id = doc.data().certificate_id;
+    if (!id) continue;
+    await doc.ref.set({ certificate_name: name }, { merge: true });
+    await ctx.db.collection('certificates').doc(id).set({ name, user_id: account.id, module_id: doc.id }, { merge: true });
+    updated++;
+  }
+  return json({ updated });
+});
+
 route('POST', '/api/admin/convites', async (ctx, body) => {
   const email = normalizeEmail(body.email);
   if (!validEmail(email)) return deny('Informe um e-mail válido.');

@@ -34,7 +34,7 @@ addEventListener('keydown',event=>{if(event.key==='Escape')setMenu(false);});
 matchMedia('(min-width:901px)').addEventListener('change',event=>{if(event.matches)setMenu(false);});
 let state, lessons, progress, team, currentLesson, busy = false, timer;
 let quiz = null, result = null;
-let adminBody = null, adminModule = null, watcher = null, watchByLesson = new Map();
+let adminBody = null, adminModule = null, watcher = null, watchByLesson = new Map(), playerSeq = 0;
 const adminPages = ['empresas','usuarios','trilhas','liberacoes'];
 async function adminHtml(page,query) {
   if (!adminModule) {
@@ -143,7 +143,7 @@ function profilePage() {
     '<label>Nome completo (como deve aparecer no certificado)<input name="name" required minlength="2" maxlength="200" autocomplete="name" value="'+esc(state.user.name)+'"></label>'+
     '<label>E-mail<input value="'+esc(state.user.email)+'" readonly></label>'+
     (companyNames?'<label>Empresas<input value="'+esc(companyNames)+'" readonly></label>':'')+
-    '<p class="sub">O e-mail e as empresas são definidos pela Controlla. Ao salvar o nome, os certificados passam a exibir o nome novo.</p>'+
+    '<p class="sub">O e-mail e as empresas são definidos pela Controlla. O certificado traz o nome da data da aprovação: corrija o nome antes de fazer a avaliação. Para atualizar um certificado já emitido, peça à Controlla.</p>'+
     '<div class="actions"><button class="btn">Salvar dados</button></div></form></section>'+
     '<section class="panel section"><h2>Alterar senha</h2><form class="admin-form" id="password-form">'+
     '<input class="vh" type="text" name="username" autocomplete="username" tabindex="-1" aria-hidden="true" value="'+esc(state.user.email)+'">'+
@@ -240,7 +240,7 @@ async function openLesson(id) {
   if(!item||busy)return;
   currentLesson=item;
   busy=true;
-  dialog.innerHTML='<header class="dialog-head"><h2 id="lesson-title">'+esc(item.title)+'</h2><button class="btn quiet" id="close">Fechar</button></header>'+(item.description?'<p class="description">'+esc(item.description)+'</p>':'')+(item.video?'<div class="player"><div id="yt-mount"></div></div><p class="sub" id="watch-info" aria-live="polite">'+watchText(item.id)+'</p>':'')+'<p class="sub" id="lesson-status" aria-live="polite">Registrando acesso…</p><div class="actions">'+lessonActions(item)+'</div>';
+  dialog.innerHTML='<header class="dialog-head"><h2 id="lesson-title">'+esc(item.title)+'</h2><button class="btn quiet" id="close">Fechar</button></header>'+(item.description?'<p class="description">'+esc(item.description)+'</p>':'')+(item.video?'<div class="player"><div id="yt-mount-'+(item.mountId=++playerSeq)+'"></div></div><p class="sub" id="watch-info" aria-live="polite">'+watchText(item.id)+'</p>':'')+'<p class="sub" id="lesson-status" aria-live="polite">Registrando acesso…</p><div class="actions">'+lessonActions(item)+'</div>';
   dialog.showModal();
   try { progress.set(id,await api('progress',{id,action:'open'})); }
   catch(error) { flash(error.message); }
@@ -255,7 +255,7 @@ const watchText = id => {
 };
 async function startMeasuring(item) {
   const info=dialog.querySelector('#watch-info');
-  const mount=dialog.querySelector('#yt-mount');
+  const mount=dialog.querySelector('#yt-mount-'+item.mountId);
   if(!mount)return;
   const send=async(report,options)=>{
     try {
@@ -270,8 +270,11 @@ async function startMeasuring(item) {
     } catch { /* sem rede: o próximo envio tenta de novo */ }
   };
   const { startWatching }=await import('/watch.js');
-  watcher=await startWatching({mount:'yt-mount',video:item.video,onSend:send});
-  if(!watcher&&currentLesson===item){
+  const cancelled=()=>currentLesson!==item;
+  const started=await startWatching({mount:'yt-mount-'+item.mountId,video:item.video,onSend:send,cancelled});
+  if(cancelled()){started?.stop();return;} // outra aula foi aberta enquanto o player carregava
+  watcher=started;
+  if(!watcher){
     mount.outerHTML='<iframe title="'+esc(item.title)+'" src="https://www.youtube-nocookie.com/embed/'+esc(item.video)+'" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>';
     if(info)info.textContent='Não foi possível medir o tempo assistido neste navegador (bloqueador de conteúdo ou rede).';
   }
@@ -322,7 +325,7 @@ main.addEventListener('submit',async event=>{
       state.user.name=data.name;
       renderAccount();
       render();
-      flash('Dados salvos. O nome já vale nos certificados.');
+      flash('Dados salvos. O novo nome vale para as próximas avaliações.');
     }
     if(form.id==='password-form'){
       if(fields.get('new_password')!==fields.get('confirm_password'))throw new Error('A confirmação não confere com a nova senha.');

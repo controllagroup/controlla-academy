@@ -27,6 +27,9 @@ const pagePolicy = [
 // O app carrega a API de player do YouTube (medição de tempo assistido); as demais páginas, não.
 const appPolicy = pagePolicy.replace("script-src 'self'", "script-src 'self' https://www.youtube.com https://s.ytimg.com")
   .replace('frame-src https://www.youtube-nocookie.com', 'frame-src https://www.youtube-nocookie.com https://www.youtube.com');
+// Perguntas cadastradas só substituem o banco antigo a partir deste mínimo (evita liberar certificado com 1 pergunta).
+const MIN_QUESTIONS = 5;
+const questionsFor = (env, id) => { const own = env.access.questions?.get(id); return own?.length >= MIN_QUESTIONS ? own : bank[id]; };
 const json = (data, status = 200) => Response.json(data, {status, headers:securityHeaders});
 const deny = (message, status) => json({error:message}, status);
 const escapeHtml = value => String(value??'').replace(/[&<>"']/g,character=>({
@@ -62,7 +65,8 @@ async function readPayload(request) {
 
 function certificate(env, group, record, currentName, origin) {
   // Usa o nome atual do perfil; o nome gravado na emissão é só reserva.
-  const body=env.certificateHtml({name:currentName||record.certificate_name,moduleTitle:group.title,trackTitle:group.track,
+  // O nome é o da emissão (o cadastro público mostra o mesmo); o do perfil é só reserva.
+  const body=env.certificateHtml({name:record.certificate_name||currentName,moduleTitle:group.title,trackTitle:group.track,
     score:record.certified_score,total:record.certified_total??5,issuedAt:record.certified_at,certificateId:record.certificate_id,
     verifyUrl:origin+'/verificar/'+record.certificate_id});
   return new Response(body,{headers:{...securityHeaders,'Content-Type':'text/html; charset=utf-8',
@@ -77,16 +81,16 @@ async function assessment(env, db, group, user, get, post, payload, now, wantsCe
     if(!record?.certificate_id)return deny('Certificado ainda indisponível.',404);
     // Garante o cadastro público (certificados emitidos antes da verificação existir).
     const registryRef=db.collection('certificates').doc(record.certificate_id);
-    if(!(await registryRef.get()).exists)await registryRef.set({user_id:user.id,module_id:group.id,score:record.certified_score,total:record.certified_total??5,
+    if(!(await registryRef.get()).exists)await registryRef.set({user_id:user.id,module_id:group.id,name:record.certificate_name||user.name,score:record.certified_score,total:record.certified_total??5,
       issued_at:record.certified_at,module_title:group.title,track_title:group.track??''});
     return certificate(env,group,record,user.name,origin);
   }
   if(wantsCertificate||(!get&&!post))return deny('Página indisponível.',404);
   const progressSnapshot=await db.collection('learners').doc(user.id).collection('progress').get();
   const completed=new Set(progressSnapshot.docs.filter(doc=>doc.data().completed_at).map(doc=>doc.id));
-  const ready=group.lessons.filter(lesson=>lesson.type==='video').every(lesson=>completed.has(lesson.id));
-  const own=env.access.questions?.get(group.id);
-  const questions=own?.length?own:bank[group.id];
+  const videos=group.lessons.filter(lesson=>lesson.type==='video');
+  const ready=videos.length>0&&videos.every(lesson=>completed.has(lesson.id));
+  const questions=questionsFor(env,group.id);
   if(!questions)return post?deny('Este módulo não tem avaliação.',404):json({title:group.title,ready:false,best:null,certified:false,questions:[],unavailable:true});
   if(post){
     if(!ready)return deny('Conclua os vídeos do módulo antes de responder.',403);
@@ -115,7 +119,7 @@ async function assessment(env, db, group, user, get, post, payload, now, wantsCe
           certificate_name:passed?user.name:null
         },{merge:true});
         // Cadastro público mínimo para a página de verificação do certificado.
-        if(passed)transaction.set(db.collection('certificates').doc(certificateId),{user_id:user.id,module_id:group.id,score,total,
+        if(passed)transaction.set(db.collection('certificates').doc(certificateId),{user_id:user.id,module_id:group.id,name:user.name,score,total,
           issued_at:now,module_title:group.title,track_title:group.track??''});
       });
     }catch(error){
@@ -172,9 +176,8 @@ async function api(request, env, url, user) {
         lessons_completed:rows.filter(row=>row.completed_at).length,best_score:assessed?.best_score??null,best_total:assessed?.best_total??5};
     }).filter(item=>item.lessons_accessed>0||item.best_score!==null);
     const withAssessment=env.access.catalog.map(module=>{
-      const own=env.access.questions?.get(module.id);
-      const count=own?.length||bank[module.id]?.length||0;
-      return {...module,has_assessment:count>0,question_count:count};
+      const count=questionsFor(env,module.id)?.length||0;
+      return {...module,has_assessment:count>0&&module.lessons.some(lesson=>lesson.type==='video'),question_count:count};
     });
     return json({user:{email:user.email,name:user.name},catalog:withAssessment,companies:env.access.companies,certificates,watch,history,
       progress,manager:user.manager,legacy:env.access.legacy,migrated:!env.access.legacy,isOwner:false,setup:false});
@@ -189,8 +192,8 @@ async function api(request, env, url, user) {
       const target=owner?.lessons.find(item=>item.id===id);
       if(owner?.require_watch&&target?.type==='video'){
         const watched=(await db.collection('learners').doc(user.id).collection('watch').doc(id).get()).data();
-        const total=watched?.duration||target.duration;
-        if(!watched||!total||watched.unique_seconds/total<0.9)return deny('Assista pelo menos 90% do vídeo para concluir.',409);
+        if(!target.duration)return deny('A duração deste vídeo ainda não foi confirmada. Peça à Controlla para informá-la.',409);
+        if(!watched||watched.unique_seconds/target.duration<0.9)return deny('Assista pelo menos 90% do vídeo para concluir.',409);
       }
     }
     const progressRef=db.collection('learners').doc(user.id).collection('progress').doc(id);
