@@ -20,7 +20,7 @@ const validOrigin=(request,url)=>{
 
 const htmlHeaders={
   'Content-Type':'text/html; charset=utf-8','Cache-Control':'private, no-store',
-  'X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer',
+  'X-Content-Type-Options':'nosniff','Referrer-Policy':'same-origin',
   'Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
 };
 const html=(status,title,body,headers={})=>new Response(
