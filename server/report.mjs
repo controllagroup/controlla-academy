@@ -205,3 +205,57 @@ export const summaryRows = users => users.map(user => ({
 export const detailRows = details => details.map(row => ({
   ...row, openedAt: dateTime(row.openedAt), completedAt: dateTime(row.completedAt), wallMinutes: minutes(row.wallSeconds), contentMinutes: minutes(row.contentSeconds)
 }));
+
+// ---- Prazos e atrasos ----
+const dayNumber = iso => Math.round(Date.UTC(...iso.split('-').map((part, index) => (index === 1 ? Number(part) - 1 : Number(part)))) / 86400000);
+const brDate = iso => (iso ? iso.split('-').reverse().join('/') : '');
+
+// Quem está em dia, atrasado ou concluiu cada trilha que tem prazo. today = 'AAAA-MM-DD' (Brasília).
+// Só pessoas ativas entram; o prazo de cada pessoa é o mais próximo entre as empresas que liberam a trilha.
+export function buildOverdue({ accounts = [], companies = [], tracks = [], modules = [], progress = [], today, companyId = '', trackId = '' }) {
+  const trackById = new Map(tracks.map(track => [track.id, track]));
+  const done = groupBy(progress.filter(row => row.completed_at), 'user_id');
+  const result = [];
+  for (const account of accounts) {
+    if (account.active === false || (companyId && !(account.company_ids ?? []).includes(companyId))) continue;
+    const userCompanies = (account.company_ids ?? []).map(id => companies.find(company => company.id === id)).filter(Boolean);
+    const visible = visibleContent(userCompanies, tracks, modules);
+    const doneIds = new Set((done.get(account.id) ?? []).map(row => row.lesson_id));
+    const perTrack = new Map();
+    for (const module of modules) {
+      const content = visible.get(module.id);
+      if (!content?.due || (trackId && module.track_id !== trackId)) continue;
+      const entry = perTrack.get(module.track_id) ?? { due: content.due, total: 0, done: 0 };
+      if (content.due < entry.due) entry.due = content.due;
+      for (const lesson of module.lessons ?? []) {
+        if (lesson.active === false || !content.lessonVisible(lesson.id)) continue;
+        entry.total++;
+        if (doneIds.has(lesson.id)) entry.done++;
+      }
+      perTrack.set(module.track_id, entry);
+    }
+    for (const [id, entry] of perTrack) {
+      if (!entry.total) continue;
+      const days = dayNumber(today) - dayNumber(entry.due);
+      const status = entry.done >= entry.total ? 'concluido' : days > 0 ? 'atrasado' : 'em-dia';
+      result.push({
+        userId: account.id, user: account.name ?? '', email: account.email ?? '', companies: userCompanies.map(company => company.name).join(', '),
+        trackId: id, track: trackById.get(id)?.title ?? '', due: entry.due, status,
+        daysLate: status === 'atrasado' ? days : 0, daysLeft: status === 'em-dia' ? -days : 0,
+        done: entry.done, total: entry.total, percent: pct(entry.done, entry.total)
+      });
+    }
+  }
+  const rank = { atrasado: 0, 'em-dia': 1, concluido: 2 };
+  return result.sort((a, b) => rank[a.status] - rank[b.status] || b.daysLate - a.daysLate || a.due.localeCompare(b.due) || a.user.localeCompare(b.user, 'pt-BR'));
+}
+
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+export const OVERDUE_COLUMNS = [
+  { key: 'user', label: 'Usuário' }, { key: 'email', label: 'E-mail' }, { key: 'companies', label: 'Empresas' }, { key: 'track', label: 'Trilha' },
+  { key: 'dueText', label: 'Prazo' }, { key: 'statusText', label: 'Situação' }, { key: 'done', label: 'Aulas concluídas' }, { key: 'total', label: 'Aulas da trilha' }, { key: 'percent', label: '% concluído' }
+];
+export const overdueRows = rows => rows.map(row => ({
+  ...row, dueText: brDate(row.due),
+  statusText: row.status === 'atrasado' ? `Atrasado há ${plural(row.daysLate, 'dia', 'dias')}` : row.status === 'concluido' ? 'Concluído' : row.daysLeft === 0 ? 'Vence hoje' : `Em dia (faltam ${plural(row.daysLeft, 'dia', 'dias')})`
+}));

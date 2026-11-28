@@ -2,8 +2,8 @@ import { canRelease } from './access.mjs';
 import { importLegacy } from './migrate.mjs';
 import { normalizeEmail, validEmail } from './accounts.mjs';
 import { upsertUser } from './users.mjs';
-import { DETAIL_COLUMNS, QUALITY_COLUMNS, SUMMARY_COLUMNS, buildQuality, buildReport, detailRows, qualityRows, summaryRows, toCsv } from './report.mjs';
-import { makeId, validateCompany, validateLesson, validateModule, validateQuestion, validateTrack, validateUser } from './validate.mjs';
+import { DETAIL_COLUMNS, OVERDUE_COLUMNS, QUALITY_COLUMNS, SUMMARY_COLUMNS, buildOverdue, buildQuality, buildReport, detailRows, overdueRows, qualityRows, summaryRows, toCsv } from './report.mjs';
+import { makeId, validateCompany, validateDeadlines, validateLesson, validateModule, validateQuestion, validateTrack, validateUser } from './validate.mjs';
 
 const MAX_BODY = 16384;
 const json = (data, status = 200) => Response.json(data, { status, headers: { 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'private, no-store' } });
@@ -77,9 +77,13 @@ route('POST', '/api/admin/liberacoes', async (ctx, body) => {
   if (hiddenModules.some(id => !moduleIds.has(id)) || hiddenLessons.some(id => !lessonIds.has(id))) {
     return deny('Módulo ou aula inexistente nas trilhas liberadas.');
   }
-  await companyRef.set({ track_ids: ids, hidden_modules: hiddenModules, hidden_lessons: hiddenLessons, ...stamp(ctx) }, { merge: true });
+  // Prazos: sem o campo, mantém os atuais (só das trilhas ainda liberadas).
+  const sentDeadlines = validateDeadlines(body.deadlines, ids);
+  if (!sentDeadlines.ok) return deny(sentDeadlines.error);
+  const deadlines = sentDeadlines.value ?? Object.fromEntries(Object.entries(company.data().deadlines ?? {}).filter(([trackId]) => ids.includes(trackId)));
+  await companyRef.set({ track_ids: ids, hidden_modules: hiddenModules, hidden_lessons: hiddenLessons, deadlines, ...stamp(ctx) }, { merge: true });
   ctx.store.invalidate();
-  return json({ company_id: company.id, track_ids: ids, hidden_modules: hiddenModules, hidden_lessons: hiddenLessons });
+  return json({ company_id: company.id, track_ids: ids, hidden_modules: hiddenModules, hidden_lessons: hiddenLessons, deadlines });
 });
 
 route('POST', '/api/admin/usuarios', async (ctx, body) => {
@@ -215,6 +219,9 @@ route('POST', '/api/admin/aulas', async (ctx, body) => {
 });
 
 // ---- Painel e relatórios ----
+// Data de hoje no fuso de Brasília (AAAA-MM-DD), para comparar com os prazos.
+const brasiliaToday = ctx => new Date((ctx.now ? ctx.now() : Date.now()) - 3 * 3600 * 1000).toISOString().slice(0, 10);
+
 async function reportData(ctx, url) {
   const group = async name => (await ctx.db.collectionGroup(name).get()).docs.map(doc => ({ user_id: doc.ref.parent.parent.id, lesson_id: doc.id, module_id: doc.id, ...doc.data() }));
   const [learners, accounts, companies, tracks, modules, meta, progress, watch, assessments, ratings, quizzes] = await Promise.all([
@@ -225,14 +232,15 @@ async function reportData(ctx, url) {
   const filters = { companyId: url.searchParams.get('empresa') ?? '', trackId: url.searchParams.get('trilha') ?? '' };
   return {
     companies, tracks, ...buildReport({ learners, accounts, progress, watch, assessments, companies, tracks, modules, durations, ratings, quizzes, ...filters }),
-    quality: buildQuality({ modules, tracks, accounts, ratings, quizzes, ...filters })
+    quality: buildQuality({ modules, tracks, accounts, ratings, quizzes, ...filters }),
+    overdue: buildOverdue({ accounts, companies, tracks, modules, progress, today: brasiliaToday(ctx), ...filters })
   };
 }
 
 route('GET', '/api/admin/painel', async (ctx, body, url) => {
   const data = await reportData(ctx, url);
   return json({
-    users: data.users, byCompany: data.byCompany, byTrack: data.byTrack, quality: data.quality, details: data.details.slice(0, 5000),
+    users: data.users, byCompany: data.byCompany, byTrack: data.byTrack, quality: data.quality, overdue: data.overdue, details: data.details.slice(0, 5000),
     companies: data.companies.map(({ id, name }) => ({ id, name })), tracks: data.tracks.map(({ id, title }) => ({ id, title }))
   });
 });
@@ -248,10 +256,11 @@ route('GET', '/api/admin/qualidade', async (ctx, body, url) => {
 
 route('GET', '/api/admin/relatorio', async (ctx, body, url) => {
   const kind = url.searchParams.get('tipo');
-  if (!['resumo', 'detalhe', 'qualidade'].includes(kind)) return deny('Tipo de relatório inválido.');
+  if (!['resumo', 'detalhe', 'qualidade', 'prazos'].includes(kind)) return deny('Tipo de relatório inválido.');
   const data = await reportData(ctx, url);
   const csv = kind === 'resumo' ? toCsv(SUMMARY_COLUMNS, summaryRows(data.users))
-    : kind === 'qualidade' ? toCsv(QUALITY_COLUMNS, qualityRows(data.quality)) : toCsv(DETAIL_COLUMNS, detailRows(data.details));
+    : kind === 'qualidade' ? toCsv(QUALITY_COLUMNS, qualityRows(data.quality))
+    : kind === 'prazos' ? toCsv(OVERDUE_COLUMNS, overdueRows(data.overdue)) : toCsv(DETAIL_COLUMNS, detailRows(data.details));
   return new Response(csv, { status: 200, headers: {
     'Content-Type': 'text/csv; charset=utf-8', 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff',
     'Content-Disposition': `attachment; filename="controlla-academy-${kind}-${new Date().toISOString().slice(0, 10)}.csv"`

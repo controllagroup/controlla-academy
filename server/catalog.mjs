@@ -51,7 +51,7 @@ export async function loadAccess(db, store, user, legacyCatalog) {
     .map(module => ({
       id: module.id, title: module.title, assessment_minutes: module.assessment_minutes ?? 0,
       track: trackById.get(module.track_id).title, track_id: module.track_id,
-      companies: visible.get(module.id).companies,
+      companies: visible.get(module.id).companies, due_date: visible.get(module.id).due,
       require_watch: Boolean(trackById.get(module.track_id).require_watch),
       lessons: [...(module.lessons ?? [])].filter(lesson => lesson.active !== false && visible.get(module.id).lessonVisible(lesson.id)).sort(byOrder)
         .map(lesson => { if (lesson.questions?.length) lessonQuestions.set(lesson.id, lesson.questions); if (lesson.quiz_minutes) lessonMinutes.set(lesson.id, lesson.quiz_minutes); return hideQuestions(withDuration(lesson)); })

@@ -48,6 +48,22 @@ function minutesField(value, label) {
   return { minutes };
 }
 
+// Prazos por trilha: { trilha: 'AAAA-MM-DD' }. Só trilhas liberadas contam; vazio remove o prazo.
+// Sem o campo (undefined) o valor fica undefined, e quem chama mantém os prazos que já existiam.
+export function validateDeadlines(input, releasedIds = []) {
+  if (input === undefined) return ok(undefined);
+  if (!input || typeof input !== 'object' || Array.isArray(input)) return fail('Prazos inválidos.');
+  const value = {};
+  for (const [trackId, date] of Object.entries(input)) {
+    if (!releasedIds.includes(trackId) || date === '' || date === null) continue;
+    if (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return fail('Informe o prazo no formato de data (AAAA-MM-DD).');
+    const parsed = new Date(date + 'T00:00:00Z');
+    if (Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== date) return fail('Prazo com data inexistente.');
+    value[trackId] = date;
+  }
+  return ok(value);
+}
+
 export function validateModule(input = {}) {
   const title = text(input.title, 120);
   if (!title || title.length > 120) return fail('Informe o título do módulo (até 120 caracteres).');

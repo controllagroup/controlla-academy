@@ -56,3 +56,14 @@ export function quizResultHtml({ score, total, percent, correct, stats }) {
     `<ul class="marks">${correct.map((hit, index) => `<li class="${hit ? 'ok' : 'no'}">${index + 1}. ${hit ? 'Acertou' : 'Errou'}</li>`).join('')}</ul>` +
     history(stats) + '<div class="actions"><button type="button" class="btn quiet" id="retry-quiz">Tentar de novo</button></div></div>';
 }
+
+// Texto do prazo para o aluno. due/today = 'AAAA-MM-DD'; done = trilha/módulo concluído (não mostra prazo).
+export function dueInfo(due, today, done) {
+  if (!due) return null;
+  if (done) return { kind: 'done', text: '' };
+  const day = iso => Math.round(Date.UTC(...iso.split('-').map((part, index) => (index === 1 ? Number(part) - 1 : Number(part)))) / 86400000);
+  const left = day(due) - day(today), date = due.split('-').reverse().join('/');
+  if (left < 0) return { kind: 'late', text: `Atrasado há ${-left} ${left === -1 ? 'dia' : 'dias'} (prazo era ${date})` };
+  if (left === 0) return { kind: 'soon', text: `Prazo: hoje (${date})` };
+  return { kind: left <= 7 ? 'soon' : 'ok', text: `Prazo: ${date} (faltam ${left} ${left === 1 ? 'dia' : 'dias'})` };
+}

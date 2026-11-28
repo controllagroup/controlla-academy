@@ -45,7 +45,9 @@ export function visibleContent(companies, tracks, modules) {
       (company.track_ids ?? []).includes(track.id) && canRelease(track.classification, company.type) &&
       !(company.hidden_modules ?? []).includes(module.id));
     if (!eligible.length) continue;
+    const dues = eligible.map(company => company.deadlines?.[track.id]).filter(Boolean).sort();
     result.set(module.id, {
+      due: dues[0] ?? null,
       companies: [...new Set(eligible.map(company => company.name))].sort((a, b) => a.localeCompare(b, 'pt-BR')),
       lessonVisible: lessonId => eligible.some(company => !(company.hidden_lessons ?? []).includes(lessonId))
     });
