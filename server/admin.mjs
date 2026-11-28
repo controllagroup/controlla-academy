@@ -273,6 +273,49 @@ route('POST', '/api/admin/perguntas', async (ctx, body) => {
   return outcome;
 });
 
+// Perguntas de cada vídeo (quiz) ficam dentro da aula, no documento do treinamento (máx. 10 por vídeo).
+async function changeLessonQuestions(ctx, body, change) {
+  const ref = ctx.db.collection('modules').doc(String(body.module_id ?? ''));
+  let outcome;
+  await ctx.db.runTransaction(async transaction => {
+    const snapshot = await transaction.get(ref);
+    if (!snapshot.exists) { outcome = deny('Treinamento não encontrado.', 404); return; }
+    const lessons = [...(snapshot.data().lessons ?? [])];
+    const index = lessons.findIndex(lesson => lesson.id === body.lesson_id);
+    if (index < 0) { outcome = deny('Aula não encontrada.', 404); return; }
+    const result = change([...(lessons[index].questions ?? [])]);
+    if (result.error) { outcome = result.error; return; }
+    lessons[index] = { ...lessons[index], questions: result.questions };
+    transaction.set(ref, { lessons, ...stamp(ctx) }, { merge: true });
+    outcome = json(result.body);
+  });
+  if (outcome.status === 200) ctx.store.invalidate();
+  return outcome;
+}
+
+route('POST', '/api/admin/perguntas-video', async (ctx, body) => {
+  const parsed = validateQuestion(body.question);
+  if (!parsed.ok) return deny(parsed.error);
+  return changeLessonQuestions(ctx, body, questions => {
+    const id = body.question?.id;
+    if (id !== undefined) {
+      const index = questions.findIndex(item => item.id === id);
+      if (index < 0) return { error: deny('Pergunta não encontrada.', 404) };
+      questions[index] = { id, ...parsed.value };
+      return { questions, body: { id } };
+    }
+    if (questions.length >= 10) return { error: deny('Cada vídeo aceita até 10 perguntas.') };
+    const created = makeId(parsed.value.question, new Set(questions.map(item => item.id)));
+    questions.push({ id: created, ...parsed.value });
+    return { questions, body: { id: created } };
+  });
+});
+
+route('POST', '/api/admin/perguntas-video/remover', async (ctx, body) => changeLessonQuestions(ctx, body, questions => {
+  if (!questions.some(item => item.id === body.id)) return { error: deny('Pergunta não encontrada.', 404) };
+  return { questions: questions.filter(item => item.id !== body.id), body: { id: body.id } };
+}));
+
 route('POST', '/api/admin/perguntas/remover', async (ctx, body) => {
   const ref = ctx.db.collection('modules').doc(String(body.module_id ?? ''));
   let outcome;

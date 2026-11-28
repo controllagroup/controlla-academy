@@ -163,6 +163,11 @@ async function api(request, env, url, user) {
     const watchSnapshot=await learnerRef.collection('watch').get();
     const watch=watchSnapshot.docs.map(doc=>({lesson_id:doc.id,wall_seconds:doc.data().wall_seconds??0,content_seconds:doc.data().content_seconds??0,
       unique_seconds:doc.data().unique_seconds??0,duration:doc.data().duration??0,max_rate:doc.data().max_rate??0}));
+    // Notas e resultados de quiz dos vídeos, só os da própria pessoa.
+    const [ratingsSnapshot,quizSnapshot]=await Promise.all([learnerRef.collection('ratings').get(),learnerRef.collection('lessonquiz').get()]);
+    const ratings=Object.fromEntries(ratingsSnapshot.docs.map(doc=>[doc.id,{stars:doc.data().stars,comment:doc.data().comment??''}]));
+    const lesson_quiz=Object.fromEntries(quizSnapshot.docs.map(doc=>[doc.id,{attempts:doc.data().attempts??0,first_percent:doc.data().first_percent??null,
+      best_percent:doc.data().best_percent??null,last_percent:doc.data().last_percent??null}]));
     const assessmentsSnapshot=await learnerRef.collection('assessments').get();
     const certificates=assessmentsSnapshot.docs.map(doc=>({module_id:doc.id,...doc.data()})).filter(row=>row.certificate_id)
       .map(row=>({module_id:row.module_id,title:env.access.allModules.get(row.module_id)?.title??row.module_id,
@@ -180,7 +185,7 @@ async function api(request, env, url, user) {
       const count=questionsFor(env,module.id)?.length||0;
       return {...module,has_assessment:count>0&&module.lessons.some(lesson=>lesson.type==='video'),question_count:count};
     });
-    return json({user:{email:user.email,name:user.name},catalog:withAssessment,companies:env.access.companies,certificates,watch,history,
+    return json({user:{email:user.email,name:user.name},catalog:withAssessment,companies:env.access.companies,certificates,watch,history,ratings,lesson_quiz,
       progress,manager:user.manager,legacy:env.access.legacy,migrated:!env.access.legacy,isOwner:false,setup:false});
   }
   if(post&&url.pathname==='/api/progress'){

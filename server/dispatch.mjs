@@ -2,6 +2,7 @@ import { handleAdmin } from './admin.mjs';
 import { loadAccess } from './catalog.mjs';
 import { certificateHtml } from './certificate.mjs';
 import { handleProfile } from './profile.mjs';
+import { handleFeedback } from './feedback.mjs';
 import { handleVerify } from './verify.mjs';
 import { handleWatch } from './watch.mjs';
 
@@ -35,6 +36,9 @@ export async function dispatch(request, ctx) {
   const access = await loadAccess(db, store, user, legacyCatalog);
   if (url.pathname === '/api/watch') {
     return handleWatch(request, url, { db, user, access, validOrigin, rateLimit: session?.rateLimit ?? (async () => true) }).catch(failed);
+  }
+  if (url.pathname === '/api/nota' || url.pathname.startsWith('/api/quiz-video/')) {
+    return handleFeedback(request, url, { db, user, access, validOrigin, rateLimit: session?.rateLimit ?? (async () => true) }).catch(failed);
   }
   return app.fetch(request, { firestore: db, access, certificateHtml, rateLimit: session?.rateLimit }, user);
 }

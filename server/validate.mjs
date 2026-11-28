@@ -124,3 +124,12 @@ export function validateQuestion(input = {}) {
   }
   return ok({ question, options, answer: options.indexOf(correct) });
 }
+
+// Nota do vídeo: estrelas inteiras de 1 a 5 e comentário opcional.
+export function validateRating(input = {}) {
+  const { stars } = input;
+  if (!Number.isInteger(stars) || stars < 1 || stars > 5) return fail('A nota deve ser de 1 a 5 estrelas.');
+  const comment = String(input.comment ?? '').trim();
+  if (comment.length > 300) return fail('O comentário aceita até 300 caracteres.');
+  return ok({ stars, comment });
+}
