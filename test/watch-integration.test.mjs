@@ -46,7 +46,7 @@ test('/api/home traz duração conhecida, regra da trilha e o resumo de tempo do
   const module = body.catalog.find(item => item.id === 'b1-2');
   assert.equal(module.require_watch, true);
   assert.equal(module.lessons.find(item => item.id === 's0-r3').duration, 100);
-  assert.deepEqual(body.watch, [{ lesson_id: 's0-r3', wall_seconds: 50, content_seconds: 100, unique_seconds: 80, duration: 100, max_rate: 2 }]);
+  assert.deepEqual(body.watch, [{ lesson_id: 's0-r3', wall_seconds: 50, content_seconds: 100, unique_seconds: 80, duration: 100, max_rate: 2, last_position: 0 }]);
 });
 
 test('validateLesson: duração opcional entre 1 e 21600 segundos', () => {

@@ -22,7 +22,7 @@ const SEND_EVERY_MS = 15000;
 // startWatching({ mount: id do elemento, video: id do vídeo, onSend(report, { keepalive }) })
 // Devolve { stop() } ou null se não foi possível iniciar o player com medição.
 // cancelled(): true se o diálogo já foi fechado/trocado enquanto a API carregava.
-export async function startWatching({ mount, video, onSend, cancelled = () => false }) {
+export async function startWatching({ mount, video, onSend, cancelled = () => false, startAt = 0 }) {
   const YT = await loadApi();
   if (!YT || cancelled()) return null;
   const tracker = createTracker();
@@ -44,7 +44,7 @@ export async function startWatching({ mount, video, onSend, cancelled = () => fa
     try {
       player = new YT.Player(mount, {
         host: 'https://www.youtube-nocookie.com', videoId: video, width: '100%', height: '100%',
-        playerVars: { rel: 0, modestbranding: 1, playsinline: 1 },
+        playerVars: { rel: 0, modestbranding: 1, playsinline: 1, ...(startAt > 0 ? { start: Math.floor(startAt) } : {}) },
         events: {
           onReady: () => { clearTimeout(guard); resolve(true); },
           onError: () => { clearTimeout(guard); resolve(false); },

@@ -184,7 +184,7 @@ async function api(request, env, url, user) {
     const progress=allProgress.filter(row=>env.access.lessonIds.has(row.lesson_id));
     const watchSnapshot=await learnerRef.collection('watch').get();
     const watch=watchSnapshot.docs.map(doc=>({lesson_id:doc.id,wall_seconds:doc.data().wall_seconds??0,content_seconds:doc.data().content_seconds??0,
-      unique_seconds:doc.data().unique_seconds??0,duration:doc.data().duration??0,max_rate:doc.data().max_rate??0}));
+      unique_seconds:doc.data().unique_seconds??0,duration:doc.data().duration??0,max_rate:doc.data().max_rate??0,last_position:doc.data().last_position??0}));
     // Notas e resultados de quiz dos vídeos, só os da própria pessoa.
     const [ratingsSnapshot,quizSnapshot]=await Promise.all([learnerRef.collection('ratings').get(),learnerRef.collection('lessonquiz').get()]);
     const ratings=Object.fromEntries(ratingsSnapshot.docs.map(doc=>[doc.id,{stars:doc.data().stars,comment:doc.data().comment??''}]));

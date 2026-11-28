@@ -1,4 +1,4 @@
-import { formatDuration, watchSummary } from '/watch-core.js';
+import { formatDuration, watchSummary, resumeAt, pickResume } from '/watch-core.js';
 import { ratingHtml, quizBlockHtml, quizFormHtml, quizResultHtml, STAR_LABELS } from '/feedback.js';
 const main = document.querySelector('#main');
 const nav = document.querySelector('#nav');
@@ -453,7 +453,7 @@ function myProgress() {
   const totalModules = state.catalog.length;
   const doneModules = state.catalog.filter(group => completed(group.lessons) === group.lessons.length).length;
   const globalPct = totalLessons ? Math.round(100 * doneLessons / totalLessons) : 0;
-  const nextLesson = lessons.find(item => !progress.get(item.id)?.completed_at);
+  const nextLesson = pickResume(lessons, progress);
   const firstName = (state.user.name || 'Aluno').split(/\s+/)[0];
   const summary = watchSummary(lessons, state.watch);
 
@@ -942,7 +942,7 @@ async function startMeasuring(item) {
       const response = await fetch('/api/watch', { method: 'POST', keepalive: Boolean(options.keepalive), headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ lesson_id: item.id, ...report }) });
       const data = await response.json();
       if (!response.ok) return;
-      watchByLesson.set(item.id, { lesson_id: item.id, wall_seconds: data.wall_seconds, content_seconds: data.content_seconds, unique_seconds: data.unique_seconds, duration: data.duration, max_rate: data.max_rate });
+      watchByLesson.set(item.id, { lesson_id: item.id, wall_seconds: data.wall_seconds, content_seconds: data.content_seconds, unique_seconds: data.unique_seconds, duration: data.duration, max_rate: data.max_rate, last_position: report.position });
       if (data.completed && !progress.get(item.id)?.completed_at) { progress.set(item.id, { ...progress.get(item.id), completed_at: new Date().toISOString() }); flash('Aula concluída automaticamente.'); }
       const label = dialog.querySelector('#watch-info');
       if (currentLesson === item && label) label.textContent = watchText(item.id);
@@ -951,7 +951,9 @@ async function startMeasuring(item) {
   };
   const { startWatching } = await import('/watch.js');
   const cancelled = () => currentLesson !== item;
-  const started = await startWatching({ mount: 'yt-mount-' + item.mountId, video: item.video, onSend: send, cancelled });
+  const startAt = resumeAt(watchByLesson.get(item.id), item.duration);
+  if (startAt && info) info.textContent = 'Retomando de ' + clockText(startAt) + ', de onde você parou.';
+  const started = await startWatching({ mount: 'yt-mount-' + item.mountId, video: item.video, onSend: send, cancelled, startAt });
   if (cancelled()) { started?.stop(); return; } // outra aula foi aberta enquanto o player carregava
   watcher = started;
   if (!watcher) {

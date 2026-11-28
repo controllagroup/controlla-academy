@@ -106,3 +106,19 @@ export function watchSummary(lessons, watch) {
     averageRate: wall ? Math.round(content / wall * 100) / 100 : 1
   };
 }
+
+// Ponto para retomar o vídeo: volta onde a pessoa parou, exceto no começo (10 s) e no fim (15 s).
+export function resumeAt(row, fallbackDuration = 0) {
+  const position = Number(row?.last_position), duration = Number(row?.duration) || Number(fallbackDuration) || 0;
+  if (!Number.isFinite(position) || position < 10) return 0;
+  if (duration && position > duration - 15) return 0;
+  return Math.floor(position);
+}
+
+// Aula para "Continuar": a aberta mais recentemente e ainda não concluída; senão a primeira pendente.
+export function pickResume(lessons, progress) {
+  const pending = lessons.filter(item => !progress.get(item.id)?.completed_at);
+  const opened = pending.filter(item => progress.get(item.id)?.opened_at)
+    .sort((a, b) => String(progress.get(b.id).opened_at).localeCompare(String(progress.get(a.id).opened_at)));
+  return opened[0] ?? pending[0] ?? null;
+}
