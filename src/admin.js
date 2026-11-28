@@ -357,14 +357,14 @@ function tracksPage(params) {
         </h3>
         <p class="sub" style="margin:0 0 1rem 0;">Selecione um curso existente sem trilha ou mova um curso de outra trilha para esta.</p>
         ${others.length
-          ? `<form class="admin-form" data-admin="vincular" style="margin:0;">
+      ? `<form class="admin-form" data-admin="vincular" style="margin:0;">
               ${hidden('track_id', track.id)}
               ${field('Selecionar treinamento cadastrado', select('module_id', others.map(module => [module.id, `${module.title} (${(module.lessons ?? []).length} aulas) — ${module.track_id ? `Trilha: ${trackTitle(module.track_id) ?? 'outra'}` : 'Sem trilha'}`]), others[0].id))}
               <p class="sub" style="font-size:0.8rem;margin:0.25rem 0 0.75rem 0;">Ao vincular, o curso passa a fazer parte desta trilha e das liberações associadas a ela.</p>
               <div class="actions" style="margin-top:0.75rem;"><button class="btn">+ Vincular a esta trilha</button></div>
             </form>`
-          : '<p class="sub" style="margin:0;font-weight:600;color:var(--brand-mint, #0f766e);">Todos os cursos cadastrados no sistema já pertencem a esta trilha.</p>'
-        }
+      : '<p class="sub" style="margin:0;font-weight:600;color:var(--brand-mint, #0f766e);">Todos os cursos cadastrados no sistema já pertencem a esta trilha.</p>'
+    }
       </div>
     </div>`
   );
@@ -421,9 +421,9 @@ function lessonQuizPanel(module, lesson, editId, base) {
   const comments = quality?.comments?.length
     ? `<h3>O que as pessoas disseram sobre este vídeo</h3><ul class="members">${quality.comments.map(item => `<li>${ctx.esc(item.user)} (${item.stars}★): ${ctx.esc(item.comment)}</li>`).join('')}</ul>` : '';
   return panel(`Quiz deste vídeo: ${ctx.esc(lesson.title)}`,
-      '<p class="sub">Perguntas rápidas que a pessoa responde depois de concluir o vídeo. O sistema guarda o percentual de acerto de cada pessoa (primeira tentativa, melhor e última) e mostra a média no Painel. Até 10 perguntas.</p>' +
-      (quality ? `<p class="sub">Nota média: <strong>${quality.average ?? '—'}★</strong> (${quality.ratings} ${quality.ratings === 1 ? 'avaliação' : 'avaliações'}) · acerto médio no quiz: <strong>${quality.quizFirstAverage ?? '—'}${quality.quizTakers ? '%' : ''}</strong> (${quality.quizTakers} ${quality.quizTakers === 1 ? 'pessoa' : 'pessoas'})</p>` : '') +
-      (rows ? table(['Pergunta', ''], rows, '') : '<p class="sub">Este vídeo ainda não tem quiz.</p>') + comments) +
+    '<p class="sub">Perguntas rápidas que a pessoa responde depois de concluir o vídeo. O sistema guarda o percentual de acerto de cada pessoa (primeira tentativa, melhor e última) e mostra a média no Painel. Até 10 perguntas.</p>' +
+    (quality ? `<p class="sub">Nota média: <strong>${quality.average ?? '—'}★</strong> (${quality.ratings} ${quality.ratings === 1 ? 'avaliação' : 'avaliações'}) · acerto médio no quiz: <strong>${quality.quizFirstAverage ?? '—'}${quality.quizTakers ? '%' : ''}</strong> (${quality.quizTakers} ${quality.quizTakers === 1 ? 'pessoa' : 'pessoas'})</p>` : '') +
+    (rows ? table(['Pergunta', ''], rows, '') : '<p class="sub">Este vídeo ainda não tem quiz.</p>') + comments) +
     panel(edit ? 'Editar pergunta do vídeo' : 'Nova pergunta do vídeo',
       `<form class="admin-form" data-admin="pergunta-video">${hidden('module_id', module.id)}${hidden('lesson_id', lesson.id)}${edit ? hidden('id', edit.id) : ''}` +
       field('Pergunta', `<textarea name="question" required minlength="5" maxlength="300" rows="2">${ctx.esc(edit?.question ?? '')}</textarea>`) +
@@ -446,8 +446,8 @@ function lessonsPanels(module, lesson, base, quizEditId) {
     </tr>`).join('');
 
   return panel(`2. Aulas deste treinamento (${(module.lessons ?? []).length})`,
-      table(['Aula', 'Tipo', 'Duração', 'Quiz', 'Nota dos alunos', 'Situação', ''], rows, 'Este treinamento ainda não tem aulas cadastradas.') +
-      `<div class="actions"><a class="btn ${lesson ? 'quiet' : ''}" href="${base}">+ Nova aula</a></div>`) +
+    table(['Aula', 'Tipo', 'Duração', 'Quiz', 'Nota dos alunos', 'Situação', ''], rows, 'Este treinamento ainda não tem aulas cadastradas.') +
+    `<div class="actions"><a class="btn ${lesson ? 'quiet' : ''}" href="${base}">+ Nova aula</a></div>`) +
     panel(lesson ? `Editar aula: ${ctx.esc(lesson.title)}` : 'Adicionar nova aula',
       `<p class="sub">${lesson ? 'Faça as alterações desejadas e clique em Salvar.' : 'Adicione vídeos do YouTube ou links de materiais no Google Drive.'}</p>` +
       `<form class="admin-form" data-admin="aula">${hidden('module_id', module.id)}${lesson ? hidden('id', lesson.id) : ''}` +
@@ -457,7 +457,6 @@ function lessonsPanels(module, lesson, base, quizEditId) {
       field('Link (URL https)', `<input name="url" type="url" required value="${ctx.esc(lesson?.url ?? '')}" placeholder="https://youtu.be/... ou https://drive.google.com/...">`) +
       field('Ordem da aula', `<input name="order" type="number" min="0" value="${lesson?.order ?? (module.lessons ?? []).length}">`) +
       field('Duração em segundos (opcional; informe para trilhas que exigem 90% assistido)', `<input name="duration" type="number" min="1" max="21600" placeholder="Ex: 300 para 5 minutos" value="${ctx.esc(lesson?.duration ?? '')}">`) +
-      field('Tempo para responder o quiz deste vídeo, em minutos (opcional; vazio = sem limite)', `<input name="quiz_minutes" type="number" min="0" max="180" placeholder="Ex: 5" value="${ctx.esc(lesson?.quiz_minutes || '')}">`) +
       checkbox('active', 'Aula ativa (visível para os alunos)', lesson?.active !== false) +
       `<div class="actions"><button class="btn">${lesson ? 'Salvar aula' : 'Adicionar aula'}</button>${lesson ? `<a class="btn quiet" href="${base}">Cancelar edição</a>` : ''}</div></form>`) + (lesson ? lessonQuizPanel(module, lesson, quizEditId, base) : '');
 }
@@ -499,7 +498,6 @@ function trainingsPage(params) {
       field('Título do treinamento', `<input name="title" required maxlength="120" value="${ctx.esc(module.title)}">`) +
       field('Trilha', select('track_id', trackOptions, module.track_id ?? '')) +
       field('Ordem dentro da trilha', `<input name="order" type="number" min="0" value="${module.order ?? 0}">`) +
-      field('Tempo para responder a avaliação final, em minutos (opcional; vazio = sem limite)', `<input name="assessment_minutes" type="number" min="0" max="180" placeholder="Ex: 30" value="${ctx.esc(module.assessment_minutes || '')}">`) +
       checkbox('active', 'Treinamento ativo (visível para quem tem acesso à trilha)', module.active !== false) +
       `<div class="actions"><button class="btn">Salvar alterações do treinamento</button><a class="btn quiet" href="#cadastro">Voltar</a></div></form>`);
 
@@ -523,7 +521,6 @@ function trainingsPage(params) {
         ${field('Título do treinamento', '<input name="title" required maxlength="120" placeholder="Ex: Contabilidade e Finanças">')}
         ${field('Trilha', select('track_id', trackOptions, preset))}
         ${field('Ordem dentro da trilha', `<input name="order" type="number" min="0" value="${data.modules.filter(item => item.track_id === preset).length}">`)}
-        ${field('Tempo para responder a avaliação final, em minutos (opcional)', '<input name="assessment_minutes" type="number" min="0" max="180" placeholder="Ex: 30">')}
         ${checkbox('active', 'Treinamento ativo (visível para as empresas que tiverem a trilha liberada)', true)}
         <div class="actions">
           <button class="btn">Cadastrar e adicionar aulas</button>
@@ -593,7 +590,6 @@ function trainingsPage(params) {
         ${field('Título do treinamento', '<input name="title" required maxlength="120" placeholder="Ex: Contabilidade e Finanças">')}
         ${field('Trilha', select('track_id', trackOptions, ''))}
         ${field('Ordem dentro da trilha', `<input name="order" type="number" min="0" value="${data.modules.length}">`)}
-        ${field('Tempo para responder a avaliação final, em minutos (opcional)', '<input name="assessment_minutes" type="number" min="0" max="180" placeholder="Ex: 30">')}
         ${checkbox('active', 'Treinamento ativo', true)}
         <div class="actions">
           <button class="btn">Cadastrar treinamento</button>
@@ -611,9 +607,9 @@ function questionsPanel(module, editId, base) {
     ? `Este treinamento usa as ${questions.length} perguntas cadastradas abaixo. Aprovação com 80% de acertos.`
     : questions.length
       ? `Há ${questions.length} pergunta(s) cadastrada(s). A avaliação própria só vale a partir de 5 perguntas${legacy ? `; até lá continua valendo o banco antigo (${legacy} perguntas)` : ''}.`
-    : legacy
-      ? `Este treinamento usa as ${legacy} perguntas do banco antigo (somente leitura). Ao cadastrar uma pergunta aqui, as perguntas cadastradas passam a valer no lugar delas.`
-      : 'Este treinamento ainda não tem avaliação. Cadastre pelo menos 5 perguntas abaixo para liberar a avaliação e a emissão do certificado.';
+      : legacy
+        ? `Este treinamento usa as ${legacy} perguntas do banco antigo (somente leitura). Ao cadastrar uma pergunta aqui, as perguntas cadastradas passam a valer no lugar delas.`
+        : 'Este treinamento ainda não tem avaliação. Cadastre pelo menos 5 perguntas abaixo para liberar a avaliação e a emissão do certificado.';
 
   const rows = questions.map((item, index) =>
     `<tr>
@@ -623,8 +619,8 @@ function questionsPanel(module, editId, base) {
   const wrong = edit ? edit.options.filter((_, index) => index !== edit.answer).join('\n') : '';
 
   return panel(`3. Avaliação do treinamento (${questions.length} perguntas cadastradas)`,
-      `<p class="sub">${note}</p>` + (rows ? table(['Pergunta', ''], rows, '') : '<p class="empty">Nenhuma pergunta cadastrada ainda.</p>') +
-      `<div class="actions"><a class="btn ${edit ? 'quiet' : ''}" href="${base}">+ Nova pergunta</a></div>`) +
+    `<p class="sub">${note}</p>` + (rows ? table(['Pergunta', ''], rows, '') : '<p class="empty">Nenhuma pergunta cadastrada ainda.</p>') +
+    `<div class="actions"><a class="btn ${edit ? 'quiet' : ''}" href="${base}">+ Nova pergunta</a></div>`) +
     panel(edit ? `Editar pergunta: ${ctx.esc(edit.question.slice(0, 40))}…` : 'Adicionar nova pergunta',
       `<form class="admin-form" data-admin="pergunta">${hidden('module_id', module.id)}${edit ? hidden('id', edit.id) : ''}` +
       field('Pergunta (enunciado)', `<textarea name="question" required minlength="5" maxlength="300" rows="2" placeholder="Digite a pergunta da avaliação...">${ctx.esc(edit?.question ?? '')}</textarea>`) +
@@ -693,8 +689,8 @@ function request(kind, form, element) {
     case 'empresa': return ['admin/empresas', { ...optional(form, 'id'), name: text('name'), type: text('type'), active: on('active') }, 'Empresa salva.'];
     case 'usuario': return ['admin/usuarios', { email: text('email'), name: text('name'), role: text('role'), company_ids: form.getAll('company'), active: on('active'), merge: on('merge') }, 'Usuário salvo.'];
     case 'trilha': return ['admin/trilhas', { ...optional(form, 'id'), title: text('title'), description: text('description'), classification: text('classification'), order: number(form.get('order')), active: on('active'), require_watch: on('require_watch') }, 'Trilha salva.'];
-    case 'modulo': return ['admin/modulos', { ...optional(form, 'id'), track_id: text('track_id'), title: text('title'), order: number(form.get('order')), active: on('active'), assessment_minutes: text('assessment_minutes') }, 'Treinamento salvo.'];
-    case 'aula': return ['admin/aulas', { module_id: text('module_id'), lesson: { ...optional(form, 'id'), title: text('title'), description: text('description'), type: text('type'), url: text('url'), duration: text('duration'), quiz_minutes: text('quiz_minutes'), order: number(form.get('order')), active: on('active') } }, 'Aula salva.'];
+    case 'modulo': return ['admin/modulos', { ...optional(form, 'id'), track_id: text('track_id'), title: text('title'), order: number(form.get('order')), active: on('active') }, 'Treinamento salvo.'];
+    case 'aula': return ['admin/aulas', { module_id: text('module_id'), lesson: { ...optional(form, 'id'), title: text('title'), description: text('description'), type: text('type'), url: text('url'), duration: text('duration'), order: number(form.get('order')), active: on('active') } }, 'Aula salva.'];
     case 'liberacao': {
       const trackIds = form.getAll('track'), keepModules = new Set(form.getAll('module')), keepLessons = new Set(form.getAll('lesson'));
       const modules = data.modules.filter(module => trackIds.includes(module.track_id));
