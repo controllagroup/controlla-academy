@@ -8,3 +8,5 @@ dist/
 *.sqlite*
 service-account*.json
 firebase-adminsdk*.json
+
+.superpowers/
