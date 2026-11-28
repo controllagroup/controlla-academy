@@ -8,8 +8,8 @@ export function createCatalogStore(db, { ttlMs = 60000, now = Date.now } = {}) {
   return {
     async load() {
       if (cache && now() - loadedAt < ttlMs) return cache;
-      const [tracks, modules] = await Promise.all([db.collection('tracks').get(), db.collection('modules').get()]);
-      cache = { tracks: rows(tracks), modules: rows(modules) };
+      const [tracks, modules, meta] = await Promise.all([db.collection('tracks').get(), db.collection('modules').get(), db.collection('lesson_meta').get()]);
+      cache = { tracks: rows(tracks), modules: rows(modules), meta: new Map(meta.docs.map(doc => [doc.id, doc.data().duration])) };
       loadedAt = now();
       return cache;
     },
@@ -33,12 +33,14 @@ function legacyAccess(legacyCatalog) {
 // Calcula o que o usuário enxerga. user = { id, companyIds }.
 export async function loadAccess(db, store, user, legacyCatalog) {
   if (!(await store.isMigrated())) return legacyAccess(legacyCatalog);
-  const [{ tracks, modules }, companySnapshots] = await Promise.all([
+  const [{ tracks, modules, meta }, companySnapshots] = await Promise.all([
     store.load(),
     Promise.all((user.companyIds ?? []).map(id => db.collection('companies').doc(id).get()))
   ]);
   const companies = companySnapshots.filter(s => s.exists).map(s => ({ id: s.id, ...s.data() }));
   const visible = visibleContent(companies, tracks, modules);
+  // A duração vem do cadastro da aula ou do que o player já relatou (lesson_meta).
+  const withDuration = lesson => (lesson.duration ?? meta?.get(lesson.id) ? { ...lesson, duration: lesson.duration ?? meta.get(lesson.id) } : lesson);
   const trackById = new Map(tracks.map(track => [track.id, track]));
   const catalog = modules
     .filter(module => visible.has(module.id))
@@ -47,13 +49,14 @@ export async function loadAccess(db, store, user, legacyCatalog) {
       id: module.id, title: module.title,
       track: trackById.get(module.track_id).title, track_id: module.track_id,
       companies: visible.get(module.id).companies,
-      lessons: [...(module.lessons ?? [])].filter(lesson => lesson.active !== false && visible.get(module.id).lessonVisible(lesson.id)).sort(byOrder)
+      require_watch: Boolean(trackById.get(module.track_id).require_watch),
+      lessons: [...(module.lessons ?? [])].filter(lesson => lesson.active !== false && visible.get(module.id).lessonVisible(lesson.id)).sort(byOrder).map(withDuration)
     }));
   const fullCatalog = [...modules]
     .sort((a, b) => byOrder(trackById.get(a.track_id) ?? {}, trackById.get(b.track_id) ?? {}) || byOrder(a, b))
     .map(module => ({
       id: module.id, title: module.title, track: trackById.get(module.track_id)?.title ?? '', track_id: module.track_id,
-      companies: [], lessons: [...(module.lessons ?? [])].sort(byOrder)
+      companies: [], lessons: [...(module.lessons ?? [])].sort(byOrder).map(withDuration)
     }));
   return {
     legacy: false, fullCatalog,

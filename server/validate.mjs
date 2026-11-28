@@ -36,7 +36,7 @@ export function validateTrack(input = {}) {
   if (!title || title.length > 120) return fail('Informe o título da trilha (até 120 caracteres).');
   if (description.length > 500) return fail('A descrição da trilha aceita até 500 caracteres.');
   if (!['interna', 'externa', 'mista'].includes(input.classification)) return fail('A classificação deve ser interna, externa ou mista.');
-  return ok({ title, description, classification: input.classification, active: flag(input.active), order: order(input.order) });
+  return ok({ title, description, classification: input.classification, active: flag(input.active), order: order(input.order), require_watch: Boolean(input.require_watch) });
 }
 
 export function validateModule(input = {}) {
@@ -61,7 +61,12 @@ export function validateLesson(input = {}) {
   } else if (url.hostname !== 'drive.google.com') {
     return fail('Materiais devem ser links do Google Drive.');
   }
-  return ok({ title, description, url: url.href, type: input.type, video, active: flag(input.active), order: order(input.order) });
+  let duration;
+  if (input.duration !== undefined && input.duration !== null && String(input.duration).trim() !== '') {
+    duration = Number(input.duration);
+    if (!Number.isInteger(duration) || duration < 1 || duration > 21600) return fail('A duração deve ser um número inteiro de segundos (1 a 21600).');
+  }
+  return ok({ title, description, url: url.href, type: input.type, video, active: flag(input.active), order: order(input.order), ...(duration === undefined ? {} : { duration }) });
 }
 
 export function validateUser(input = {}) {

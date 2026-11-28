@@ -2,6 +2,7 @@ import { handleAdmin } from './admin.mjs';
 import { loadAccess } from './catalog.mjs';
 import { certificateHtml } from './certificate.mjs';
 import { handleProfile } from './profile.mjs';
+import { handleWatch } from './watch.mjs';
 
 // Decide para onde vai cada requisição já autenticada.
 // ctx = { app, db, auth, store, user, legacyCatalog, validOrigin, session }
@@ -23,5 +24,8 @@ export async function dispatch(request, ctx) {
     return handleProfile(request, url, { db, auth, user, validOrigin, ...session }).catch(failed);
   }
   const access = await loadAccess(db, store, user, legacyCatalog);
+  if (url.pathname === '/api/watch') {
+    return handleWatch(request, url, { db, user, access, validOrigin, rateLimit: session?.rateLimit ?? (async () => true) }).catch(failed);
+  }
   return app.fetch(request, { firestore: db, access, certificateHtml, rateLimit: session?.rateLimit }, user);
 }

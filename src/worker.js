@@ -140,6 +140,9 @@ async function api(request, env, url, user) {
     const progressSnapshot=await learnerRef.collection('progress').get();
     const progress=progressSnapshot.docs.map(doc=>({lesson_id:doc.id,...doc.data()}))
       .filter(row=>env.access.lessonIds.has(row.lesson_id));
+    const watchSnapshot=await learnerRef.collection('watch').get();
+    const watch=watchSnapshot.docs.map(doc=>({lesson_id:doc.id,wall_seconds:doc.data().wall_seconds??0,content_seconds:doc.data().content_seconds??0,
+      unique_seconds:doc.data().unique_seconds??0,duration:doc.data().duration??0,max_rate:doc.data().max_rate??0}));
     const assessmentsSnapshot=await learnerRef.collection('assessments').get();
     const certificates=assessmentsSnapshot.docs.map(doc=>({module_id:doc.id,...doc.data()})).filter(row=>row.certificate_id)
       .map(row=>({module_id:row.module_id,title:env.access.allModules.get(row.module_id)?.title??row.module_id,
@@ -150,13 +153,23 @@ async function api(request, env, url, user) {
       const count=own?.length||bank[module.id]?.length||0;
       return {...module,has_assessment:count>0,question_count:count};
     });
-    return json({user:{email:user.email,name:user.name},catalog:withAssessment,companies:env.access.companies,certificates,
+    return json({user:{email:user.email,name:user.name},catalog:withAssessment,companies:env.access.companies,certificates,watch,
       progress,manager:user.manager,legacy:env.access.legacy,migrated:!env.access.legacy,isOwner:false,setup:false});
   }
   if(post&&url.pathname==='/api/progress'){
     const {id,action}=payload;
     if(!['open','complete','undo'].includes(action)||typeof id!=='string')return deny('Aula ou ação inválida.',400);
     if(!env.access.lessonIds.has(id))return deny('Conteúdo indisponível.',404);
+    if(action==='complete'){
+      // Trilhas que exigem assistir: a conclusão manual só vale com pelo menos 90% do vídeo coberto.
+      const owner=env.access.catalog.find(module=>module.lessons.some(item=>item.id===id));
+      const target=owner?.lessons.find(item=>item.id===id);
+      if(owner?.require_watch&&target?.type==='video'){
+        const watched=(await db.collection('learners').doc(user.id).collection('watch').doc(id).get()).data();
+        const total=watched?.duration||target.duration;
+        if(!watched||!total||watched.unique_seconds/total<0.9)return deny('Assista pelo menos 90% do vídeo para concluir.',409);
+      }
+    }
     const progressRef=db.collection('learners').doc(user.id).collection('progress').doc(id);
     await db.runTransaction(async transaction=>{
       const current=await transaction.get(progressRef),completedAt=action==='undo'?null:

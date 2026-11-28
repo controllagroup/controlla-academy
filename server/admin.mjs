@@ -161,6 +161,7 @@ route('POST', '/api/admin/aulas', async (ctx, body) => {
       const index = lessons.findIndex(lesson => lesson.id === id);
       if (index < 0) { outcome = deny('Aula não encontrada.', 404); return; }
       lessons[index] = { ...lessons[index], ...parsed.value, id };
+      if (parsed.value.duration === undefined && 'duration' in body.lesson) delete lessons[index].duration; // campo limpo na tela
       outcome = json(lessons[index]);
     } else {
       const lesson = { id: makeId(parsed.value.title, taken), ...parsed.value, order: parsed.value.order || lessons.length };

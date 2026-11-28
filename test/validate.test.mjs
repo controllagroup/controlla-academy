@@ -60,7 +60,7 @@ test('validateCompany: tipo e nome', () => {
 test('validateTrack e validateModule', () => {
   assert.equal(validateTrack({ title: 'T', classification: 'x' }).ok, false);
   assert.deepEqual(validateTrack({ title: 'T', classification: 'mista' }).value,
-    { title: 'T', description: '', classification: 'mista', active: true, order: 0 });
+    { title: 'T', description: '', classification: 'mista', active: true, order: 0, require_watch: false });
   assert.equal(validateModule({ track_id: 'Inválido!', title: 'M' }).ok, false);
   assert.equal(validateModule({ track_id: 'sap', title: 'M' }).ok, true);
 });
