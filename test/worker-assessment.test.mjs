@@ -58,3 +58,24 @@ test('módulo sem perguntas próprias nem banco antigo: sem avaliação', async 
   const info = await (await call(db, user, 'GET', '/api/avaliacoes/novo')).json();
   assert.equal(info.unavailable, true);
 });
+
+test('aprovação registra o certificado no cadastro público (certificates/{id})', async () => {
+  const db = await authoredDb();
+  await call(db, user, 'POST', '/api/avaliacoes/b1-2', { answers: [0, 1, 0] });
+  const record = db.dump()['learners/u1/assessments/b1-2'];
+  const registry = db.dump()['certificates/' + record.certificate_id];
+  assert.deepEqual([registry.user_id, registry.module_id, registry.score, registry.total], ['u1', 'b1-2', 3, 3]);
+  assert.equal(registry.module_title, 'Funcionalidades');
+  assert.equal(registry.track_title, 'SAP');
+});
+
+test('abrir um certificado antigo preenche o cadastro público que faltava', async () => {
+  const db = createFakeDb(seed());
+  await db.collection('learners').doc('u1').collection('assessments').doc('b1-2').set({
+    certificate_id: '3f2a9c1e-5b7d-4e8a-9c21-7d4e5f6a8b90', certified_score: 4, certified_total: 5, certified_at: '2026-11-28T15:00:00.000Z'
+  });
+  const r = await call(db, user, 'GET', '/api/certificados/b1-2');
+  assert.equal(r.status, 200);
+  assert.ok((await r.text()).includes('/verificar/3f2a9c1e-5b7d-4e8a-9c21-7d4e5f6a8b90'));
+  assert.equal(db.dump()['certificates/3f2a9c1e-5b7d-4e8a-9c21-7d4e5f6a8b90'].user_id, 'u1');
+});

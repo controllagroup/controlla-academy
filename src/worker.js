@@ -73,7 +73,14 @@ async function assessment(env, db, group, user, get, post, payload, now, wantsCe
   const ref=db.collection('learners').doc(user.id).collection('assessments').doc(group.id);
   const snapshot=await ref.get();
   const record=snapshot.exists?snapshot.data():null;
-  if(wantsCertificate&&get)return record?.certificate_id?certificate(env,group,record,user.name,origin):deny('Certificado ainda indisponível.',404);
+  if(wantsCertificate&&get){
+    if(!record?.certificate_id)return deny('Certificado ainda indisponível.',404);
+    // Garante o cadastro público (certificados emitidos antes da verificação existir).
+    const registryRef=db.collection('certificates').doc(record.certificate_id);
+    if(!(await registryRef.get()).exists)await registryRef.set({user_id:user.id,module_id:group.id,score:record.certified_score,total:record.certified_total??5,
+      issued_at:record.certified_at,module_title:group.title,track_title:group.track??''});
+    return certificate(env,group,record,user.name,origin);
+  }
   if(wantsCertificate||(!get&&!post))return deny('Página indisponível.',404);
   const progressSnapshot=await db.collection('learners').doc(user.id).collection('progress').get();
   const completed=new Set(progressSnapshot.docs.filter(doc=>doc.data().completed_at).map(doc=>doc.id));
@@ -93,7 +100,7 @@ async function assessment(env, db, group, user, get, post, payload, now, wantsCe
       return deny('Responda a todas as perguntas.',400);
     }
     const score=questions.reduce((count,question,index)=>count+Number(answers[index]===question.answer),0);
-    const total=questions.length,passed=score>=Math.ceil(total*0.8);
+    const total=questions.length,passed=score>=Math.ceil(total*0.8),certificateId=passed?crypto.randomUUID():null;
     try{
       await db.runTransaction(async transaction=>{
         const current=await transaction.get(ref);
@@ -103,10 +110,13 @@ async function assessment(env, db, group, user, get, post, payload, now, wantsCe
           best_total:score>=(current.data()?.best_score??0)?total:(current.data()?.best_total??5),
           certified_score:passed?score:null,
           certified_total:passed?total:null,
-          certificate_id:passed?crypto.randomUUID():null,
+          certificate_id:certificateId,
           certified_at:passed?now:null,
           certificate_name:passed?user.name:null
         },{merge:true});
+        // Cadastro público mínimo para a página de verificação do certificado.
+        if(passed)transaction.set(db.collection('certificates').doc(certificateId),{user_id:user.id,module_id:group.id,score,total,
+          issued_at:now,module_title:group.title,track_title:group.track??''});
       });
     }catch(error){
       if(error.message==='ASSESSMENT_ALREADY_PASSED')return deny('A avaliação já foi aprovada.',409);
