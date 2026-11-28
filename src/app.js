@@ -35,7 +35,7 @@ matchMedia('(min-width:901px)').addEventListener('change',event=>{if(event.match
 let state, lessons, progress, team, currentLesson, busy = false, timer;
 let quiz = null, result = null;
 let adminBody = null, adminModule = null, watcher = null, watchByLesson = new Map(), playerSeq = 0;
-const adminPages = ['empresas','usuarios','trilhas','liberacoes'];
+const adminPages = ['empresas','usuarios','trilhas','cadastro','liberacoes'];
 async function adminHtml(page,query) {
   if (!adminModule) {
     adminModule = await import('/admin.js');
@@ -191,7 +191,7 @@ function render() {
   const [page,query]=route().split('?');
   const active=(page.startsWith('modulo/')||page.startsWith('avaliacao/'))?'catalogo':page;
   const links=[['inicio','Início','home'],['catalogo','Treinamentos','book'],['progresso','Meu progresso','chart'],['perfil','Meu perfil','user']];
-  if (state.manager) links.push(['empresas','Empresas','people'],['usuarios','Usuários','people'],['trilhas','Trilhas','book'],['liberacoes','Liberações','check'],['gestao','Painel','chart']);
+  if (state.manager) links.push(['empresas','Empresas','people'],['usuarios','Usuários','people'],['trilhas','Trilhas','book'],['cadastro','Cadastro de treinamentos','file'],['liberacoes','Liberações','check'],['gestao','Painel','chart']);
   nav.innerHTML=links.map(([id,label,symbol])=>'<a href="#'+id+'" '+(id===active?'aria-current="page"':'')+'>'+icon(symbol)+esc(label)+'</a>').join('');
   let body;
   if(page==='catalogo') body='<h1 class="page-title">Treinamentos</h1><p class="sub">Encontre aulas e materiais das suas trilhas.</p>'+catalogSection();

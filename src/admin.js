@@ -65,43 +65,46 @@ function usersPage(params) {
       `<div class="actions"><button class="btn">${edit ? 'Salvar alterações' : 'Cadastrar usuário'}</button>${edit ? '<a class="btn quiet" href="#usuarios">Cancelar</a>' : ''}</div></form>`);
 }
 
+const byOrder = (a, b) => (a.order ?? 0) - (b.order ?? 0);
+const trackTitle = id => data.tracks.find(track => track.id === id)?.title;
+
+// ---- Trilhas: só as trilhas; os treinamentos são cadastrados em "Cadastro de treinamentos" ----
 function tracksPage(params) {
   const track = data.tracks.find(item => item.id === params.get('trilha')) ?? null;
-  const modules = track ? data.modules.filter(module => module.track_id === track.id).sort((a, b) => (a.order ?? 0) - (b.order ?? 0)) : [];
-  const module = modules.find(item => item.id === params.get('modulo')) ?? null;
-  const lesson = module?.lessons?.find(item => item.id === params.get('aula')) ?? null;
-  const base = `#trilhas?trilha=${ctx.esc(track?.id ?? '')}`;
+  const rows = [...data.tracks].sort(byOrder).map(item =>
+    `<tr><td><strong>${ctx.esc(item.title)}</strong></td><td>${classLabel(item.classification)}</td><td>${data.modules.filter(module => module.track_id === item.id).length}</td><td>${statusPill(item.active)}</td><td><a class="btn quiet" href="#trilhas?trilha=${ctx.esc(item.id)}">Editar</a></td></tr>`).join('');
+  const form = panel(track ? `Editar trilha: ${ctx.esc(track.title)}` : 'Nova trilha',
+    `<form class="admin-form" data-admin="trilha">${track ? hidden('id', track.id) : ''}` +
+    field('Título', `<input name="title" required maxlength="120" value="${ctx.esc(track?.title ?? '')}">`) +
+    field('Descrição', `<textarea name="description" maxlength="500" rows="2">${ctx.esc(track?.description ?? '')}</textarea>`) +
+    field('Classificação', select('classification', [['interna', 'Interna (só equipe Controlla)'], ['externa', 'Externa (clientes)'], ['mista', 'Mista (interna e clientes)']], track?.classification ?? 'externa')) +
+    field('Ordem', `<input name="order" type="number" min="0" value="${track?.order ?? 0}">`) +
+    checkbox('active', 'Trilha ativa', track?.active !== false) +
+    checkbox('require_watch', 'Exigir 90% do vídeo assistido para concluir a aula', track?.require_watch === true) +
+    `<div class="actions"><button class="btn">${track ? 'Salvar trilha' : 'Criar trilha'}</button>${track ? '<a class="btn quiet" href="#trilhas">Cancelar</a>' : ''}</div></form>`);
+  const intro = '<h1 class="page-title">Trilhas</h1><p class="sub">Uma trilha agrupa treinamentos. Cadastre o treinamento em <a href="#cadastro">Cadastro de treinamentos</a> e vincule-o a uma trilha.</p>';
+  if (!track) return intro + panel('Trilhas cadastradas', table(['Trilha', 'Classificação', 'Treinamentos', 'Situação', ''], rows, 'Nenhuma trilha cadastrada.')) + form;
 
-  const trackRows = [...data.tracks].sort((a, b) => (a.order ?? 0) - (b.order ?? 0)).map(item =>
-    `<a class="row plain" href="#trilhas?trilha=${ctx.esc(item.id)}"><span><strong>${ctx.esc(item.title)}</strong><small>${classLabel(item.classification)} · ${data.modules.filter(m => m.track_id === item.id).length} módulos</small></span>${statusPill(item.active)}</a>`).join('');
-  let html = '<h1 class="page-title">Trilhas</h1><p class="sub">Trilha → módulos → aulas. Nada é apagado: use "inativo" para ocultar.</p>' +
-    panel('Trilhas', (trackRows ? `<div class="rows">${trackRows}</div>` : '<p class="empty">Nenhuma trilha cadastrada.</p>') + '<div class="actions"><a class="btn quiet" href="#trilhas">Nova trilha</a></div>') +
-    panel(track ? 'Editar trilha' : 'Nova trilha',
-      `<form class="admin-form" data-admin="trilha">${track ? hidden('id', track.id) : ''}` +
-      field('Título', `<input name="title" required maxlength="120" value="${ctx.esc(track?.title ?? '')}">`) +
-      field('Descrição', `<textarea name="description" maxlength="500" rows="2">${ctx.esc(track?.description ?? '')}</textarea>`) +
-      field('Classificação', select('classification', [['interna', 'Interna (só equipe Controlla)'], ['externa', 'Externa (clientes)'], ['mista', 'Mista (interna e clientes)']], track?.classification ?? 'externa')) +
-      field('Ordem', `<input name="order" type="number" min="0" value="${track?.order ?? 0}">`) +
-      checkbox('active', 'Trilha ativa', track?.active !== false) +
-      checkbox('require_watch', 'Exigir 90% do vídeo assistido para concluir a aula', track?.require_watch === true) +
-      `<div class="actions"><button class="btn">${track ? 'Salvar trilha' : 'Criar trilha'}</button></div></form>`);
-  if (!track) return html;
+  const mine = data.modules.filter(module => module.track_id === track.id).sort(byOrder);
+  const others = data.modules.filter(module => module.track_id !== track.id).sort((a, b) => String(a.title).localeCompare(String(b.title), 'pt-BR'));
+  const mineRows = mine.map(module => `<tr><td><strong>${ctx.esc(module.title)}</strong></td><td>${(module.lessons ?? []).length}</td><td>${statusPill(module.active)}</td><td><a class="btn quiet" href="#cadastro?editar=${ctx.esc(module.id)}">Editar</a></td></tr>`).join('');
+  return intro + '<p><a class="btn quiet" href="#trilhas">← Todas as trilhas</a></p>' + form +
+    panel(`Treinamentos desta trilha (${mine.length})`, table(['Treinamento', 'Aulas', 'Situação', ''], mineRows, 'Nenhum treinamento vinculado ainda.') +
+      `<div class="actions"><a class="btn" href="#cadastro?nova=${ctx.esc(track.id)}">Novo treinamento nesta trilha</a></div>`) +
+    panel('Vincular um treinamento já cadastrado',
+      others.length
+        ? `<form class="admin-form" data-admin="vincular">${hidden('track_id', track.id)}` +
+          field('Treinamento', select('module_id', others.map(module => [module.id, `${module.title} — ${trackTitle(module.track_id) ?? 'sem trilha'}`]), others[0].id)) +
+          '<p class="sub">Se o treinamento estiver em outra trilha, ele passa para esta.</p><div class="actions"><button class="btn">Vincular a esta trilha</button></div></form>'
+        : '<p class="sub">Todos os treinamentos já estão nesta trilha.</p>');
+}
 
-  const moduleRows = modules.map(item =>
-    `<a class="row plain" href="${base}&modulo=${ctx.esc(item.id)}"><span><strong>${ctx.esc(item.title)}</strong><small>${(item.lessons ?? []).length} aulas</small></span>${statusPill(item.active)}</a>`).join('');
-  html += panel(`Módulos de “${ctx.esc(track.title)}”`, (moduleRows ? `<div class="rows">${moduleRows}</div>` : '<p class="empty">Esta trilha ainda não tem módulos.</p>') + `<div class="actions"><a class="btn quiet" href="${base}">Novo módulo</a></div>`) +
-    panel(module ? 'Editar módulo' : 'Novo módulo',
-      `<form class="admin-form" data-admin="modulo">${module ? hidden('id', module.id) : ''}${hidden('track_id', track.id)}` +
-      field('Título do módulo', `<input name="title" required maxlength="120" value="${ctx.esc(module?.title ?? '')}">`) +
-      field('Ordem', `<input name="order" type="number" min="0" value="${module?.order ?? modules.length}">`) +
-      checkbox('active', 'Módulo ativo', module?.active !== false) +
-      `<p class="sub">Módulos criados aqui ainda não têm avaliação nem certificado.</p><div class="actions"><button class="btn">${module ? 'Salvar módulo' : 'Criar módulo'}</button></div></form>`);
-  if (!module) return html;
-
-  const lessonRows = [...(module.lessons ?? [])].sort((a, b) => (a.order ?? 0) - (b.order ?? 0)).map(item =>
-    `<tr><td><strong>${ctx.esc(item.title)}</strong></td><td>${item.type === 'video' ? 'Vídeo' : 'Material'}</td><td>${item.duration || data.durations?.[item.id] ? formatDuration(item.duration || data.durations[item.id]) : '—'}</td><td>${statusPill(item.active)}</td><td><a class="btn quiet" href="${base}&modulo=${ctx.esc(module.id)}&aula=${ctx.esc(item.id)}">Editar</a></td></tr>`).join('');
-  return html + panel(`Aulas de “${ctx.esc(module.title)}”`, table(['Aula', 'Tipo', 'Duração', 'Situação', ''], lessonRows, 'Este módulo ainda não tem aulas.') + `<div class="actions"><a class="btn quiet" href="${base}&modulo=${ctx.esc(module.id)}">Nova aula</a></div>`) +
-    panel(lesson ? 'Editar aula' : 'Nova aula',
+// ---- Cadastro de treinamentos (módulos): cadastrar, editar, trocar de trilha, aulas e avaliação ----
+function lessonsPanels(module, lesson, base) {
+  const rows = [...(module.lessons ?? [])].sort(byOrder).map(item =>
+    `<tr><td><strong>${ctx.esc(item.title)}</strong></td><td>${item.type === 'video' ? 'Vídeo' : 'Material'}</td><td>${item.duration || data.durations?.[item.id] ? formatDuration(item.duration || data.durations[item.id]) : '—'}</td><td>${statusPill(item.active)}</td><td><a class="btn quiet" href="${base}&aula=${ctx.esc(item.id)}">Editar</a></td></tr>`).join('');
+  return panel(`Aulas deste treinamento (${(module.lessons ?? []).length})`, table(['Aula', 'Tipo', 'Duração', 'Situação', ''], rows, 'Este treinamento ainda não tem aulas.') + `<div class="actions"><a class="btn quiet" href="${base}">Nova aula</a></div>`) +
+    panel(lesson ? `Editar aula: ${ctx.esc(lesson.title)}` : 'Nova aula',
       `<form class="admin-form" data-admin="aula">${hidden('module_id', module.id)}${lesson ? hidden('id', lesson.id) : ''}` +
       field('Título', `<input name="title" required maxlength="200" value="${ctx.esc(lesson?.title ?? '')}">`) +
       field('Descrição', `<textarea name="description" maxlength="1000" rows="2">${ctx.esc(lesson?.description ?? '')}</textarea>`) +
@@ -110,32 +113,59 @@ function tracksPage(params) {
       field('Ordem', `<input name="order" type="number" min="0" value="${lesson?.order ?? (module.lessons ?? []).length}">`) +
       field('Duração em segundos (opcional; informe em trilhas que exigem assistir, senão só é confirmada quando duas pessoas assistem)', `<input name="duration" type="number" min="1" max="21600" value="${ctx.esc(lesson?.duration ?? '')}">`) +
       checkbox('active', 'Aula ativa', lesson?.active !== false) +
-      `<div class="actions"><button class="btn">${lesson ? 'Salvar aula' : 'Adicionar aula'}</button></div></form>`) + questionsPanel(module, params.get('pergunta'));
+      `<div class="actions"><button class="btn">${lesson ? 'Salvar aula' : 'Adicionar aula'}</button>${lesson ? `<a class="btn quiet" href="${base}">Cancelar</a>` : ''}</div></form>`);
 }
 
-function questionsPanel(module, editId) {
+function trainingsPage(params) {
+  const module = data.modules.find(item => item.id === params.get('editar')) ?? null;
+  const filter = params.get('trilha') ?? '';
+  const preset = params.get('nova') ?? (filter && filter !== '_sem' ? filter : '');
+  const trackOptions = [['', 'Sem trilha (vincular depois)'], ...data.tracks.map(track => [track.id, track.title + (track.active ? '' : ' (inativa)')])];
+  const form = panel(module ? `Editar treinamento: ${ctx.esc(module.title)}` : 'Novo treinamento',
+    `<form class="admin-form" data-admin="modulo">${module ? hidden('id', module.id) : ''}` +
+    field('Título do treinamento', `<input name="title" required maxlength="120" value="${ctx.esc(module?.title ?? '')}">`) +
+    field('Trilha', select('track_id', trackOptions, module ? (module.track_id ?? '') : preset)) +
+    field('Ordem dentro da trilha', `<input name="order" type="number" min="0" value="${module?.order ?? data.modules.filter(item => item.track_id === preset).length}">`) +
+    checkbox('active', 'Treinamento ativo', module?.active !== false) +
+    '<p class="sub">Escolha a trilha agora ou deixe "sem trilha" e vincule depois (sem trilha, ninguém vê o treinamento). Para liberar a uma empresa, use <a href="#liberacoes">Liberações</a>.</p>' +
+    `<div class="actions"><button class="btn">${module ? 'Salvar treinamento' : 'Criar treinamento'}</button>${module ? '<a class="btn quiet" href="#cadastro">Cancelar</a>' : ''}</div></form>`);
+  const intro = '<h1 class="page-title">Cadastro de treinamentos</h1>';
+  if (module) {
+    const base = `#cadastro?editar=${ctx.esc(module.id)}`;
+    return intro + `<p class="sub">Trilha: <strong>${ctx.esc(trackTitle(module.track_id) ?? 'sem trilha')}</strong></p><p><a class="btn quiet" href="#cadastro">← Todos os treinamentos</a></p>` +
+      form + lessonsPanels(module, (module.lessons ?? []).find(item => item.id === params.get('aula')) ?? null, base) + questionsPanel(module, params.get('pergunta'), base);
+  }
+  const chip = (value, label) => `<a class="btn ${filter === value ? '' : 'quiet'}" href="#cadastro${value ? `?trilha=${ctx.esc(value)}` : ''}">${ctx.esc(label)}</a>`;
+  const shown = data.modules.filter(item => !filter || (filter === '_sem' ? !item.track_id : item.track_id === filter))
+    .sort((a, b) => String(trackTitle(a.track_id) ?? '').localeCompare(String(trackTitle(b.track_id) ?? ''), 'pt-BR') || byOrder(a, b));
+  const rows = shown.map(item => `<tr><td><strong>${ctx.esc(item.title)}</strong></td><td>${ctx.esc(trackTitle(item.track_id) ?? 'Sem trilha')}</td><td>${(item.lessons ?? []).length}</td><td>${(item.questions ?? []).length || data.legacy_questions?.[item.id] || 0}</td><td>${statusPill(item.active)}</td><td><a class="btn quiet" href="#cadastro?editar=${ctx.esc(item.id)}">Editar</a></td></tr>`).join('');
+  return intro + '<p class="sub">Cadastre cada treinamento (curso) com suas aulas e avaliação e vincule-o a uma trilha. Depois, libere a trilha às empresas em Liberações.</p>' +
+    panel('Treinamentos cadastrados', `<div class="actions">${chip('', 'Todos')}${chip('_sem', 'Sem trilha')}${data.tracks.map(track => chip(track.id, track.title)).join('')}</div>` +
+      table(['Treinamento', 'Trilha', 'Aulas', 'Perguntas', 'Situação', ''], rows, 'Nenhum treinamento neste filtro.')) + form;
+}
+
+function questionsPanel(module, editId, base) {
   const questions = module.questions ?? [];
   const edit = questions.find(item => item.id === editId) ?? null;
   const legacy = data.legacy_questions?.[module.id] ?? 0;
-  const base = `#trilhas?trilha=${ctx.esc(module.track_id)}&modulo=${ctx.esc(module.id)}`;
   const note = questions.length >= 5
-    ? `Este módulo usa as ${questions.length} perguntas cadastradas abaixo. Aprovação com 80% de acertos.`
+    ? `Este treinamento usa as ${questions.length} perguntas cadastradas abaixo. Aprovação com 80% de acertos.`
     : questions.length
       ? `Há ${questions.length} pergunta(s) cadastrada(s). A avaliação própria só vale a partir de 5 perguntas${legacy ? `; até lá continua valendo o banco antigo (${legacy} perguntas)` : ''}.`
     : legacy
-      ? `Este módulo usa as ${legacy} perguntas do banco antigo (somente leitura). Ao cadastrar uma pergunta aqui, as perguntas cadastradas passam a valer no lugar delas.`
-      : 'Este módulo ainda não tem avaliação. Cadastre as perguntas abaixo para liberar a avaliação e o certificado.';
+      ? `Este treinamento usa as ${legacy} perguntas do banco antigo (somente leitura). Ao cadastrar uma pergunta aqui, as perguntas cadastradas passam a valer no lugar delas.`
+      : 'Este treinamento ainda não tem avaliação. Cadastre as perguntas abaixo para liberar a avaliação e o certificado.';
   const rows = questions.map((item, index) =>
     `<tr><td><strong>${index + 1}. ${ctx.esc(item.question)}</strong><small>Correta: ${ctx.esc(item.options[item.answer])}</small></td><td><a class="btn quiet" href="${base}&pergunta=${ctx.esc(item.id)}">Editar</a> <form class="inline" data-admin="pergunta-remover">${hidden('module_id', module.id)}${hidden('id', item.id)}<button class="btn quiet">Remover</button></form></td></tr>`).join('');
   const wrong = edit ? edit.options.filter((_, index) => index !== edit.answer).join('\n') : '';
-  return panel('Avaliação do módulo',
+  return panel('Avaliação do treinamento',
       `<p class="sub">${note}</p>` + (rows ? table(['Pergunta', ''], rows, '') : '')) +
     panel(edit ? 'Editar pergunta' : 'Nova pergunta',
       `<form class="admin-form" data-admin="pergunta">${hidden('module_id', module.id)}${edit ? hidden('id', edit.id) : ''}` +
       field('Pergunta', `<textarea name="question" required minlength="5" maxlength="300" rows="2">${ctx.esc(edit?.question ?? '')}</textarea>`) +
       field('Alternativa correta', `<input name="correct" required maxlength="150" value="${ctx.esc(edit ? edit.options[edit.answer] : '')}">`) +
       field('Alternativas incorretas (uma por linha, de 1 a 4)', `<textarea name="wrong" required rows="4">${ctx.esc(wrong)}</textarea>`) +
-      '<p class="sub">As alternativas são embaralhadas automaticamente. Cada módulo aceita até 30 perguntas.</p>' +
+      '<p class="sub">As alternativas são embaralhadas automaticamente. Cada treinamento aceita até 30 perguntas.</p>' +
       `<div class="actions"><button class="btn">${edit ? 'Salvar pergunta' : 'Adicionar pergunta'}</button>${edit ? `<a class="btn quiet" href="${base}">Cancelar</a>` : ''}</div></form>`);
 }
 
@@ -155,13 +185,13 @@ function releasesPage() {
       }).join('');
       return `<details class="tree-track" ${released ? 'open' : ''}><summary><label class="check"><input type="checkbox" name="track" value="${ctx.esc(track.id)}" ${released ? 'checked' : ''} ${blocked ? 'disabled title="Trilha interna não pode ser liberada a empresa externa"' : ''}> <strong>${ctx.esc(track.title)}</strong> <small>(${classLabel(track.classification)}${track.active ? '' : ', inativa'})</small></label></summary><div class="tree-body">${modules || '<span class="sub">Sem módulos.</span>'}</div></details>`;
     }).join('');
-    return `<form class="panel admin-form" data-admin="liberacao" data-company="${ctx.esc(company.id)}"><h3>${ctx.esc(company.name)} <small>${typeLabel(company.type)}${company.active ? '' : ' · inativa'}</small></h3><div class="tree">${tree || '<span class="sub">Cadastre uma trilha primeiro.</span>'}</div><p class="sub">Marque a trilha para liberar; desmarque módulos ou aulas que esta empresa não deve ver.</p><div class="actions"><button class="btn">Salvar liberações</button></div></form>`;
+    return `<form class="panel admin-form" data-admin="liberacao" data-company="${ctx.esc(company.id)}"><h3>${ctx.esc(company.name)} <small>${typeLabel(company.type)}${company.active ? '' : ' · inativa'}</small></h3><div class="tree">${tree || '<span class="sub">Cadastre uma trilha primeiro.</span>'}</div><p class="sub">Marque a trilha para liberar; desmarque treinamentos ou aulas que esta empresa não deve ver.</p><div class="actions"><button class="btn">Salvar liberações</button></div></form>`;
   }).join('');
-  return '<h1 class="page-title">Liberações</h1><p class="sub">Escolha o que cada empresa pode ver: trilhas inteiras ou só alguns módulos e aulas. Trilhas internas só podem ser liberadas a empresas internas.</p>' + migrationBanner() +
+  return '<h1 class="page-title">Liberações</h1><p class="sub">Escolha o que cada empresa pode ver: trilhas inteiras ou só alguns treinamentos e aulas. Trilhas internas só podem ser liberadas a empresas internas.</p>' + migrationBanner() +
     (cards || '<p class="empty">Cadastre uma empresa primeiro.</p>');
 }
 
-const pages = { empresas: companiesPage, usuarios: usersPage, trilhas: tracksPage, liberacoes: releasesPage };
+const pages = { empresas: companiesPage, usuarios: usersPage, trilhas: tracksPage, cadastro: trainingsPage, liberacoes: releasesPage };
 
 export async function adminPage(section, query = '') {
   data = await ctx.api('admin/overview');
@@ -178,7 +208,7 @@ function request(kind, form, element) {
     case 'empresa': return ['admin/empresas', { ...optional(form, 'id'), name: text('name'), type: text('type'), active: on('active') }, 'Empresa salva.'];
     case 'usuario': return ['admin/usuarios', { email: text('email'), name: text('name'), role: text('role'), company_ids: form.getAll('company'), active: on('active'), merge: on('merge') }, 'Usuário salvo.'];
     case 'trilha': return ['admin/trilhas', { ...optional(form, 'id'), title: text('title'), description: text('description'), classification: text('classification'), order: number(form.get('order')), active: on('active'), require_watch: on('require_watch') }, 'Trilha salva.'];
-    case 'modulo': return ['admin/modulos', { ...optional(form, 'id'), track_id: text('track_id'), title: text('title'), order: number(form.get('order')), active: on('active') }, 'Módulo salvo.'];
+    case 'modulo': return ['admin/modulos', { ...optional(form, 'id'), track_id: text('track_id'), title: text('title'), order: number(form.get('order')), active: on('active') }, 'Treinamento salvo.'];
     case 'aula': return ['admin/aulas', { module_id: text('module_id'), lesson: { ...optional(form, 'id'), title: text('title'), description: text('description'), type: text('type'), url: text('url'), duration: text('duration'), order: number(form.get('order')), active: on('active') } }, 'Aula salva.'];
     case 'liberacao': {
       const trackIds = form.getAll('track'), keepModules = new Set(form.getAll('module')), keepLessons = new Set(form.getAll('lesson'));
@@ -190,6 +220,10 @@ function request(kind, form, element) {
     case 'pergunta': return ['admin/perguntas', { module_id: text('module_id'), question: { ...optional(form, 'id'), question: text('question'), correct: text('correct'), wrong: String(form.get('wrong') ?? '').split('\n').map(line => line.trim()).filter(Boolean) } }, 'Pergunta salva.'];
     case 'pergunta-remover': return ['admin/perguntas/remover', { module_id: text('module_id'), id: text('id') }, 'Pergunta removida.'];
     case 'certificado-nome': return ['admin/certificados/atualizar-nome', { user_id: text('user_id') }, null];
+    case 'vincular': {
+      const target = data.modules.find(module => module.id === text('module_id'));
+      return ['admin/modulos', { id: target?.id, track_id: text('track_id'), title: target?.title, order: target?.order ?? 0, active: target?.active !== false }, 'Treinamento vinculado à trilha.'];
+    }
     case 'convite': return ['admin/convites', { email: text('email') }, 'Convite enviado por e-mail.'];
     case 'migrar': return ['admin/migrar', { simular: element.dataset.simular === '1' }, null];
     default: return null;
@@ -212,6 +246,9 @@ async function onSubmit(event) {
       ? `${body.simular ? 'Simulação' : 'Importação concluída'}: ${result.tracks} trilhas, ${result.modules} módulos, ${result.moved} módulos movidos de trilha, ${result.certificates} certificados antigos e ${result.accounts} contas ${body.simular ? 'seriam' : 'foram'} acrescentados.`
       : element.dataset.admin === 'certificado-nome' ? `${result.updated} certificado(s) atualizado(s) com o nome atual.` : null;
     ctx.flash(summary ?? (message + note));
+    // Depois de criar, abre o que foi criado para continuar o cadastro (aulas, perguntas, treinamentos da trilha).
+    if (element.dataset.admin === 'modulo' && !body.id && result.id) location.hash = `#cadastro?editar=${result.id}`;
+    if (element.dataset.admin === 'trilha' && !body.id && result.id) location.hash = `#trilhas?trilha=${result.id}`;
     await ctx.refresh();
   } catch (error) {
     ctx.flash(error.message);

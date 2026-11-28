@@ -42,7 +42,8 @@ export function validateTrack(input = {}) {
 export function validateModule(input = {}) {
   const title = text(input.title, 120);
   if (!title || title.length > 120) return fail('Informe o título do módulo (até 120 caracteres).');
-  if (!ID.test(input.track_id ?? '')) return fail('Trilha inválida.');
+  // track_id vazio = treinamento ainda sem trilha (não aparece para ninguém até ser vinculado).
+  if (input.track_id !== '' && !ID.test(input.track_id ?? '')) return fail('Trilha inválida.');
   return ok({ track_id: input.track_id, title, active: flag(input.active), order: order(input.order) });
 }
 

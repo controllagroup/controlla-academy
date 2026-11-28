@@ -169,7 +169,7 @@ route('POST', '/api/admin/trilhas', async (ctx, body) => {
 route('POST', '/api/admin/modulos', async (ctx, body) => {
   const parsed = validateModule(body);
   if (!parsed.ok) return deny(parsed.error);
-  if (!(await ctx.db.collection('tracks').doc(parsed.value.track_id).get()).exists) return deny('Trilha não encontrada.', 404);
+  if (parsed.value.track_id && !(await ctx.db.collection('tracks').doc(parsed.value.track_id).get()).exists) return deny('Trilha não encontrada.', 404);
   const modules = await rows(ctx.db, 'modules');
   if (body.id !== undefined) {
     const current = modules.find(module => module.id === body.id);

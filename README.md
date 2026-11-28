@@ -47,9 +47,13 @@ Ao cadastrar um usuário novo, o portal envia o e-mail de definição de senha d
 
 O **Painel** mostra, com filtros por empresa e trilha: totais por empresa, por trilha e por usuário (aulas concluídas, tempo assistido, vídeo coberto, velocidade média, certificados). Os botões **Exportar** geram CSV (`;` como separador, vírgula decimal, UTF-8 com BOM) para planilha, com proteção contra injeção de fórmulas.
 
+## Treinamentos e trilhas
+
+Um **treinamento** (curso) tem aulas e avaliação; uma **trilha** agrupa treinamentos. Em **Cadastro de treinamentos** o administrador cadastra o treinamento, escolhe a trilha no campo **Trilha** (ou deixa "sem trilha" e vincula depois) e pode trocar de trilha a qualquer momento. Treinamentos sem trilha não aparecem para ninguém. Em **Trilhas**, além de editar a trilha, é possível ver seus treinamentos, cadastrar um novo ali ou **vincular um treinamento já cadastrado**. Depois, a trilha é liberada às empresas em **Liberações**.
+
 ## Telas do administrador
 
-**Empresas**, **Usuários**, **Trilhas** (trilha → módulo → aula), **Liberações** e **Painel** (acompanhamento por empresa e módulo). Módulos criados pelas telas ganham avaliação e certificado quando o administrador cadastra as perguntas; as avaliações dos módulos importados continuam valendo.
+**Empresas**, **Usuários**, **Trilhas**, **Cadastro de treinamentos**, **Liberações** e **Painel** (acompanhamento por empresa e módulo). Módulos criados pelas telas ganham avaliação e certificado quando o administrador cadastra as perguntas; as avaliações dos módulos importados continuam valendo.
 
 ## Preparar o Firebase
 
