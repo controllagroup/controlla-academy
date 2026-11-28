@@ -43,7 +43,7 @@ async function adminHtml(page,query) {
   }
   return adminModule.adminPage(page,query);
 }
-let filter = '', track = '', teamModule = '', teamPerson = '', teamCompany = '';
+let filter = '', track = '', teamTrack = '', teamPerson = '', teamCompany = '';
 async function api(path,body) {
   const response = await fetch('/api/'+path,body===undefined?undefined:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
   const data = await response.json();
@@ -149,25 +149,39 @@ function profilePage() {
     '<p class="sub">Ao alterar a senha, as outras sessões abertas são encerradas.</p>'+
     '<div class="actions"><button class="btn">Alterar senha</button></div></form></section>';
 }
+const panelQuery = (extra = {}) => {
+  const query = new URLSearchParams(extra);
+  if (teamCompany) query.set('empresa', teamCompany);
+  if (teamTrack) query.set('trilha', teamTrack);
+  const text = query.toString();
+  return text ? '?' + text : '';
+};
+async function loadTeam() { team=await api('admin/painel'+panelQuery()); }
+const hours = seconds => formatDuration(seconds);
 function teamRows() {
-  const selection=team.catalog.find(group=>group.id===teamModule);
-  const relevant=selection?.lessons||team.catalog.flatMap(group=>group.lessons);
-  const companyName=new Map(team.companies.map(company=>[company.id,company.name]));
   const query=teamPerson.trim().toLocaleLowerCase('pt-BR');
-  const users=team.learners.filter(user=>(!query||(user.name+' '+user.email).toLocaleLowerCase('pt-BR').includes(query))&&(!teamCompany||(user.company_ids||[]).includes(teamCompany)));
-  const byUser=Map.groupBy(team.progress,row=>row.user_id);
+  const users=team.users.filter(user=>!query||(user.name+' '+user.email).toLocaleLowerCase('pt-BR').includes(query));
+  const byUser=Map.groupBy(team.details,row=>row.userId);
   return users.map(user=>{
-    const valid=new Map((byUser.get(user.id)||[]).map(row=>[row.lesson_id,row]));
-    const accessed=relevant.filter(item=>valid.has(item.id));
-    const done=accessed.filter(item=>valid.get(item.id).completed_at).length;
-    const detail=accessed.length?'<details><summary>Ver conteúdos</summary><ul>'+accessed.map(item=>'<li>'+esc(item.title)+' · '+status(valid.get(item.id))+' · '+formatDate(valid.get(item.id).completed_at||valid.get(item.id).opened_at)+'</li>').join('')+'</ul></details>':'';
-    return '<tr><td><strong>'+esc(user.name)+'</strong><small>'+esc(user.email)+'</small>'+detail+'</td><td>'+esc((user.company_ids||[]).map(id=>companyName.get(id)||id).join(', ')||'—')+'</td><td>'+formatDate(user.first_access)+'</td><td>'+formatDate(user.last_access)+'</td><td>'+accessed.length+'</td><td>'+done+' / '+relevant.length+'</td></tr>';
-  }).join('')||'<tr><td colspan="6">Nenhum usuário encontrado.</td></tr>';
+    const items=byUser.get(user.id)||[];
+    const detail=items.length?'<details><summary>Ver aulas</summary><ul>'+items.map(row=>'<li>'+esc(row.lesson)+' · '+esc(row.status)+(row.watchedPercent!==null?' · '+row.watchedPercent+'% assistido':'')+(row.wallSeconds?' · '+hours(row.wallSeconds)+(row.maxRate?' (até '+row.maxRate+'x)':''):'')+'</li>').join('')+'</ul></details>':'';
+    return '<tr><td><strong>'+esc(user.name)+'</strong>'+(user.active?'':' <span class="pill off">Inativo</span>')+'<small>'+esc(user.email)+'</small>'+detail+'</td><td>'+esc(user.companies||'—')+'</td><td>'+formatDate(user.lastAccess)+'</td><td>'+user.lessonsCompleted+' / '+user.lessonsTotal+' ('+user.completedPercent+'%)</td><td>'+hours(user.wallSeconds)+'</td><td>'+(user.totalSeconds?user.coveredPercent+'%':'—')+'</td><td>'+(user.wallSeconds?user.averageRate+'x':'—')+'</td></tr>';
+  }).join('')||'<tr><td colspan="7">Nenhum usuário encontrado.</td></tr>';
 }
 function teamPage() {
   if (!state.manager) return blank('O painel está disponível para administradores.');
   if (!team) return '<p role="status">Carregando acompanhamento…</p>';
-  return '<h1 class="page-title">Painel de acompanhamento</h1><p class="sub">Acompanhe quem acessou o portal e quais conteúdos foram marcados como concluídos, por empresa.</p><div class="stats">'+stat('Pessoas que acessaram',team.learners.length,'people')+stat('Pessoas com aulas acessadas',new Set(team.progress.map(row=>row.user_id)).size,'play')+stat('Conclusões registradas',team.progress.filter(row=>row.completed_at).length,'check')+'</div><section class="panel section"><h2>Atividade por usuário</h2><div class="toolbar"><input id="person" type="search" aria-label="Buscar usuário" placeholder="Buscar nome ou e-mail" value="'+esc(teamPerson)+'"><select id="team-company" aria-label="Filtrar por empresa"><option value="">Todas as empresas</option>'+team.companies.map(company=>'<option value="'+esc(company.id)+'" '+(teamCompany===company.id?'selected':'')+'>'+esc(company.name)+'</option>').join('')+'</select><select id="team-module" aria-label="Filtrar por módulo"><option value="">Todos os módulos</option>'+team.catalog.map(group=>'<option value="'+esc(group.id)+'" '+(teamModule===group.id?'selected':'')+'>'+esc(group.title)+'</option>').join('')+'</select></div><div class="table-wrap"><table><thead><tr><th>Usuário</th><th>Empresas</th><th>Primeiro acesso</th><th>Último acesso</th><th>Conteúdos acessados</th><th>Concluídos</th></tr></thead><tbody id="team-rows">'+teamRows()+'</tbody></table></div></section>';
+  const active=team.users.filter(user=>user.active);
+  const options=(items,key,label,selected)=>items.map(item=>'<option value="'+esc(item[key])+'" '+(selected===item[key]?'selected':'')+'>'+esc(item[label])+'</option>').join('');
+  const exportLink=kind=>'/api/admin/relatorio'+panelQuery({tipo:kind});
+  const companyRows=team.byCompany.map(row=>'<tr><td><strong>'+esc(row.name)+'</strong><small>'+(row.type==='interna'?'Interna':'Externa')+'</small></td><td>'+row.users+'</td><td>'+row.withActivity+'</td><td>'+row.averageCompletedPercent+'%</td><td>'+hours(row.wallSeconds)+'</td><td>'+row.certificates+'</td></tr>').join('')||'<tr><td colspan="6">Nenhuma empresa.</td></tr>';
+  const trackRows=team.byTrack.map(row=>'<tr><td><strong>'+esc(row.title)+'</strong></td><td>'+row.withAccess+'</td><td>'+row.started+'</td><td>'+row.completed+'</td><td>'+hours(row.wallSeconds)+'</td></tr>').join('')||'<tr><td colspan="5">Nenhuma trilha.</td></tr>';
+  return '<h1 class="page-title">Painel de acompanhamento</h1><p class="sub">Progresso, tempo assistido e velocidade por empresa, trilha e usuário. Use os filtros e exporte em CSV para planilha.</p>'+
+    '<div class="stats">'+stat('Usuários ativos',active.length,'people')+stat('Com atividade',active.filter(user=>user.lessonsAccessed>0).length,'play')+stat('Aulas concluídas',active.reduce((sum,user)=>sum+user.lessonsCompleted,0),'check')+'</div>'+
+    '<section class="panel section"><div class="toolbar"><select id="team-company" aria-label="Filtrar por empresa"><option value="">Todas as empresas</option>'+options(team.companies,'id','name',teamCompany)+'</select><select id="team-track" aria-label="Filtrar por trilha"><option value="">Todas as trilhas</option>'+options(team.tracks,'id','title',teamTrack)+'</select><span class="actions"><a class="btn quiet" href="'+esc(exportLink('resumo'))+'">Exportar resumo (CSV)</a><a class="btn quiet" href="'+esc(exportLink('detalhe'))+'">Exportar detalhe por aula (CSV)</a></span></div></section>'+
+    '<section class="panel section"><h2>Por empresa</h2><div class="table-wrap"><table><thead><tr><th>Empresa</th><th>Usuários</th><th>Com atividade</th><th>% concluído (média)</th><th>Tempo assistido</th><th>Certificados</th></tr></thead><tbody>'+companyRows+'</tbody></table></div></section>'+
+    '<section class="panel section"><h2>Por trilha</h2><div class="table-wrap"><table><thead><tr><th>Trilha</th><th>Usuários com acesso</th><th>Iniciaram</th><th>Concluíram</th><th>Tempo assistido</th></tr></thead><tbody>'+trackRows+'</tbody></table></div></section>'+
+    '<section class="panel section"><h2>Por usuário</h2><div class="toolbar"><input id="person" type="search" aria-label="Buscar usuário" placeholder="Buscar nome ou e-mail" value="'+esc(teamPerson)+'"></div><div class="table-wrap"><table><thead><tr><th>Usuário</th><th>Empresas</th><th>Último acesso</th><th>Aulas concluídas</th><th>Tempo assistido</th><th>Vídeo coberto</th><th>Velocidade média</th></tr></thead><tbody id="team-rows">'+teamRows()+'</tbody></table></div></section>';
 }
 function render() {
   const [page,query]=route().split('?');
@@ -205,7 +219,7 @@ async function go() {
     } catch(error) { if(route()===assessmentRoute) main.innerHTML=blank(error.message); }
   }
   if(route()==='gestao'&&state.manager) {
-    try { team=await api('team');if(route()==='gestao')render(); }
+    try { await loadTeam();if(route()==='gestao')render(); }
     catch(error) { if(route()==='gestao')main.innerHTML=blank(error.message); }
   }
   const adminRoute=route(), [adminPage,adminQuery]=adminRoute.split('?');
@@ -284,8 +298,10 @@ main.addEventListener('input',event=>{
 });
 main.addEventListener('change',event=>{
   if(event.target.id==='track'){track=event.target.value;updateCards();}
-  if(event.target.id==='team-module'){teamModule=event.target.value;document.querySelector('#team-rows').innerHTML=teamRows();}
-  if(event.target.id==='team-company'){teamCompany=event.target.value;document.querySelector('#team-rows').innerHTML=teamRows();}
+  if(event.target.id==='team-track'||event.target.id==='team-company'){
+    if(event.target.id==='team-track')teamTrack=event.target.value;else teamCompany=event.target.value;
+    loadTeam().then(()=>{if(route()==='gestao')render();}).catch(error=>flash(error.message));
+  }
 });
 main.addEventListener('click',async event=>{
   const lesson=event.target.closest('[data-lesson]');

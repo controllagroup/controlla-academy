@@ -1,0 +1,154 @@
+import { visibleContent } from './access.mjs';
+
+const pct = (part, whole) => (whole ? Math.round(100 * part / whole) : 0);
+const round1 = value => Math.round(value * 10) / 10;
+const groupBy = (rows, key) => {
+  const map = new Map();
+  for (const row of rows) map.set(row[key], [...(map.get(row[key]) ?? []), row]);
+  return map;
+};
+
+// Monta os relatórios do painel a partir de dados já lidos (função pura).
+// Retorna { users, details, byCompany, byTrack }.
+export function buildReport({
+  learners = [], accounts = [], progress = [], watch = [], assessments = [], companies = [], tracks = [], modules = [],
+  durations = {}, companyId = '', trackId = ''
+}) {
+  const companyById = new Map(companies.map(company => [company.id, company]));
+  const trackById = new Map(tracks.map(track => [track.id, track]));
+  const learnerById = new Map(learners.map(learner => [learner.id, learner]));
+  const progressBy = groupBy(progress, 'user_id'), watchBy = groupBy(watch, 'user_id');
+  const certificatesBy = groupBy(assessments.filter(item => item.certificate_id), 'user_id');
+
+  const users = [], details = [];
+  const trackStats = new Map(); // trackId -> { access:Set, started:Set, completed:Set, wall }
+  const stat = id => { if (!trackStats.has(id)) trackStats.set(id, { access: new Set(), started: new Set(), completed: new Set(), wall: 0 }); return trackStats.get(id); };
+
+  for (const account of accounts) {
+    if (companyId && !(account.company_ids ?? []).includes(companyId)) continue;
+    const userCompanies = (account.company_ids ?? []).map(id => companyById.get(id)).filter(Boolean);
+    const visible = visibleContent(userCompanies, tracks, modules);
+    const lessons = [];
+    for (const module of modules) {
+      const content = visible.get(module.id);
+      if (!content || (trackId && module.track_id !== trackId)) continue;
+      for (const lesson of module.lessons ?? []) {
+        if (lesson.active === false || !content.lessonVisible(lesson.id)) continue;
+        lessons.push({
+          id: lesson.id, title: lesson.title, type: lesson.type, duration: lesson.duration ?? durations[lesson.id] ?? 0,
+          moduleId: module.id, moduleTitle: module.title, trackId: module.track_id, trackTitle: trackById.get(module.track_id)?.title ?? ''
+        });
+      }
+    }
+    const known = new Map(lessons.map(lesson => [lesson.id, lesson]));
+    const done = new Map((progressBy.get(account.id) ?? []).filter(row => known.has(row.lesson_id)).map(row => [row.lesson_id, row]));
+    const seen = new Map((watchBy.get(account.id) ?? []).filter(row => known.has(row.lesson_id)).map(row => [row.lesson_id, row]));
+
+    let wall = 0, content = 0, covered = 0, totalSeconds = 0, completedCount = 0, maxRate = 0;
+    for (const lesson of lessons) {
+      const row = seen.get(lesson.id), duration = lesson.duration || row?.duration || 0;
+      if (lesson.type === 'video' && duration) { totalSeconds += duration; covered += Math.min(duration, row?.unique_seconds ?? 0); }
+      if (row) { wall += row.wall_seconds ?? 0; content += row.content_seconds ?? 0; maxRate = Math.max(maxRate, row.max_rate ?? 0); }
+      if (done.get(lesson.id)?.completed_at) completedCount++;
+    }
+    const learner = learnerById.get(account.id);
+    users.push({
+      id: account.id, name: account.name ?? learner?.name ?? '', email: account.email ?? learner?.email ?? '', active: account.active !== false,
+      role: account.role, companies: userCompanies.map(company => company.name).join(', '), companyIds: account.company_ids ?? [],
+      firstAccess: learner?.first_access ?? null, lastAccess: learner?.last_access ?? null,
+      lessonsTotal: lessons.length, lessonsAccessed: new Set([...done.keys(), ...seen.keys()]).size, lessonsCompleted: completedCount,
+      completedPercent: pct(completedCount, lessons.length),
+      wallSeconds: Math.round(wall), contentSeconds: Math.round(content), averageRate: wall ? Math.round(content / wall * 100) / 100 : 1, maxRate,
+      coveredSeconds: Math.round(covered), totalSeconds, coveredPercent: pct(covered, totalSeconds),
+      certificates: (certificatesBy.get(account.id) ?? []).length
+    });
+
+    for (const lesson of lessons) {
+      const row = seen.get(lesson.id), entry = done.get(lesson.id);
+      if (!row && !entry) continue;
+      const duration = lesson.duration || row?.duration || 0;
+      details.push({
+        userId: account.id, user: account.name ?? '', email: account.email ?? '', companies: userCompanies.map(company => company.name).join(', '),
+        track: lesson.trackTitle, module: lesson.moduleTitle, lesson: lesson.title, type: lesson.type === 'video' ? 'Vídeo' : 'Material',
+        status: entry?.completed_at ? 'Concluída' : 'Em andamento', openedAt: entry?.opened_at ?? null, completedAt: entry?.completed_at ?? null,
+        watchedPercent: duration && row ? Math.min(100, pct(row.unique_seconds ?? 0, duration)) : null,
+        wallSeconds: Math.round(row?.wall_seconds ?? 0), contentSeconds: Math.round(row?.content_seconds ?? 0),
+        averageRate: row?.wall_seconds ? Math.round((row.content_seconds ?? 0) / row.wall_seconds * 100) / 100 : null, maxRate: row?.max_rate ?? null
+      });
+    }
+
+    if (account.active !== false) {
+      for (const [id, items] of groupBy(lessons, 'trackId')) {
+        const info = stat(id);
+        info.access.add(account.id);
+        if (items.some(lesson => done.has(lesson.id) || seen.has(lesson.id))) info.started.add(account.id);
+        if (items.length && items.every(lesson => done.get(lesson.id)?.completed_at)) info.completed.add(account.id);
+        info.wall += items.reduce((sum, lesson) => sum + (seen.get(lesson.id)?.wall_seconds ?? 0), 0);
+      }
+    }
+  }
+
+  const activeUsers = users.filter(user => user.active);
+  const byCompany = companies.filter(company => !companyId || company.id === companyId).map(company => {
+    const members = activeUsers.filter(user => user.companyIds.includes(company.id));
+    const withTotal = members.filter(user => user.lessonsTotal > 0);
+    return {
+      id: company.id, name: company.name, type: company.type, users: members.length,
+      withActivity: members.filter(user => user.lessonsAccessed > 0).length,
+      averageCompletedPercent: withTotal.length ? Math.round(withTotal.reduce((sum, user) => sum + user.completedPercent, 0) / withTotal.length) : 0,
+      wallSeconds: members.reduce((sum, user) => sum + user.wallSeconds, 0),
+      certificates: members.reduce((sum, user) => sum + user.certificates, 0)
+    };
+  });
+  const byTrack = tracks.filter(track => !trackId || track.id === trackId).map(track => {
+    const info = trackStats.get(track.id);
+    return {
+      id: track.id, title: track.title, classification: track.classification,
+      withAccess: info?.access.size ?? 0, started: info?.started.size ?? 0, completed: info?.completed.size ?? 0, wallSeconds: Math.round(info?.wall ?? 0)
+    };
+  });
+  return { users, details, byCompany, byTrack };
+}
+
+// ---- CSV (padrão pt-BR para planilhas: separador ";", vírgula decimal, BOM UTF-8) ----
+export function csvCell(value) {
+  if (value === null || value === undefined) return '';
+  if (typeof value === 'boolean') return value ? 'Sim' : 'Não';
+  if (typeof value === 'number') return String(value).replace('.', ',');
+  let text = String(value);
+  if (/^[=+\-@\t\r]/.test(text)) text = "'" + text; // evita execução de fórmulas ao abrir na planilha
+  return /[;"\r\n]/.test(text) ? '"' + text.replace(/"/g, '""') + '"' : text;
+}
+
+export function toCsv(columns, rows) {
+  const lines = [columns.map(column => csvCell(column.label)).join(';'), ...rows.map(row => columns.map(column => csvCell(row[column.key])).join(';'))];
+  return '﻿' + lines.join('\r\n') + '\r\n';
+}
+
+const dateTime = value => (value ? new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'America/Sao_Paulo' }).format(new Date(value)) : '');
+const minutes = seconds => round1((seconds ?? 0) / 60);
+
+export const SUMMARY_COLUMNS = [
+  { key: 'name', label: 'Usuário' }, { key: 'email', label: 'E-mail' }, { key: 'companies', label: 'Empresas' }, { key: 'status', label: 'Situação' },
+  { key: 'firstAccess', label: 'Primeiro acesso' }, { key: 'lastAccess', label: 'Último acesso' },
+  { key: 'lessonsTotal', label: 'Aulas liberadas' }, { key: 'lessonsAccessed', label: 'Aulas acessadas' }, { key: 'lessonsCompleted', label: 'Aulas concluídas' },
+  { key: 'completedPercent', label: '% concluído' }, { key: 'wallMinutes', label: 'Tempo assistido (min)' }, { key: 'coveredMinutes', label: 'Vídeo coberto (min)' },
+  { key: 'totalMinutes', label: 'Total de vídeo (min)' }, { key: 'coveredPercent', label: '% do vídeo coberto' }, { key: 'averageRate', label: 'Velocidade média (x)' },
+  { key: 'maxRate', label: 'Velocidade máxima (x)' }, { key: 'certificates', label: 'Certificados' }
+];
+export const DETAIL_COLUMNS = [
+  { key: 'user', label: 'Usuário' }, { key: 'email', label: 'E-mail' }, { key: 'companies', label: 'Empresas' }, { key: 'track', label: 'Trilha' },
+  { key: 'module', label: 'Módulo' }, { key: 'lesson', label: 'Aula' }, { key: 'type', label: 'Tipo' }, { key: 'status', label: 'Situação' },
+  { key: 'openedAt', label: 'Aberta em' }, { key: 'completedAt', label: 'Concluída em' }, { key: 'watchedPercent', label: '% do vídeo assistido' },
+  { key: 'wallMinutes', label: 'Tempo assistido (min)' }, { key: 'contentMinutes', label: 'Conteúdo assistido (min)' },
+  { key: 'averageRate', label: 'Velocidade média (x)' }, { key: 'maxRate', label: 'Velocidade máxima (x)' }
+];
+
+// Prepara as linhas para exportação (datas e tempos legíveis).
+export const summaryRows = users => users.map(user => ({
+  ...user, status: user.active ? 'Ativo' : 'Inativo', firstAccess: dateTime(user.firstAccess), lastAccess: dateTime(user.lastAccess),
+  wallMinutes: minutes(user.wallSeconds), coveredMinutes: minutes(user.coveredSeconds), totalMinutes: minutes(user.totalSeconds)
+}));
+export const detailRows = details => details.map(row => ({
+  ...row, openedAt: dateTime(row.openedAt), completedAt: dateTime(row.completedAt), wallMinutes: minutes(row.wallSeconds), contentMinutes: minutes(row.contentSeconds)
+}));
