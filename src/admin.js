@@ -74,38 +74,247 @@ const trackTitle = id => data.tracks.find(track => track.id === id)?.title;
 // ---- Trilhas: só as trilhas; os treinamentos são cadastrados em "Cadastro de treinamentos" ----
 function tracksPage(params) {
   const track = data.tracks.find(item => item.id === params.get('trilha')) ?? null;
-  const rows = [...data.tracks].sort(byOrder).map(item =>
-    `<tr><td><strong>${ctx.esc(item.title)}</strong></td><td>${classLabel(item.classification)}</td><td>${data.modules.filter(module => module.track_id === item.id).length}</td><td>${statusPill(item.active)}</td><td><a class="btn quiet" href="#trilhas?trilha=${ctx.esc(item.id)}">Editar</a></td></tr>`).join('');
-  const form = panel(track ? `Editar trilha: ${ctx.esc(track.title)}` : 'Nova trilha',
-    `<form class="admin-form" data-admin="trilha">${track ? hidden('id', track.id) : ''}` +
-    field('Título', `<input name="title" required maxlength="120" value="${ctx.esc(track?.title ?? '')}">`) +
-    field('Descrição', `<textarea name="description" maxlength="500" rows="2">${ctx.esc(track?.description ?? '')}</textarea>`) +
-    field('Classificação', select('classification', [['interna', 'Interna (só equipe Controlla)'], ['externa', 'Externa (clientes)'], ['mista', 'Mista (interna e clientes)']], track?.classification ?? 'externa')) +
-    field('Ordem', `<input name="order" type="number" min="0" value="${track?.order ?? data.tracks.length}">`) +
-    checkbox('active', 'Trilha ativa', track?.active !== false) +
-    checkbox('require_watch', 'Exigir 90% do vídeo assistido para concluir a aula', track?.require_watch === true) +
-    `<div class="actions"><button class="btn">${track ? 'Salvar trilha' : 'Criar trilha'}</button>${track ? '<a class="btn quiet" href="#trilhas">Cancelar</a>' : ''}</div></form>`);
-  const intro = '<h1 class="page-title">Trilhas</h1><p class="sub">Uma trilha agrupa treinamentos. Cadastre o treinamento em <a href="#cadastro">Cadastro de treinamentos</a> e vincule-o a uma trilha.</p>';
-  if (!track) return intro + panel('Trilhas cadastradas', table(['Trilha', 'Classificação', 'Treinamentos', 'Situação', ''], rows, 'Nenhuma trilha cadastrada.')) + form;
 
+  // --- VISÃO GERAL DE TODAS AS TRILHAS ---
+  if (!track) {
+    const activeTracks = data.tracks.filter(t => t.active !== false).length;
+    const linkedCourses = data.modules.filter(m => m.track_id).length;
+    const activeCompanies = data.companies.filter(c => (c.track_ids ?? []).length > 0).length;
+
+    const statsHeader = `
+      <div class="stats" style="margin-bottom: 1.5rem;">
+        ${statCard('Total de trilhas', data.tracks.length, 'book')}
+        ${statCard('Trilhas ativas', activeTracks, 'check')}
+        ${statCard('Cursos vinculados', `${linkedCourses} de ${data.modules.length}`, 'play')}
+        ${statCard('Empresas atendidas', activeCompanies, 'people')}
+      </div>
+    `;
+
+    const rows = [...data.tracks].sort(byOrder).map(item => {
+      const trackModules = data.modules.filter(module => module.track_id === item.id);
+      const trackLessons = trackModules.reduce((sum, m) => sum + (m.lessons ?? []).length, 0);
+      const searchData = `${item.title} ${item.description || ''} ${item.classification}`.toLowerCase();
+      const classChip = item.classification === 'externa'
+        ? '<span class="pill done">Externa (clientes)</span>'
+        : item.classification === 'interna'
+          ? '<span class="pill doing" style="background:#04155d;color:#fff;">Interna (Controlla)</span>'
+          : '<span class="pill" style="background:#e0f2fe;color:#0369a1;">Mista</span>';
+      const watchPill = item.require_watch
+        ? '<span class="pill" style="background:rgba(47,211,154,0.15);color:#0f766e;font-weight:600;" title="Exige assistir 90% do vídeo">90% assistido</span>'
+        : '<span class="pill" style="opacity:0.75;">Livre</span>';
+
+      return `<tr data-search="${ctx.esc(searchData)}">
+        <td>
+          <strong>${ctx.esc(item.title)}</strong>
+          ${item.description ? `<small style="display:block;color:var(--text-muted, #64748b);margin-top:0.25rem;">${ctx.esc(item.description)}</small>` : ''}
+        </td>
+        <td>${classChip}</td>
+        <td>
+          <strong>${trackModules.length}</strong> <small style="color:var(--text-muted);">${trackModules.length === 1 ? 'curso' : 'cursos'} (${trackLessons} aulas)</small>
+        </td>
+        <td>${watchPill}</td>
+        <td>${statusPill(item.active)}</td>
+        <td>
+          <div style="display:flex;gap:0.5rem;align-items:center;">
+            <a class="btn" style="padding:0.4rem 0.8rem;font-size:0.875rem;" href="#trilhas?trilha=${ctx.esc(item.id)}">Gerenciar cursos</a>
+            <a class="btn quiet" style="padding:0.4rem 0.75rem;font-size:0.875rem;" href="#trilhas?trilha=${ctx.esc(item.id)}&modo=editar">Editar</a>
+          </div>
+        </td>
+      </tr>`;
+    }).join('');
+
+    const newTrackForm = panel('Cadastrar nova trilha',
+      `<form class="admin-form" data-admin="trilha">` +
+      field('Título da trilha', `<input name="title" required maxlength="120" placeholder="Ex: SAP Business One - Módulo Financeiro">`) +
+      field('Descrição detalhada', `<textarea name="description" maxlength="500" rows="2" placeholder="Resumo dos objetivos e do público-alvo desta trilha..."></textarea>`) +
+      field('Classificação de acesso', select('classification', [['externa', 'Externa (clientes)'], ['interna', 'Interna (só equipe Controlla)'], ['mista', 'Mista (interna e clientes)']], 'externa')) +
+      field('Ordem de exibição', `<input name="order" type="number" min="0" value="${data.tracks.length}">`) +
+      checkbox('active', 'Trilha ativa (visível aos usuários autorizados)', true) +
+      checkbox('require_watch', 'Exigir 90% do vídeo assistido para concluir a aula', false) +
+      `<div class="actions"><button class="btn">+ Criar nova trilha</button></div></form>`);
+
+    return `
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:1rem;margin-bottom:1.5rem;">
+        <div>
+          <span class="eyebrow" style="color:var(--brand-mint, #2fd39a);font-weight:700;text-transform:uppercase;font-size:0.8rem;letter-spacing:0.05em;">Gestão Acadêmica</span>
+          <h1 class="page-title" style="margin:0.25rem 0 0.5rem 0;">Trilhas de Aprendizagem</h1>
+          <p class="sub" style="margin:0;">Organize o catálogo em trilhas temáticas, defina o público e vincule os cursos aos seus respectivos caminhos de formação.</p>
+        </div>
+        <div>
+          <a class="btn" href="#trilhas-nova" onclick="document.querySelector('#nova-trilha-painel')?.scrollIntoView({behavior:'smooth'});return false;">+ Nova trilha</a>
+        </div>
+      </div>
+      ${statsHeader}
+      <section class="panel section">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;margin-bottom:1.25rem;">
+          <h2 style="margin:0;">Trilhas cadastradas</h2>
+          <span id="admin-tracks-count" class="sub" style="margin:0;">${data.tracks.length} trilha(s) cadastrada(s)</span>
+        </div>
+        <div class="toolbar" style="margin-bottom:1rem;">
+          <input id="admin-tracks-search" class="search" type="search" aria-label="Buscar trilhas" placeholder="Buscar por título, descrição ou classificação..." style="max-width:400px;width:100%;">
+        </div>
+        <div class="table-wrap">
+          <table id="admin-tracks-table">
+            <thead>
+              <tr>
+                <th>Trilha</th>
+                <th>Classificação</th>
+                <th>Cursos vinculados</th>
+                <th>Regra de vídeo</th>
+                <th>Situação</th>
+                <th>Ações</th>
+              </tr>
+            </thead>
+            <tbody>${rows || '<tr><td colspan="6">Nenhuma trilha cadastrada.</td></tr>'}</tbody>
+          </table>
+        </div>
+      </section>
+      <div id="nova-trilha-painel">${newTrackForm}</div>
+    `;
+  }
+
+  // --- GESTÃO DE UMA TRILHA SELECIONADA ---
   const mine = data.modules.filter(module => module.track_id === track.id).sort(byOrder);
   const others = data.modules.filter(module => module.track_id !== track.id).sort((a, b) => String(a.title).localeCompare(String(b.title), 'pt-BR'));
-  const mineRows = mine.map(module => `<tr><td><strong>${ctx.esc(module.title)}</strong></td><td>${(module.lessons ?? []).length}</td><td>${statusPill(module.active)}</td><td><a class="btn quiet" href="#cadastro?editar=${ctx.esc(module.id)}">Editar</a></td></tr>`).join('');
-  return intro + '<p><a class="btn quiet" href="#trilhas">← Todas as trilhas</a></p>' + form +
-    panel(`Treinamentos desta trilha (${mine.length})`, table(['Treinamento', 'Aulas', 'Situação', ''], mineRows, 'Nenhum treinamento vinculado ainda.') +
-      `<div class="actions"><a class="btn" href="#cadastro?nova=${ctx.esc(track.id)}">Novo treinamento nesta trilha</a></div>`) +
-    panel('Vincular um treinamento já cadastrado',
-      others.length
-        ? `<form class="admin-form" data-admin="vincular">${hidden('track_id', track.id)}` +
-          field('Treinamento', select('module_id', others.map(module => [module.id, `${module.title} — ${trackTitle(module.track_id) ?? 'sem trilha'}`]), others[0].id)) +
-          '<p class="sub">Se o treinamento estiver em outra trilha, ele passa para esta.</p><div class="actions"><button class="btn">Vincular a esta trilha</button></div></form>'
-        : '<p class="sub">Todos os treinamentos já estão nesta trilha.</p>');
+  const mineTotalLessons = mine.reduce((sum, m) => sum + (m.lessons ?? []).length, 0);
+  const releasedCompanies = data.companies.filter(c => (c.track_ids ?? []).includes(track.id));
+
+  const classChip = track.classification === 'externa'
+    ? '<span class="pill done">Externa (clientes)</span>'
+    : track.classification === 'interna'
+      ? '<span class="pill doing" style="background:#04155d;color:#fff;">Interna (Controlla)</span>'
+      : '<span class="pill" style="background:#e0f2fe;color:#0369a1;">Mista</span>';
+  const watchBadge = track.require_watch
+    ? '<span class="pill" style="background:rgba(47,211,154,0.15);color:#0f766e;font-weight:600;">Exige 90% assistido</span>'
+    : '<span class="pill" style="opacity:0.75;">Conclusão livre</span>';
+
+  const heroCard = `
+    <div class="panel" style="background:linear-gradient(135deg, rgba(4,11,45,0.04) 0%, rgba(4,21,93,0.08) 100%);border-left:4px solid var(--brand-mint, #2fd39a);margin-bottom:1.5rem;padding:1.5rem;">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:1rem;">
+        <div>
+          <span style="font-size:0.75rem;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:var(--brand-royal, #04155d);">Trilha #${track.order ?? 0}</span>
+          <h1 style="margin:0.25rem 0 0.5rem 0;font-size:1.75rem;color:var(--brand-navy, #040b2d);">${ctx.esc(track.title)}</h1>
+          <p style="margin:0 0 1rem 0;color:var(--text-muted, #475569);max-width:700px;line-height:1.5;">${ctx.esc(track.description || 'Sem descrição cadastrada.')}</p>
+          <div style="display:flex;gap:0.5rem;flex-wrap:wrap;align-items:center;">
+            ${classChip}
+            ${statusPill(track.active)}
+            ${watchBadge}
+          </div>
+        </div>
+        <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+          <a class="btn" href="#cadastro?nova=${ctx.esc(track.id)}">+ Criar curso nesta trilha</a>
+          <a class="btn quiet" href="#trilhas">← Voltar às trilhas</a>
+        </div>
+      </div>
+      <div class="stats" style="margin-top:1.5rem;margin-bottom:0;">
+        ${statCard('Cursos vinculados', mine.length, 'book')}
+        ${statCard('Aulas somadas', mineTotalLessons, 'play')}
+        ${statCard('Empresas com acesso', releasedCompanies.length, 'people')}
+      </div>
+    </div>
+  `;
+
+  // Tabela de cursos vinculados
+  const mineRows = mine.map((module, index) => {
+    const videoCount = (module.lessons ?? []).filter(l => l.type === 'video').length;
+    const materialCount = (module.lessons ?? []).filter(l => l.type !== 'video').length;
+    const lessonsDetail = `${(module.lessons ?? []).length} aula(s)${videoCount ? ` · ${videoCount} vídeos` : ''}${materialCount ? ` · ${materialCount} materiais` : ''}`;
+
+    return `<tr>
+      <td>
+        <span style="display:inline-block;width:24px;height:24px;line-height:24px;text-align:center;border-radius:50%;background:rgba(4,21,93,0.08);color:var(--brand-royal,#04155d);font-weight:700;font-size:0.75rem;margin-right:0.5rem;">${index + 1}</span>
+        <strong>${ctx.esc(module.title)}</strong>
+      </td>
+      <td>${lessonsDetail}</td>
+      <td>${module.has_assessment || (module.questions ?? []).length > 0 ? `<span class="pill done">${(module.questions ?? []).length || 'Sim'} perguntas</span>` : '<span class="pill" style="opacity:0.6;">Sem avaliação</span>'}</td>
+      <td>${statusPill(module.active)}</td>
+      <td>
+        <div style="display:flex;gap:0.5rem;align-items:center;">
+          <a class="btn quiet" style="padding:0.35rem 0.75rem;font-size:0.875rem;" href="#cadastro?editar=${ctx.esc(module.id)}">Editar conteúdo</a>
+          <form data-admin="desvincular" style="display:inline;margin:0;">
+            ${hidden('module_id', module.id)}
+            <button class="btn quiet" style="padding:0.35rem 0.75rem;font-size:0.875rem;color:#b91c1c;" title="Desvincular este treinamento desta trilha">Desvincular</button>
+          </form>
+        </div>
+      </td>
+    </tr>`;
+  }).join('');
+
+  const coursesListPanel = panel(`1. Cursos vinculados a esta trilha (${mine.length})`,
+    table(['Curso / Treinamento', 'Aulas e Conteúdos', 'Avaliação', 'Situação', 'Ações'], mineRows,
+      'Nenhum curso vinculado a esta trilha ainda. Adicione cursos abaixo para que os alunos possam aprender.') +
+    `<div class="actions" style="margin-top:1rem;">
+      <a class="btn" href="#cadastro?nova=${ctx.esc(track.id)}">+ Criar novo curso diretamente nesta trilha</a>
+    </div>`
+  );
+
+  // Painel de vincular cursos existentes
+  const addCoursesPanel = panel('2. Adicionar mais cursos a esta trilha',
+    `<div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(280px, 1fr));gap:1.5rem;align-items:start;">
+      <div style="background:var(--bg-card, #fff);border:1px solid var(--border-color, #e2e8f0);border-radius:10px;padding:1.25rem;">
+        <h3 style="margin:0 0 0.5rem 0;font-size:1.1rem;display:flex;align-items:center;gap:0.5rem;">
+          <span style="color:var(--brand-mint, #2fd39a);">${iconSvg('plus')}</span>
+          Criar novo curso do zero
+        </h3>
+        <p class="sub" style="margin:0 0 1rem 0;">Cadastre um novo treinamento completo com vídeos, materiais e avaliação, já vinculado automaticamente a esta trilha.</p>
+        <a class="btn" href="#cadastro?nova=${ctx.esc(track.id)}">+ Criar novo curso agora</a>
+      </div>
+
+      <div style="background:var(--bg-card, #fff);border:1px solid var(--border-color, #e2e8f0);border-radius:10px;padding:1.25rem;">
+        <h3 style="margin:0 0 0.5rem 0;font-size:1.1rem;display:flex;align-items:center;gap:0.5rem;">
+          <span style="color:var(--brand-royal, #04155d);">${iconSvg('book')}</span>
+          Vincular curso já cadastrado
+        </h3>
+        <p class="sub" style="margin:0 0 1rem 0;">Selecione um curso existente sem trilha ou mova um curso de outra trilha para esta.</p>
+        ${others.length
+          ? `<form class="admin-form" data-admin="vincular" style="margin:0;">
+              ${hidden('track_id', track.id)}
+              ${field('Selecionar treinamento cadastrado', select('module_id', others.map(module => [module.id, `${module.title} (${(module.lessons ?? []).length} aulas) — ${module.track_id ? `Trilha: ${trackTitle(module.track_id) ?? 'outra'}` : 'Sem trilha'}`]), others[0].id))}
+              <p class="sub" style="font-size:0.8rem;margin:0.25rem 0 0.75rem 0;">Ao vincular, o curso passa a fazer parte desta trilha e das liberações associadas a ela.</p>
+              <div class="actions" style="margin-top:0.75rem;"><button class="btn">+ Vincular a esta trilha</button></div>
+            </form>`
+          : '<p class="sub" style="margin:0;font-weight:600;color:var(--brand-mint, #0f766e);">Todos os cursos cadastrados no sistema já pertencem a esta trilha.</p>'
+        }
+      </div>
+    </div>`
+  );
+
+  // Painel de configuração da trilha
+  const trackSettingsPanel = panel(`3. Configurações da trilha: ${ctx.esc(track.title)}`,
+    `<form class="admin-form" data-admin="trilha">
+      ${hidden('id', track.id)}
+      ${field('Título da trilha', `<input name="title" required maxlength="120" value="${ctx.esc(track.title)}">`)}
+      ${field('Descrição da trilha', `<textarea name="description" maxlength="500" rows="2">${ctx.esc(track.description ?? '')}</textarea>`)}
+      ${field('Classificação de acesso', select('classification', [['externa', 'Externa (clientes)'], ['interna', 'Interna (só equipe Controlla)'], ['mista', 'Mista (interna e clientes)']], track.classification ?? 'externa'))}
+      ${field('Ordem de exibição', `<input name="order" type="number" min="0" value="${track.order ?? 0}">`)}
+      ${checkbox('active', 'Trilha ativa (visível aos usuários autorizados)', track.active !== false)}
+      ${checkbox('require_watch', 'Exigir 90% do vídeo assistido para concluir a aula', track.require_watch === true)}
+      <div class="actions">
+        <button class="btn">Salvar configurações</button>
+        <a class="btn quiet" href="#trilhas">Voltar para a lista</a>
+      </div>
+    </form>`
+  );
+
+  return `
+    <div style="margin-bottom:1rem;">
+      <a class="btn quiet" href="#trilhas">← Voltar para todas as trilhas</a>
+    </div>
+    ${heroCard}
+    ${coursesListPanel}
+    ${addCoursesPanel}
+    ${trackSettingsPanel}
+  `;
 }
 
 const shapes = {
   book: '<path d="M4 5h6a2 2 0 0 1 2 2v13a3 3 0 0 0-3-3H4zM20 5h-6a2 2 0 0 0-2 2v13a3 3 0 0 1 3-3h5z"/>',
   play: '<path d="m8 5 12 7-12 7z"/>',
-  check: '<path d="m4 12 5 5L20 6"/>'
+  check: '<path d="m4 12 5 5L20 6"/>',
+  people: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  chart: '<path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/>',
+  file: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/>'
 };
 const iconSvg = name => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${shapes[name]}</svg>`;
 const statCard = (label, value, shape) => `<div class="stat"><span class="tile">${iconSvg(shape)}</span><div><strong>${ctx.esc(value)}</strong><small>${ctx.esc(label)}</small></div></div>`;
@@ -412,6 +621,10 @@ function request(kind, form, element) {
       const target = data.modules.find(module => module.id === text('module_id'));
       return ['admin/modulos', { id: target?.id, track_id: text('track_id'), title: target?.title, order: target?.order ?? 0, active: target?.active !== false }, 'Treinamento vinculado à trilha.'];
     }
+    case 'desvincular': {
+      const target = data.modules.find(module => module.id === text('module_id'));
+      return ['admin/modulos', { id: target?.id, track_id: '', title: target?.title, order: target?.order ?? 0, active: target?.active !== false }, 'Treinamento desvinculado da trilha.'];
+    }
     case 'convite': return ['admin/convites', { email: text('email') }, 'Convite enviado por e-mail.'];
     case 'migrar': return ['admin/migrar', { simular: element.dataset.simular === '1' }, null];
     default: return null;
@@ -425,6 +638,7 @@ async function onSubmit(event) {
   const [path, body, message] = request(element.dataset.admin, new FormData(element), element) ?? [];
   if (!path) return;
   if (['pergunta-remover', 'pergunta-video-remover'].includes(element.dataset.admin) && !window.confirm('Remover esta pergunta?')) return;
+  if (element.dataset.admin === 'desvincular' && !window.confirm('Desvincular este curso da trilha? Ele continuará salvo no cadastro e poderá ser vinculado novamente.')) return;
   const button = element.querySelector('button');
   button.disabled = true;
   try {
@@ -472,6 +686,18 @@ function onAdminInput(event) {
     });
     const countEl = ctx.main.querySelector('#admin-trainings-count');
     if (countEl) countEl.textContent = `${count} treinamento(s) encontrado(s)`;
+  }
+  if (event.target.id === 'admin-tracks-search') {
+    const q = event.target.value.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().trim();
+    const rows = ctx.main.querySelectorAll('#admin-tracks-table tbody tr[data-search]');
+    let count = 0;
+    rows.forEach(row => {
+      const match = !q || (row.dataset.search || '').includes(q);
+      row.style.display = match ? '' : 'none';
+      if (match) count++;
+    });
+    const countEl = ctx.main.querySelector('#admin-tracks-count');
+    if (countEl) countEl.textContent = `${count} trilha(s) encontrada(s)`;
   }
 }
 

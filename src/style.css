@@ -1435,3 +1435,46 @@ form {
 /* Cronômetro do quiz com tempo */
 .quiz-timer{position:sticky;top:8px;z-index:2;display:inline-block;margin:0 0 10px;padding:8px 14px;border-radius:999px;background:#eef6ff;border:1px solid var(--line);font-size:1.05rem}
 .quiz-timer.low{background:#fdecec;color:#9a1c1c;border-color:#e3a5a5}
+/* Navegação e progresso do player */
+.dialog-nav-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 0.75rem 0;
+  border-bottom: 1px solid var(--line, #e2e8f0);
+  margin-bottom: 1rem;
+}
+.watch-meta {
+  margin-top: 0.75rem;
+}
+.watch-progress-bar {
+  background: var(--line, #e2e8f0);
+  border-radius: 99px;
+  height: 6px;
+  overflow: hidden;
+  margin-bottom: 0.4rem;
+}
+#watch-bar-fill {
+  background: var(--brand-mint, #2fd39a);
+  height: 100%;
+  width: 0%;
+  transition: width 0.3s ease;
+}
+.material-card {
+  padding: 1.5rem;
+  background: rgba(4, 21, 93, 0.03);
+  border-radius: 8px;
+  border: 1px dashed var(--line, #cbd5e1);
+  text-align: center;
+  margin: 1rem 0;
+}
+.danger-hover:hover {
+  background: #fef2f2 !important;
+  color: #b91c1c !important;
+  border-color: #fca5a5 !important;
+}
+.module-hero {
+  border-left: 4px solid var(--brand-mint, #2fd39a);
+}
