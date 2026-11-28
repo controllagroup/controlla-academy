@@ -76,7 +76,7 @@ route('POST', '/api/admin/usuarios', async (ctx, body) => {
   const known = new Set((await rows(ctx.db, 'companies')).map(company => company.id));
   if (parsed.value.company_ids.some(id => !known.has(id))) return deny('Empresa inexistente.');
   try {
-    return json(await upsertUser({ auth: ctx.auth, db: ctx.db }, body, ctx.user.id));
+    return json(await upsertUser({ auth: ctx.auth, db: ctx.db }, body, ctx.user.id, { merge: body.merge === true }));
   } catch (error) {
     return deny(error.message);
   }

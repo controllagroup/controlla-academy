@@ -33,9 +33,13 @@ export async function importLegacy({ db, legacyCatalog, now, dryRun = false }) {
     });
   }
 
+  // Na primeira importação, contas criadas antes dela (company_ids vazio) também entram na Controlla.
+  // Depois da migração, vazio é uma escolha do administrador e não é refeito.
+  const firstRun = !(await db.collection('meta').doc('migration').get()).exists;
   const accounts = await db.collection('accounts').get();
   for (const account of accounts.docs) {
-    if (account.data().company_ids !== undefined) continue;
+    const ids = account.data().company_ids;
+    if (ids !== undefined && !(firstRun && Array.isArray(ids) && ids.length === 0)) continue;
     result.accounts++;
     await write(account.ref, { company_ids: [COMPANY_ID] }, { merge: true });
   }

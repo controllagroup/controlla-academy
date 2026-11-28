@@ -2,7 +2,9 @@ import { canDemoteOrDeactivate } from './access.mjs';
 import { validateUser } from './validate.mjs';
 
 // Cria ou atualiza um usuário no Firebase Auth e em accounts/{uid}. deps = { auth, db }.
-export async function upsertUser({ auth, db }, input, actorId) {
+// Com { merge: true } (formulário de cadastro), um e-mail que já existe só ganha as novas empresas:
+// nome, papel e situação atuais são preservados.
+export async function upsertUser({ auth, db }, input, actorId, { merge = false } = {}) {
   const parsed = validateUser(input);
   if (!parsed.ok) throw new Error(parsed.error);
   const { email, name, role, company_ids, active } = parsed.value;
@@ -10,6 +12,18 @@ export async function upsertUser({ auth, db }, input, actorId) {
   let existing = null;
   try { existing = await auth.getUserByEmail(email); }
   catch (error) { if (error.code !== 'auth/user-not-found') throw error; }
+
+  if (existing && merge) {
+    const ref = db.collection('accounts').doc(existing.uid);
+    const snapshot = await ref.get();
+    const current = snapshot.exists ? snapshot.data() : {};
+    await ref.set({
+      email, name: current.name || name, role: current.role ?? role, active: current.active !== false,
+      company_ids: [...new Set([...(current.company_ids ?? []), ...company_ids])],
+      updated_by: actorId, updated_at: new Date().toISOString()
+    }, { merge: true });
+    return { uid: existing.uid, created: false };
+  }
 
   if (existing) {
     const losesAdmin = role !== 'admin' || !active;

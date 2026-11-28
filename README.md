@@ -13,7 +13,7 @@ A aplicação usa Firebase Authentication (login e redefinição de senha) e Fir
 | **Liberação** | Trilha → empresa. Trilha `interna` só pode ser liberada a empresa `interna`; `externa` e `mista` a qualquer empresa. |
 | **Usuário** | Papel `admin` (Controlla, faz tudo) ou `usuario`. Pode pertencer a **várias empresas** e vê as trilhas de todas elas, com o nome da empresa em cada módulo. |
 | **Cliente** | Não administra nada, nem os próprios usuários. Não existe gestor de cliente. |
-| **Histórico** | Certificados, avaliações e progresso continuam acessíveis ao usuário mesmo que a trilha seja ocultada. |
+| **Histórico** | Certificados emitidos continuam acessíveis ao usuário (em "Meu progresso") mesmo que a trilha seja ocultada. Progresso e avaliações ficam guardados, mas só são exibidos enquanto a trilha estiver visível. |
 | **Nada é apagado** | Empresas, trilhas, módulos, aulas e usuários só são desativados. |
 
 Os papéis antigos `gestor` e `colaborador` continuam sendo aceitos (`gestor` = `admin`).
@@ -49,7 +49,7 @@ Enquanto o catálogo não for importado, o portal continua funcionando como ante
 1. Entre no portal com uma conta administradora (papel `admin` ou `gestor`).
 2. Abra **Empresas** (ou **Liberações**) e use **Importar catálogo atual**. Há também **Simular**, que mostra o que seria feito sem gravar nada.
 
-A importação só acrescenta dados e pode ser repetida: cria a empresa **Controlla** (interna), a trilha **SAP Business One** (interna, com os 18 módulos e as aulas atuais, mantendo os mesmos ids) e vincula à Controlla as contas existentes. O papel das contas não é alterado.
+Antes de importar, se possível, exporte o Firestore (Console Firebase > Firestore > Importar/Exportar). Se a importação falhar por tempo, clique de novo: ela só acrescenta o que falta. A importação só acrescenta dados e pode ser repetida: cria a empresa **Controlla** (interna), a trilha **SAP Business One** (interna, com os 18 módulos e as aulas atuais, mantendo os mesmos ids) e vincula à Controlla as contas existentes. O papel das contas não é alterado.
 
 ## Cadastrar empresas, trilhas e usuários
 
@@ -63,7 +63,7 @@ npm run conta -- pessoa@empresa.com "Nome da Pessoa" usuario controlla
 npm run conta -- admin@controllagroup.com "Nome do Admin" admin controlla
 ```
 
-O último argumento é opcional e aceita várias empresas separadas por vírgula.
+O último argumento é opcional e aceita várias empresas separadas por vírgula. Se o e-mail já existir, o comando só soma as empresas e preserva nome, papel e situação; para promover ou desativar alguém, use a tela **Usuários**.
 
 ## Desenvolvimento
 

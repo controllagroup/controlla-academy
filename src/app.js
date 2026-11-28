@@ -69,7 +69,7 @@ function filtered() {
 }
 function catalogSection() {
   if (!state.catalog.length) return '<section class="section"><h2>Módulos de treinamento</h2>'+blank('Você ainda não tem trilhas liberadas. Fale com a Controlla.')+'</section>';
-  return '<section class="section"><h2>Módulos de treinamento</h2><div class="toolbar"><input id="filter" class="search" type="search" aria-label="Buscar módulos e aulas" placeholder="Buscar módulos e aulas" value="'+esc(filter)+'"><select id="track" aria-label="Filtrar por trilha"><option value="">Todas as trilhas</option>'+[...new Set(state.catalog.map(group=>group.track))].map(value=>'<option '+(track===value?'selected':'')+'>'+value+'</option>').join('')+'</select></div><div class="grid" id="cards"></div></section>';
+  return '<section class="section"><h2>Módulos de treinamento</h2><div class="toolbar"><input id="filter" class="search" type="search" aria-label="Buscar módulos e aulas" placeholder="Buscar módulos e aulas" value="'+esc(filter)+'"><select id="track" aria-label="Filtrar por trilha"><option value="">Todas as trilhas</option>'+[...new Set(state.catalog.map(group=>group.track))].map(value=>'<option value="'+esc(value)+'" '+(track===value?'selected':'')+'>'+esc(value)+'</option>').join('')+'</select></div><div class="grid" id="cards"></div></section>';
 }
 function updateCards() {
   const grid=document.querySelector('#cards');

@@ -67,3 +67,32 @@ test('e-mail inválido lança erro de validação', async () => {
   const { deps } = setup();
   await assert.rejects(() => upsertUser(deps, input({ email: 'x' }), 'u1'), /e-mail válido/);
 });
+
+test('merge: e-mail existente soma empresas e preserva papel, nome e situação', async () => {
+  const { db, auth, deps } = setup();
+  const first = await upsertUser(deps, input({ role: 'admin', company_ids: ['alfa'], name: 'Original' }), 'u1');
+  const again = await upsertUser(deps, input({ role: 'usuario', company_ids: ['beta'], name: 'Outro', active: true }), 'u1', { merge: true });
+  assert.equal(again.uid, first.uid);
+  assert.equal(again.created, false);
+  const account = db.dump()[`accounts/${first.uid}`];
+  assert.deepEqual(account.company_ids, ['alfa', 'beta']);
+  assert.equal(account.role, 'admin');
+  assert.equal(account.name, 'Original');
+  assert.equal(auth.users.get(first.uid).disabled, false);
+});
+
+test('merge não reativa quem foi desativado', async () => {
+  const { db, auth, deps } = setup();
+  const { uid } = await upsertUser(deps, input(), 'u1');
+  await upsertUser(deps, input({ active: false }), 'u1');
+  await upsertUser(deps, input({ company_ids: ['beta'] }), 'u1', { merge: true });
+  assert.equal(db.dump()[`accounts/${uid}`].active, false);
+  assert.equal(auth.users.get(uid).disabled, true);
+});
+
+test('merge com e-mail novo cria normalmente', async () => {
+  const { db, deps } = setup();
+  const r = await upsertUser(deps, input({ email: 'zz@x.com' }), 'u1', { merge: true });
+  assert.equal(r.created, true);
+  assert.deepEqual(db.dump()[`accounts/${r.uid}`].company_ids, ['alfa']);
+});

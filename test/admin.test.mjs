@@ -204,3 +204,13 @@ test('duas adições seguidas geram ids distintos', async () => {
 test('aula em módulo inexistente é 404', async () => {
   assert.equal((await make().call('POST', '/api/admin/aulas', { module_id: 'zzz', lesson: lessonInput() })).status, 404);
 });
+
+test('POST usuarios com merge:true soma empresas sem trocar o papel', async () => {
+  const { call, db } = make();
+  const first = await call('POST', '/api/admin/usuarios', { email: 'm@x.com', name: 'M', role: 'admin', company_ids: ['ext'] });
+  const again = await call('POST', '/api/admin/usuarios', { email: 'm@x.com', name: 'M', role: 'usuario', company_ids: ['int'], merge: true });
+  assert.equal(again.status, 200);
+  const account = db.dump()[`accounts/${first.body.uid}`];
+  assert.deepEqual(account.company_ids, ['ext', 'int']);
+  assert.equal(account.role, 'admin');
+});

@@ -43,7 +43,7 @@ function usersPage(params) {
   return '<h1 class="page-title">Usuários</h1><p class="sub">Cadastre quem pode entrar e a quais empresas a pessoa pertence. Não há cadastro público.</p>' +
     panel('Usuários cadastrados', table(['Usuário', 'Papel', 'Empresas', 'Situação', ''], rows, 'Nenhum usuário cadastrado.')) +
     panel(edit ? 'Editar usuário' : 'Novo usuário',
-      `<form class="admin-form" data-admin="usuario">` +
+      `<form class="admin-form" data-admin="usuario">${edit ? '' : hidden('merge', '1')}` +
       field('E-mail', `<input name="email" type="email" required maxlength="254" ${edit ? 'readonly' : ''} value="${ctx.esc(edit?.email ?? '')}">`) +
       field('Nome completo', `<input name="name" required maxlength="200" value="${ctx.esc(edit?.name ?? '')}">`) +
       field('Papel', select('role', [['usuario', 'Usuário'], ['admin', 'Administrador (Controlla)']], edit && roleLabel(edit.role) === 'Administrador' ? 'admin' : 'usuario')) +
@@ -127,7 +127,7 @@ function request(kind, form, element) {
   const on = name => form.has(name);
   switch (kind) {
     case 'empresa': return ['admin/empresas', { ...optional(form, 'id'), name: text('name'), type: text('type'), active: on('active') }, 'Empresa salva.'];
-    case 'usuario': return ['admin/usuarios', { email: text('email'), name: text('name'), role: text('role'), company_ids: form.getAll('company'), active: on('active') }, 'Usuário salvo.'];
+    case 'usuario': return ['admin/usuarios', { email: text('email'), name: text('name'), role: text('role'), company_ids: form.getAll('company'), active: on('active'), merge: on('merge') }, 'Usuário salvo.'];
     case 'trilha': return ['admin/trilhas', { ...optional(form, 'id'), title: text('title'), description: text('description'), classification: text('classification'), order: number(form.get('order')), active: on('active') }, 'Trilha salva.'];
     case 'modulo': return ['admin/modulos', { ...optional(form, 'id'), track_id: text('track_id'), title: text('title'), order: number(form.get('order')), active: on('active') }, 'Módulo salvo.'];
     case 'aula': return ['admin/aulas', { module_id: text('module_id'), lesson: { ...optional(form, 'id'), title: text('title'), description: text('description'), type: text('type'), url: text('url'), order: number(form.get('order')), active: on('active') } }, 'Aula salva.'];

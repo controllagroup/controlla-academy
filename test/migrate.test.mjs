@@ -52,3 +52,19 @@ test('dryRun conta mas não grava nada', async () => {
   assert.deepEqual(r, { company: 'created', track: 'created', modules: 2, accounts: 2 });
   assert.deepEqual(db.dump(), before);
 });
+
+test('primeira importação também vincula contas com company_ids vazio (criadas antes da importação)', async () => {
+  const db = createFakeDb({ accounts: { u1: { email: 'a@x.com', role: 'usuario', company_ids: [] } } });
+  const r = await run(db);
+  assert.equal(r.accounts, 1);
+  assert.deepEqual(db.dump()['accounts/u1'].company_ids, ['controlla']);
+});
+
+test('depois da migração, company_ids vazio é escolha do administrador e não é refeito', async () => {
+  const db = createFakeDb({ accounts: { u1: { email: 'a@x.com', role: 'usuario' } } });
+  await run(db);
+  await db.collection('accounts').doc('u1').update({ company_ids: [] });
+  const r = await run(db);
+  assert.equal(r.accounts, 0);
+  assert.deepEqual(db.dump()['accounts/u1'].company_ids, []);
+});
