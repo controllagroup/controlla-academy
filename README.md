@@ -22,9 +22,34 @@ Os papéis antigos `gestor` e `colaborador` continuam sendo aceitos (`gestor` = 
 
 Todo usuário tem a tela **Meu perfil**: edita o **nome completo** (é o nome impresso nos certificados, inclusive nos já emitidos) e **altera a senha** (exige a senha atual, mínimo de 8 caracteres, limite de 5 tentativas a cada 15 minutos; as outras sessões são encerradas). E-mail e empresas são definidos pela Controlla.
 
+## Tempo assistido e velocidade
+
+O player usa a API oficial do YouTube e mede, a cada segundo de reprodução: tempo real, velocidade e trechos do vídeo cobertos (sem contar o que foi pulado nem o que foi rever). O navegador envia os dados a cada 15 s, ao pausar e ao fechar; o servidor recusa o que é fisicamente impossível (mais tempo que o relógio, trechos além do conteúdo avançado). Com 90% do vídeo coberto a aula é concluída automaticamente. Em cada trilha o administrador pode ligar **"Exigir 90% do vídeo assistido para concluir a aula"**; ligada, a conclusão manual só vale com a cobertura mínima.
+
+- A duração vem do campo "Duração" da aula (opcional) ou da primeira reprodução. O player padrão do YouTube chega a 2x; 3x só existe com extensões do navegador, e o sistema registra a velocidade real.
+- A medição vem do navegador: dá para fraudar com esforço; o limite de plausibilidade reduz o abuso casual. Se um bloqueador impedir a API do YouTube, o vídeo toca normalmente e a tela avisa que não há medição.
+
+## Liberação por módulo e aula
+
+Em **Liberações**, cada empresa recebe trilhas inteiras e pode esconder módulos e aulas específicos (árvore trilha → módulo → aula). Um módulo ou aula aparece para quem pertence a ao menos uma empresa que o libera.
+
+## Perguntas, avaliação e certificado
+
+Em **Trilhas → módulo → Avaliação do módulo** o administrador cadastra as perguntas (1 a 4 alternativas incorretas, até 30 perguntas). As alternativas são embaralhadas pelo servidor e a resposta correta nunca vai ao navegador. Aprovação com 80% de acertos; até 6 tentativas por hora. Módulos sem perguntas próprias usam o banco antigo (`src/questions.txt`).
+
+O certificado traz o endereço `/verificar/{identificador}`, uma página **pública** que confirma nome, módulo, trilha, aproveitamento e data (sem e-mail).
+
+## Convites por e-mail
+
+Ao cadastrar um usuário novo, o portal envia o e-mail de definição de senha do Firebase; há também **Reenviar convite** (3 por 30 minutos por e-mail). Para personalizar o texto: Console Firebase > Authentication > Modelos > Redefinição de senha.
+
+## Painel e relatórios
+
+O **Painel** mostra, com filtros por empresa e trilha: totais por empresa, por trilha e por usuário (aulas concluídas, tempo assistido, vídeo coberto, velocidade média, certificados). Os botões **Exportar** geram CSV (`;` como separador, vírgula decimal, UTF-8 com BOM) para planilha, com proteção contra injeção de fórmulas.
+
 ## Telas do administrador
 
-**Empresas**, **Usuários**, **Trilhas** (trilha → módulo → aula), **Liberações** e **Painel** (acompanhamento por empresa e módulo). Módulos criados pelas telas ainda não têm avaliação nem certificado; as avaliações dos módulos importados continuam valendo.
+**Empresas**, **Usuários**, **Trilhas** (trilha → módulo → aula), **Liberações** e **Painel** (acompanhamento por empresa e módulo). Módulos criados pelas telas ganham avaliação e certificado quando o administrador cadastra as perguntas; as avaliações dos módulos importados continuam valendo.
 
 ## Preparar o Firebase
 
@@ -53,7 +78,7 @@ Enquanto o catálogo não for importado, o portal continua funcionando como ante
 1. Entre no portal com uma conta administradora (papel `admin` ou `gestor`).
 2. Abra **Empresas** (ou **Liberações**) e use **Importar catálogo atual**. Há também **Simular**, que mostra o que seria feito sem gravar nada.
 
-Antes de importar, se possível, exporte o Firestore (Console Firebase > Firestore > Importar/Exportar). Se a importação falhar por tempo, clique de novo: ela só acrescenta o que falta. A importação só acrescenta dados e pode ser repetida: cria a empresa **Controlla** (interna), a trilha **SAP Business One** (interna, com os 18 módulos e as aulas atuais, mantendo os mesmos ids) e vincula à Controlla as contas existentes. O papel das contas não é alterado.
+Antes de importar, se possível, exporte o Firestore (Console Firebase > Firestore > Importar/Exportar). Se a importação falhar por tempo, clique de novo: ela só acrescenta o que falta. A importação só acrescenta dados e pode ser repetida: cria a empresa **Controlla** (interna), uma trilha interna para cada origem do catálogo antigo (**SAP Business One** e **Especializações**, mantendo os mesmos ids de módulos e aulas) e vincula à Controlla as contas existentes. O papel das contas não é alterado. Escritas em lotes de 400.
 
 ## Cadastrar empresas, trilhas e usuários
 
@@ -82,6 +107,6 @@ npm run dev   # http://localhost:3100/?as=admin  (também: controlla, duas, sem)
 
 Layout A4 paisagem com a identidade da Controlla (logo, faixas azul-marinho e verde, fundo, moldura e selo). Para gerar PDF, abra o certificado e use Imprimir > Salvar como PDF, em A4 paisagem.
 
-## Limites desta etapa
+## Limites conhecidos
 
-Não há gestor de cliente, cadastro público, pagamento, nem medição do tempo real assistido e da velocidade dos vídeos. Isso está previsto para as próximas etapas (tempo assistido; painéis por empresa e trilha com exportação).
+Não há gestor de cliente, cadastro público nem pagamento. Prazos, lembretes por e-mail, logo do cliente no certificado e trilhas em sequência ficam para uma próxima fase.

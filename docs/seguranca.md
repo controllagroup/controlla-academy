@@ -53,3 +53,16 @@ Data: 2026-11-28 · Escopo: todo o repositório (backend serverless, front-end, 
 5. Se for usar Preview na Vercel, ativar *Deployment Protection* e lembrar que o plano Hobby não é para uso comercial.
 6. Rodar `npm audit` a cada atualização de dependências e manter a Node.js 24.
 7. Para contas novas, preferir o cadastro pela tela de **Usuários** (já cria o vínculo com empresas) ao `admin-tool`.
+
+## Atualização: etapas 2 e 3 (tempo assistido, relatórios, verificação)
+
+Novas superfícies e como foram tratadas:
+
+| Superfície | Risco | Tratamento |
+| --- | --- | --- |
+| `POST /api/watch` | Relato falso de tempo/trechos | Exige sessão, Origin e JSON; aula precisa estar visível; tempo limitado pelo relógio desde o último envio; trechos limitados ao conteúdo avançado; velocidades só da lista; 30 envios por minuto. A medição vem do navegador e pode ser fraudada com esforço (risco aceito). |
+| `GET /verificar/{id}` (público) | Enumeração e vazamento de dados | Identificador UUID aleatório; formato validado antes de consultar o banco; 60 consultas por 10 min por IP; mostra só nome, módulo, trilha, nota e data (sem e-mail); sem scripts; CSP restrita. |
+| `GET /api/admin/relatorio` (CSV) | Injeção de fórmulas em planilha | Células que começam com `=`, `+`, `-`, `@`, tab ou retorno recebem `'`; só administrador. |
+| CSP do app | Carregar a API do YouTube | `script-src` ganhou `https://www.youtube.com` e `https://s.ytimg.com` apenas nas páginas do app (não no certificado nem nas páginas públicas). |
+| Perguntas da avaliação | Vazar respostas | O catálogo enviado ao navegador nunca contém perguntas; a prova recebe só enunciado e alternativas; correção no servidor. |
+| Convites | Abuso de envio de e-mail | Só administrador; 3 reenvios por 30 minutos por e-mail; falha do Firebase não vaza detalhe. |

@@ -22,17 +22,25 @@ function migrationBanner() {
     '<form data-admin="migrar"><button class="btn">Importar catálogo atual</button></form></div>');
 }
 
+const membersOf = company => data.users.filter(user => (user.company_ids ?? []).includes(company.id));
+const membersHtml = company => {
+  const members = membersOf(company);
+  return `<h3>Usuários desta empresa (${members.length})</h3>` + (members.length
+    ? `<ul class="members">${members.map(user => `<li><a href="#usuarios?editar=${ctx.esc(user.id)}">${ctx.esc(user.name)}</a> <small>${ctx.esc(user.email)}${user.active === false ? ' · inativo' : ''}</small></li>`).join('')}</ul>`
+    : '<p class="sub">Nenhum usuário vinculado ainda.</p>');
+};
+
 function companiesPage(params) {
   const edit = data.companies.find(company => company.id === params.get('editar')) ?? null;
-  const rows = data.companies.map(company => `<tr><td><strong>${ctx.esc(company.name)}</strong></td><td>${typeLabel(company.type)}</td><td>${statusPill(company.active)}</td><td>${(company.track_ids ?? []).length}</td><td><a class="btn quiet" href="#empresas?editar=${ctx.esc(company.id)}">Editar</a></td></tr>`).join('');
+  const rows = data.companies.map(company => `<tr><td><strong>${ctx.esc(company.name)}</strong></td><td>${typeLabel(company.type)}</td><td>${statusPill(company.active)}</td><td>${(company.track_ids ?? []).length}</td><td>${membersOf(company).length}</td><td><a class="btn quiet" href="#empresas?editar=${ctx.esc(company.id)}">Editar</a></td></tr>`).join('');
   return '<h1 class="page-title">Empresas</h1><p class="sub">Clientes e a própria Controlla. Empresas externas só recebem trilhas externas ou mistas.</p>' + migrationBanner() +
-    panel('Empresas cadastradas', table(['Empresa', 'Tipo', 'Situação', 'Trilhas liberadas', ''], rows, 'Nenhuma empresa cadastrada.')) +
+    panel('Empresas cadastradas', table(['Empresa', 'Tipo', 'Situação', 'Trilhas liberadas', 'Usuários', ''], rows, 'Nenhuma empresa cadastrada.')) +
     panel(edit ? 'Editar empresa' : 'Nova empresa',
       `<form class="admin-form" data-admin="empresa">${edit ? hidden('id', edit.id) : ''}` +
       field('Nome da empresa', `<input name="name" required maxlength="120" value="${ctx.esc(edit?.name ?? '')}">`) +
       field('Tipo', select('type', [['externa', 'Externa (cliente)'], ['interna', 'Interna (Controlla)']], edit?.type ?? 'externa')) +
       checkbox('active', 'Empresa ativa', edit?.active !== false) +
-      `<div class="actions"><button class="btn">${edit ? 'Salvar alterações' : 'Cadastrar empresa'}</button>${edit ? '<a class="btn quiet" href="#empresas">Cancelar</a>' : ''}</div></form>`);
+      `<div class="actions"><button class="btn">${edit ? 'Salvar alterações' : 'Cadastrar empresa'}</button>${edit ? '<a class="btn quiet" href="#empresas">Cancelar</a>' : ''}</div></form>` + (edit ? membersHtml(edit) : ''));
 }
 
 function usersPage(params) {

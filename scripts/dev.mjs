@@ -25,7 +25,7 @@ const db = createFakeDb({
 });
 await importLegacy({ db, legacyCatalog, now: new Date().toISOString() });
 await db.collection('learners').doc('u-duas').collection('assessments').doc('b1-2').set({
-  certificate_id: 'demo-0000-certificado', certified_score: 5, certified_at: new Date().toISOString(), certificate_name: 'Carla Souza', best_score: 5
+  certificate_id: '3f2a9c1e-5b7d-4e8a-9c21-7d4e5f6a8b90', certified_score: 5, certified_at: new Date().toISOString(), certificate_name: 'Carla Souza', best_score: 5
 });
 
 const users = {

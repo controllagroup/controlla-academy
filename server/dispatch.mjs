@@ -5,6 +5,8 @@ import { handleProfile } from './profile.mjs';
 import { handleVerify } from './verify.mjs';
 import { handleWatch } from './watch.mjs';
 
+const STATIC_PATHS = new Set(['/', '/style.css', '/app.js', '/admin.js', '/watch.js', '/watch-core.js', '/controlla-logo.png']);
+
 // Decide para onde vai cada requisição já autenticada.
 // ctx = { app, db, auth, store, user, legacyCatalog, legacyQuestionCounts, validOrigin, session }
 // session = { signIn, createSession, sessionCookie, rateLimit, sendInvite } (rotas de senha, convite e limites)
@@ -28,6 +30,8 @@ export async function dispatch(request, ctx) {
   if (url.pathname === '/api/perfil' || url.pathname === '/api/senha') {
     return handleProfile(request, url, { db, auth, user, validOrigin, ...session }).catch(failed);
   }
+  // Páginas e arquivos do próprio app não dependem de permissões: sem leitura no Firestore.
+  if (request.method === 'GET' && STATIC_PATHS.has(url.pathname)) return app.fetch(request, { rateLimit: session?.rateLimit }, user);
   const access = await loadAccess(db, store, user, legacyCatalog);
   if (url.pathname === '/api/watch') {
     return handleWatch(request, url, { db, user, access, validOrigin, rateLimit: session?.rateLimit ?? (async () => true) }).catch(failed);

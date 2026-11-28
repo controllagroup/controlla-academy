@@ -153,8 +153,8 @@ async function api(request, env, url, user) {
         first_access:current.data()?.first_access??now,last_access:now},{merge:true});
     });
     const progressSnapshot=await learnerRef.collection('progress').get();
-    const progress=progressSnapshot.docs.map(doc=>({lesson_id:doc.id,...doc.data()}))
-      .filter(row=>env.access.lessonIds.has(row.lesson_id));
+    const allProgress=progressSnapshot.docs.map(doc=>({lesson_id:doc.id,...doc.data()}));
+    const progress=allProgress.filter(row=>env.access.lessonIds.has(row.lesson_id));
     const watchSnapshot=await learnerRef.collection('watch').get();
     const watch=watchSnapshot.docs.map(doc=>({lesson_id:doc.id,wall_seconds:doc.data().wall_seconds??0,content_seconds:doc.data().content_seconds??0,
       unique_seconds:doc.data().unique_seconds??0,duration:doc.data().duration??0,max_rate:doc.data().max_rate??0}));
@@ -163,12 +163,20 @@ async function api(request, env, url, user) {
       .map(row=>({module_id:row.module_id,title:env.access.allModules.get(row.module_id)?.title??row.module_id,
         track:env.access.allModules.get(row.module_id)?.track??'',certified_at:row.certified_at,certified_score:row.certified_score,
         certified_percent:Math.round(100*row.certified_score/(row.certified_total??5))}));
+    // Histórico de módulos que deixaram de estar visíveis (trilha ocultada, empresa removida...).
+    const visibleModules=new Set(env.access.catalog.map(module=>module.id));
+    const assessmentById=new Map(assessmentsSnapshot.docs.map(doc=>[doc.id,doc.data()]));
+    const history=[...env.access.allModules.values()].filter(module=>!visibleModules.has(module.id)).map(module=>{
+      const rows=allProgress.filter(row=>module.lesson_ids?.includes(row.lesson_id)),assessed=assessmentById.get(module.id);
+      return {module_id:module.id,title:module.title,track:module.track,lessons_total:module.lesson_ids?.length??0,lessons_accessed:rows.length,
+        lessons_completed:rows.filter(row=>row.completed_at).length,best_score:assessed?.best_score??null,best_total:assessed?.best_total??5};
+    }).filter(item=>item.lessons_accessed>0||item.best_score!==null);
     const withAssessment=env.access.catalog.map(module=>{
       const own=env.access.questions?.get(module.id);
       const count=own?.length||bank[module.id]?.length||0;
       return {...module,has_assessment:count>0,question_count:count};
     });
-    return json({user:{email:user.email,name:user.name},catalog:withAssessment,companies:env.access.companies,certificates,watch,
+    return json({user:{email:user.email,name:user.name},catalog:withAssessment,companies:env.access.companies,certificates,watch,history,
       progress,manager:user.manager,legacy:env.access.legacy,migrated:!env.access.legacy,isOwner:false,setup:false});
   }
   if(post&&url.pathname==='/api/progress'){
@@ -193,21 +201,6 @@ async function api(request, env, url, user) {
     });
     const updated=await progressRef.get();
     return json({lesson_id:id,...updated.data()});
-  }
-  if(get&&url.pathname==='/api/team'){
-    if(!user.manager)return deny('Disponível para gestores.',403);
-    const [learnersSnapshot,progressSnapshot,accountsSnapshot,companiesSnapshot]=await Promise.all([
-      db.collection('learners').get(),db.collectionGroup('progress').get(),
-      db.collection('accounts').get(),db.collection('companies').get()
-    ]);
-    const companyIds=new Map(accountsSnapshot.docs.map(doc=>[doc.id,doc.data().company_ids??[]]));
-    const known=new Set(env.access.fullCatalog.flatMap(group=>group.lessons.map(lesson=>lesson.id)));
-    const learners=learnersSnapshot.docs.map(doc=>({...doc.data(),company_ids:companyIds.get(doc.id)??[]}))
-      .sort((a,b)=>String(b.last_access).localeCompare(String(a.last_access)));
-    const progress=progressSnapshot.docs.map(doc=>({user_id:doc.ref.parent.parent.id,
-      lesson_id:doc.id,...doc.data()})).filter(row=>known.has(row.lesson_id));
-    return json({learners,progress,managers:[],catalog:env.access.fullCatalog,
-      companies:companiesSnapshot.docs.map(doc=>({id:doc.id,name:doc.data().name}))});
   }
   return deny('Página indisponível.',404);
 }

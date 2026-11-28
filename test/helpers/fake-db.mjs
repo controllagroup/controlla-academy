@@ -44,6 +44,14 @@ export function createFakeDb(seed = {}) {
     };
   }
 
+  db.commits = 0; db.maxBatch = 0;
+  db.batch = () => {
+    const operations = [];
+    return {
+      set: (ref, data, options) => { operations.push([ref, data, options]); },
+      async commit() { db.commits++; db.maxBatch = Math.max(db.maxBatch, operations.length); for (const [ref, data, options] of operations) await ref.set(data, options); }
+    };
+  };
   db.collection = name => collectionRef(name);
   db.collectionGroup = name => ({
     async get() {

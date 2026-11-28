@@ -39,7 +39,7 @@ const adminPages = ['empresas','usuarios','trilhas','liberacoes'];
 async function adminHtml(page,query) {
   if (!adminModule) {
     adminModule = await import('/admin.js');
-    adminModule.initAdmin({main,api,esc,flash,refresh:()=>go()});
+    adminModule.initAdmin({main,api,esc,flash,refresh:async()=>{await load();await go();}});
   }
   return adminModule.adminPage(page,query);
 }
@@ -123,6 +123,10 @@ function quizPage(id) {
   if (!quiz.ready) return start+'<p class="sub">Marque todos os vídeos do módulo como concluídos para liberar a avaliação.</p></section>';
   return start+score+'<p class="sub">Selecione uma alternativa por pergunta. A aprovação exige pelo menos 80% de acertos.</p><form class="quiz-form" id="quiz-form" data-module="'+id+'">'+quiz.questions.map((item,index)=>'<fieldset class="panel"><legend>'+esc((index+1)+'. '+item.question)+'</legend>'+item.options.map((option,value)=>'<label><input type="radio" name="q'+index+'" value="'+value+'" required> '+esc(option)+'</label>').join('')+'</fieldset>').join('')+'<button class="btn">Enviar respostas</button></form></section>';
 }
+function historySection() {
+  if(!state.history?.length)return '';
+  return '<section class="section"><h2>Histórico de conteúdos ocultados</h2><p class="sub">Você acessou estes módulos, mas eles não estão mais liberados. Seu progresso fica guardado.</p><div class="rows">'+state.history.map(item=>'<div class="row">'+tile('book')+'<span><strong>'+esc(item.title)+'</strong><small>'+esc(item.track)+' · '+item.lessons_completed+' de '+item.lessons_total+' aulas concluídas'+(item.best_score!==null?' · melhor nota '+item.best_score+' de '+item.best_total:'')+'</small></span></div>').join('')+'</div></section>';
+}
 function watchStats() {
   const summary=watchSummary(lessons,state.watch);
   if(!summary.wall&&!summary.totalSeconds)return '';
@@ -130,7 +134,7 @@ function watchStats() {
 }
 function myProgress() {
   const recent=[...progress.values()].sort((a,b)=>b.opened_at.localeCompare(a.opened_at)).map(row=>lessons.find(item=>item.id===row.lesson_id)).filter(Boolean);
-  return '<h1 class="page-title">Meu progresso</h1><div class="stats">'+stat('Conteúdos acessados',recent.length,'play')+stat('Conteúdos concluídos',completed(lessons),'check')+stat('Módulos concluídos',state.catalog.filter(group=>completed(group.lessons)===group.lessons.length).length,'book')+'</div>'+watchStats()+'<section class="section"><h2>Atividade recente</h2>'+(recent.length?rows(recent):blank('Suas aulas e materiais acessados aparecerão aqui.'))+'</section><section class="section"><h2>Meus certificados</h2>'+(state.certificates.length?'<div class="rows">'+state.certificates.map(item=>'<a class="row" href="/api/certificados/'+esc(item.module_id)+'" target="_blank" rel="noopener">'+tile('check')+'<span><strong>'+esc(item.title)+'</strong><small>'+esc(item.track)+' · '+item.certified_percent+'% · '+formatDate(item.certified_at)+'</small></span><span class="pill">Abrir certificado</span></a>').join('')+'</div>':blank('Seus certificados aparecerão aqui quando você for aprovado em uma avaliação.'))+'</section><section class="section"><h2>Progresso por módulo</h2><div class="grid section">'+cards(state.catalog)+'</div></section>';
+  return '<h1 class="page-title">Meu progresso</h1><div class="stats">'+stat('Conteúdos acessados',recent.length,'play')+stat('Conteúdos concluídos',completed(lessons),'check')+stat('Módulos concluídos',state.catalog.filter(group=>completed(group.lessons)===group.lessons.length).length,'book')+'</div>'+watchStats()+'<section class="section"><h2>Atividade recente</h2>'+(recent.length?rows(recent):blank('Suas aulas e materiais acessados aparecerão aqui.'))+'</section><section class="section"><h2>Meus certificados</h2>'+(state.certificates.length?'<div class="rows">'+state.certificates.map(item=>'<a class="row" href="/api/certificados/'+esc(item.module_id)+'" target="_blank" rel="noopener">'+tile('check')+'<span><strong>'+esc(item.title)+'</strong><small>'+esc(item.track)+' · '+item.certified_percent+'% · '+formatDate(item.certified_at)+'</small></span><span class="pill">Abrir certificado</span></a>').join('')+'</div>':blank('Seus certificados aparecerão aqui quando você for aprovado em uma avaliação.'))+'</section>'+historySection()+'<section class="section"><h2>Progresso por módulo</h2><div class="grid section">'+cards(state.catalog)+'</div></section>';
 }
 function profilePage() {
   const companyNames=state.companies.map(company=>company.name).join(', ');

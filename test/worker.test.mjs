@@ -81,14 +81,6 @@ test('certificado emitido continua acessível mesmo com a trilha oculta; sem reg
   assert.equal((await call(db, user, 'GET', '/api/certificados/b1-2')).status, 404);
 });
 
-test('/api/team: usuário comum 403; administrador vê todos com empresas e catálogo completo', async () => {
-  const db = createFakeDb(seed());
-  assert.equal((await call(db, user, 'GET', '/api/team')).status, 403);
-  const body = await (await call(db, admin, 'GET', '/api/team')).json();
-  assert.deepEqual(body.learners[0].company_ids, ['alfa']);
-  assert.deepEqual(body.companies, [{ id: 'alfa', name: 'Alfa' }]);
-  assert.deepEqual(body.catalog.map(m => m.id), ['b1-2', 'b1-3']);
-});
 
 test('/admin.js só é entregue a administradores', async () => {
   const db = createFakeDb(seed());

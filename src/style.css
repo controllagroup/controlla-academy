@@ -79,3 +79,4 @@ td[colspan]::before{content:none}
 .player{position:relative;aspect-ratio:16/9;border-radius:9px;background:#040b2d;overflow:hidden}
 .player iframe,.player #yt-mount{position:absolute;inset:0;width:100%;height:100%;aspect-ratio:auto}
 #watch-info{min-height:1.4em}
+.members{margin:6px 0 0;padding-left:18px;display:grid;gap:4px}
