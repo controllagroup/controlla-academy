@@ -72,7 +72,10 @@ async function authenticate(request){
   const snapshot=await firestore.collection('accounts').doc(claims.uid).get();
   if(!snapshot.exists)return null;
   const data=snapshot.data();
-  return {id:snapshot.id,email:data.email,name:data.name,manager:data.role==='gestor'};
+  const email=data.email||claims.email;
+  const name=String(data.name||claims.name||email||'').trim();
+  if(!email||!name)return null;
+  return {id:snapshot.id,email,name,manager:data.role==='gestor'};
 }
 
 async function handleAuth(request,url){
