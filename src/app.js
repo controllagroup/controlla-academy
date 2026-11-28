@@ -17,6 +17,7 @@ const icon = name => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
 const tile = name => '<span class="tile">'+icon(name)+'</span>';
 const esc = value => String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const status = row => row?.completed_at ? 'Concluído' : row ? 'Em andamento' : 'Não iniciado';
+const statusClass = row => row?.completed_at ? 'done' : row ? 'doing' : 'todo';
 const blank = message => '<p class="empty">'+esc(message)+'</p>';
 const formatDate = value => value ? new Intl.DateTimeFormat('pt-BR',{dateStyle:'short',timeStyle:'short',timeZone:'America/Sao_Paulo'}).format(new Date(value)) : '—';
 const route = () => location.hash.slice(1)||'inicio';
@@ -83,7 +84,7 @@ function rowWatch(item) {
   return ' · '+Math.min(100,Math.round(100*row.unique_seconds/total))+'% assistido';
 }
 function rows(items) {
-  return '<div class="rows">'+items.map(item=>'<button class="row" data-lesson="'+esc(item.id)+'">'+tile(item.type==='video'?'play':'file')+'<span><strong>'+esc(item.title)+'</strong><small>'+(item.type==='video'?'Vídeo'+rowWatch(item):'Material de apoio')+'</small></span><span class="pill">'+status(progress.get(item.id))+'</span></button>').join('')+'</div>';
+  return '<div class="rows">'+items.map(item=>'<button class="row" data-lesson="'+esc(item.id)+'">'+tile(item.type==='video'?'play':'file')+'<span><strong>'+esc(item.title)+'</strong><small>'+(item.type==='video'?'Vídeo'+rowWatch(item):'Material de apoio')+'</small></span><span class="pill '+statusClass(progress.get(item.id))+'">'+status(progress.get(item.id))+'</span></button>').join('')+'</div>';
 }
 function filtered() {
   const norm = value => value.normalize('NFD').replace(/\p{Diacritic}/gu,'').toLocaleLowerCase('pt-BR');
@@ -134,7 +135,7 @@ function watchStats() {
 }
 function myProgress() {
   const recent=[...progress.values()].sort((a,b)=>b.opened_at.localeCompare(a.opened_at)).map(row=>lessons.find(item=>item.id===row.lesson_id)).filter(Boolean);
-  return '<h1 class="page-title">Meu progresso</h1><div class="stats">'+stat('Conteúdos acessados',recent.length,'play')+stat('Conteúdos concluídos',completed(lessons),'check')+stat('Módulos concluídos',state.catalog.filter(group=>completed(group.lessons)===group.lessons.length).length,'book')+'</div>'+watchStats()+'<section class="section"><h2>Atividade recente</h2>'+(recent.length?rows(recent):blank('Suas aulas e materiais acessados aparecerão aqui.'))+'</section><section class="section"><h2>Meus certificados</h2>'+(state.certificates.length?'<div class="rows">'+state.certificates.map(item=>'<a class="row" href="/api/certificados/'+esc(item.module_id)+'" target="_blank" rel="noopener">'+tile('check')+'<span><strong>'+esc(item.title)+'</strong><small>'+esc(item.track)+' · '+item.certified_percent+'% · '+formatDate(item.certified_at)+'</small></span><span class="pill">Abrir certificado</span></a>').join('')+'</div>':blank('Seus certificados aparecerão aqui quando você for aprovado em uma avaliação.'))+'</section>'+historySection()+'<section class="section"><h2>Progresso por módulo</h2><div class="grid section">'+cards(state.catalog)+'</div></section>';
+  return '<h1 class="page-title">Meu progresso</h1><div class="stats">'+stat('Conteúdos acessados',recent.length,'play')+stat('Conteúdos concluídos',completed(lessons),'check')+stat('Módulos concluídos',state.catalog.filter(group=>completed(group.lessons)===group.lessons.length).length,'book')+'</div>'+watchStats()+'<section class="section"><h2>Atividade recente</h2>'+(recent.length?rows(recent):blank('Suas aulas e materiais acessados aparecerão aqui.'))+'</section><section class="section"><h2>Meus certificados</h2>'+(state.certificates.length?'<div class="rows">'+state.certificates.map(item=>'<a class="row" href="/api/certificados/'+esc(item.module_id)+'" target="_blank" rel="noopener">'+tile('check')+'<span><strong>'+esc(item.title)+'</strong><small>'+esc(item.track)+' · '+item.certified_percent+'% · '+formatDate(item.certified_at)+'</small></span><span class="pill done">Abrir certificado</span></a>').join('')+'</div>':blank('Seus certificados aparecerão aqui quando você for aprovado em uma avaliação.'))+'</section>'+historySection()+'<section class="section"><h2>Progresso por módulo</h2><div class="grid section">'+cards(state.catalog)+'</div></section>';
 }
 function profilePage() {
   const companyNames=state.companies.map(company=>company.name).join(', ');

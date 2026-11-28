@@ -14,9 +14,9 @@ const headers = {
 
 const page = (status, title, body, tone = '#04155d') => new Response(
   '<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>' + escapeHtml(title) + ' | Controlla Academy</title>' +
-  '<style>body{margin:0;background:#040b2d;color:#182341;font:1rem system-ui,sans-serif}main{background:#fff;border-radius:16px;max-width:560px;margin:8vh auto;padding:28px;border-top:6px solid ' + tone + '}' +
-  'h1{margin:6px 0 14px;font-size:1.7rem;color:' + tone + '}dl{display:grid;grid-template-columns:max-content 1fr;gap:8px 16px;margin:18px 0}dt{color:#505d78}dd{margin:0;font-weight:600;overflow-wrap:anywhere}' +
-  '.brand{font-size:.8rem;letter-spacing:.2em;color:#04155d;font-weight:700}small{color:#505d78}@media(max-width:520px){main{margin:16px}dl{grid-template-columns:1fr}}</style>' +
+  '<style>*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(circle at 50% 0%,#091752 0%,#040b2d 80%);color:#182341;font:1rem -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;display:flex;align-items:center;justify-content:center;padding:20px}main{background:#fff;border-radius:18px;width:100%;max-width:560px;padding:34px 32px;border-top:6px solid ' + tone + ';box-shadow:0 20px 48px -10px rgba(0,0,0,0.5)}' +
+  'h1{margin:6px 0 16px;font-size:1.75rem;font-weight:700;color:' + tone + ';letter-spacing:-.03em}dl{display:grid;grid-template-columns:max-content 1fr;gap:10px 18px;margin:20px 0;background:#f8fafd;padding:16px 18px;border-radius:10px;border:1px solid #e2e7f2}dt{color:#505d78;font-size:.9rem}dd{margin:0;font-weight:600;overflow-wrap:anywhere}' +
+  '.brand{font-size:.74rem;letter-spacing:.22em;color:#04155d;font-weight:700}small{color:#505d78}@media(max-width:520px){main{padding:26px 20px}dl{grid-template-columns:1fr}}</style>' +
   '<main><p class="brand">CONTROLLA ACADEMY</p><h1>' + escapeHtml(title) + '</h1>' + body + '</main></html>', { status, headers });
 
 const notFound = () => page(404, 'Certificado não encontrado', '<p>Não existe certificado com este identificador. Confira o endereço impresso no documento.</p>', '#9a3412');

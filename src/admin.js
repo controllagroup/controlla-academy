@@ -5,7 +5,7 @@ let ctx, data;
 const roleLabel = role => (role === 'admin' || role === 'gestor' ? 'Administrador' : 'Usuário');
 const typeLabel = type => (type === 'interna' ? 'Interna' : 'Externa');
 const classLabel = value => ({ interna: 'Interna', externa: 'Externa', mista: 'Mista' }[value] ?? value);
-const statusPill = active => `<span class="pill ${active === false ? 'off' : ''}">${active === false ? 'Inativo' : 'Ativo'}</span>`;
+const statusPill = active => `<span class="pill ${active === false ? 'off' : 'done'}">${active === false ? 'Inativo' : 'Ativo'}</span>`;
 const select = (name, options, selected) => `<select name="${name}">${options.map(([value, label]) =>
   `<option value="${ctx.esc(value)}" ${value === selected ? 'selected' : ''}>${ctx.esc(label)}</option>`).join('')}</select>`;
 const field = (label, control) => `<label>${label}${control}</label>`;
