@@ -3,7 +3,7 @@
   "scripts": {
     "build": "node scripts/build.mjs",
     "conta": "node --env-file=.env scripts/create-account.mjs",
-    "test": "node --test"
+    "test": "node --test test/*.test.mjs"
   },
   "engines": {
     "node": "24.x"

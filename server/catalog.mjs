@@ -1,0 +1,62 @@
+import { visibleTracks } from './access.mjs';
+
+// Armazém de conteúdo (trilhas e módulos) com cache curto.
+// Contas e empresas NÃO passam por aqui: são lidas ao vivo em loadAccess.
+export function createCatalogStore(db, { ttlMs = 60000, now = Date.now } = {}) {
+  let cache = null, loadedAt = 0;
+  const rows = snapshot => snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+  return {
+    async load() {
+      if (cache && now() - loadedAt < ttlMs) return cache;
+      const [tracks, modules] = await Promise.all([db.collection('tracks').get(), db.collection('modules').get()]);
+      cache = { tracks: rows(tracks), modules: rows(modules) };
+      loadedAt = now();
+      return cache;
+    },
+    invalidate() { cache = null; },
+    async isMigrated() { return (await db.collection('meta').doc('migration').get()).exists; }
+  };
+}
+
+const byOrder = (a, b) => (a.order ?? 0) - (b.order ?? 0);
+
+function legacyAccess(legacyCatalog) {
+  const catalog = legacyCatalog.map(group => ({ ...group, track_id: 'legacy', companies: [] }));
+  return {
+    legacy: true, companies: [], catalog,
+    lessonIds: new Set(catalog.flatMap(group => group.lessons.map(lesson => lesson.id))),
+    moduleById: new Map(catalog.map(group => [group.id, group])),
+    allModules: new Map(catalog.map(group => [group.id, { id: group.id, title: group.title, track: group.track }]))
+  };
+}
+
+// Calcula o que o usuário enxerga. user = { id, companyIds }.
+export async function loadAccess(db, store, user, legacyCatalog) {
+  if (!(await store.isMigrated())) return legacyAccess(legacyCatalog);
+  const [{ tracks, modules }, companySnapshots] = await Promise.all([
+    store.load(),
+    Promise.all((user.companyIds ?? []).map(id => db.collection('companies').doc(id).get()))
+  ]);
+  const companies = companySnapshots.filter(s => s.exists).map(s => ({ id: s.id, ...s.data() }));
+  const visible = visibleTracks(companies, tracks);
+  const trackById = new Map(tracks.map(track => [track.id, track]));
+  const catalog = modules
+    .filter(module => module.active && visible.has(module.track_id))
+    .sort((a, b) => byOrder(trackById.get(a.track_id), trackById.get(b.track_id)) || byOrder(a, b))
+    .map(module => ({
+      id: module.id, title: module.title,
+      track: trackById.get(module.track_id).title, track_id: module.track_id,
+      companies: visible.get(module.track_id),
+      lessons: [...(module.lessons ?? [])].filter(lesson => lesson.active !== false).sort(byOrder)
+    }));
+  return {
+    legacy: false,
+    companies: companies.filter(c => c.active).map(({ id, name, type }) => ({ id, name, type })),
+    catalog,
+    lessonIds: new Set(catalog.flatMap(module => module.lessons.map(lesson => lesson.id))),
+    moduleById: new Map(catalog.map(module => [module.id, module])),
+    allModules: new Map(modules.map(module => [module.id, {
+      id: module.id, title: module.title, track: trackById.get(module.track_id)?.title ?? ''
+    }]))
+  };
+}
