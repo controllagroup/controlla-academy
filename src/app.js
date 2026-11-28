@@ -203,7 +203,13 @@ function render() {
   else if(page==='gestao') body=teamPage();
   else if(adminPages.includes(page)&&state.manager) body=adminBody??'<p role="status">Carregando…</p>';
   else body=home();
-  main.innerHTML='<p class="crumb">Controlla Group / Portal de treinamento</p>'+body;
+  const crumbs = {
+    inicio: 'Início', catalogo: 'Treinamentos', progresso: 'Meu progresso', perfil: 'Meu perfil',
+    gestao: 'Painel', empresas: 'Empresas', usuarios: 'Usuários', trilhas: 'Trilhas',
+    cadastro: 'Cadastro de treinamentos', liberacoes: 'Liberações'
+  };
+  const sectionLabel = page.startsWith('modulo/') ? 'Módulo' : page.startsWith('avaliacao/') ? 'Avaliação' : (crumbs[page] || 'Treinamento');
+  main.innerHTML='<p class="crumb"><span>Controlla Group</span><span class="crumb-sep">/</span><span>'+esc(sectionLabel)+'</span></p>'+body;
   updateCards();
 }
 async function go() {
