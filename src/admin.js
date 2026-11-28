@@ -46,6 +46,43 @@ function companiesPage(params) {
       `<div class="actions"><button class="btn">${edit ? 'Salvar alterações' : 'Cadastrar empresa'}</button>${edit ? '<a class="btn quiet" href="#empresas">Cancelar</a>' : ''}</div></form>` + (edit ? membersHtml(edit) : ''));
 }
 
+// Cadastro em lote: cola ou carrega uma planilha CSV com nome e e-mail e escolhe as empresas.
+function bulkPanel() {
+  const checks = data.companies.filter(company => company.active !== false).map(company => checkbox('company', ctx.esc(company.name), false, `value="${ctx.esc(company.id)}"`)).join('');
+  return panel('Cadastrar vários usuários de uma vez',
+    '<p class="sub">Cole uma pessoa por linha no formato <strong>nome;e-mail</strong> (aceita também vírgula ou tab) ou carregue um arquivo CSV exportado da planilha. Até 100 pessoas por vez. Todas entram como <strong>aluno</strong> nas empresas marcadas; quem já tem cadastro só ganha as empresas novas. Cada pessoa nova recebe o convite por e-mail.</p>' +
+    '<form class="admin-form" data-admin="lote">' +
+    `<fieldset class="panel" style="margin:1rem 0;padding:1rem;"><legend style="font-weight:600;padding:0 0.5rem;">Empresas das pessoas desta lista</legend><div class="checks">${checks || '<span class="sub">Cadastre uma empresa primeiro.</span>'}</div></fieldset>` +
+    field('Lista de pessoas', '<textarea name="list" id="bulk-text" rows="8" maxlength="60000" placeholder="Ana Souza;ana@empresa.com.br&#10;Bruno Lima;bruno@empresa.com.br"></textarea>') +
+    field('Ou carregue um arquivo CSV/TXT', '<input type="file" id="bulk-file" accept=".csv,.txt,text/csv,text/plain">') +
+    '<div class="actions"><button class="btn quiet" name="mode" value="conferir">Conferir a lista</button><button class="btn" name="mode" value="cadastrar">Cadastrar pessoas</button></div></form>' +
+    '<div id="bulk-results" aria-live="polite"></div>');
+}
+
+function bulkResultsHtml(result) {
+  const label = { novo: 'Será criado', existente: 'Já existe: ganha a empresa', criado: 'Criado', atualizado: 'Já existia: empresa adicionada', erro: 'Erro' };
+  const rows = result.results.map(row => `<tr><td>${row.line}</td><td>${ctx.esc(row.name)}<small>${ctx.esc(row.email)}</small></td><td><span class="pill ${row.status === 'erro' ? 'off' : row.status === 'criado' || row.status === 'novo' ? 'done' : 'doing'}">${label[row.status] ?? row.status}</span>${row.error ? `<small>${ctx.esc(row.error)}</small>` : ''}${row.status === 'criado' ? `<small>${row.invited ? 'Convite enviado' : 'Convite não enviado: use "Reenviar convite"'}</small>` : ''}</td></tr>`).join('');
+  const { created, updated, errors } = result.summary;
+  return `<h3>${result.dry_run ? 'Conferência (nada foi gravado)' : 'Resultado'}</h3><p class="sub">${created} ${result.dry_run ? 'novos' : 'criados'} · ${updated} já existiam · ${errors} com erro</p>` + table(['Linha', 'Pessoa', 'Situação'], rows, '');
+}
+
+async function submitBulk(element, submitter) {
+  const companyIds = element.querySelectorAll('input[name=company]:checked');
+  const dryRun = submitter?.value !== 'cadastrar';
+  const buttons = element.querySelectorAll('button');
+  buttons.forEach(button => { button.disabled = true; });
+  try {
+    const result = await ctx.api('admin/usuarios/lote', { company_ids: [...companyIds].map(box => box.value), text: element.querySelector('#bulk-text').value, dry_run: dryRun });
+    ctx.main.querySelector('#bulk-results').innerHTML = bulkResultsHtml(result);
+    ctx.flash(dryRun ? 'Lista conferida. Nada foi gravado ainda.' : `Cadastro concluído: ${result.summary.created} criados, ${result.summary.updated} atualizados, ${result.summary.errors} com erro.`, result.summary.errors && !dryRun ? 'error' : undefined);
+    if (!dryRun) data = await ctx.api('admin/overview');
+  } catch (error) {
+    ctx.flash(error.message, 'error');
+  } finally {
+    buttons.forEach(button => { button.disabled = false; });
+  }
+}
+
 function usersPage(params) {
   const edit = data.users.find(user => user.id === params.get('editar')) ?? null;
   const names = new Map(data.companies.map(company => [company.id, company.name]));
@@ -152,6 +189,7 @@ function usersPage(params) {
       </div>
     </section>
     <div id="novo-usuario-painel">${form}</div>
+    ${bulkPanel()}
   `;
 }
 
@@ -723,6 +761,7 @@ async function onSubmit(event) {
   const element = event.target.closest('form[data-admin]');
   if (!element) return;
   event.preventDefault();
+  if (element.dataset.admin === 'lote') { await submitBulk(element, event.submitter); return; }
   const [path, body, message] = request(element.dataset.admin, new FormData(element), element) ?? [];
   if (!path) return;
   if (['pergunta-remover', 'pergunta-video-remover'].includes(element.dataset.admin) && !window.confirm('Remover esta pergunta?')) return;
@@ -806,5 +845,11 @@ export function initAdmin(context) {
   ctx = context;
   ctx.main.addEventListener('submit', onSubmit);
   ctx.main.addEventListener('change', onTreeChange);
+  ctx.main.addEventListener('change', async event => { // arquivo CSV: o texto vai para a caixa, onde dá para conferir e corrigir
+    if (event.target.id !== 'bulk-file' || !event.target.files?.[0]) return;
+    const file = event.target.files[0];
+    if (file.size > 200000) { ctx.flash('O arquivo é grande demais. Divida em listas de até 100 pessoas.', 'error'); return; }
+    ctx.main.querySelector('#bulk-text').value = await file.text();
+  });
   ctx.main.addEventListener('input', onAdminInput);
 }

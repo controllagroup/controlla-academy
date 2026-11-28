@@ -108,6 +108,34 @@ export function validateUser(input = {}) {
   return ok({ email, name, role: normalizeRole(input.role), company_ids: [...new Set(ids)], active: flag(input.active) });
 }
 
+// Lista colada ou carregada de planilha: uma pessoa por linha ("nome;e-mail", em qualquer ordem; separador ;  , ou tab).
+// A primeira linha é ignorada se for cabeçalho (sem e-mail). Devolve { rows: [{ line, name, email }], errors: [{ line, error, raw }] }.
+export function parseUserList(input) {
+  const rows = [], errors = [], seen = new Set();
+  const lines = String(input ?? '').replace(/^\uFEFF/, '').split(/\r?\n/);
+  let first = true;
+  lines.forEach((raw, index) => {
+    const line = index + 1;
+    if (!raw.trim()) return;
+    const delimiter = raw.includes('\t') ? '\t' : raw.includes(';') ? ';' : ',';
+    const fields = raw.split(delimiter).map(field => field.trim().replace(/^"(.*)"$/, '$1').trim()).filter(Boolean);
+    const emailAt = fields.findIndex(field => field.includes('@'));
+    const wasFirst = first;
+    first = false;
+    if (wasFirst && emailAt === -1) return; // cabeçalho
+    const shown = raw.trim().slice(0, 80);
+    if (emailAt === -1) { errors.push({ line, raw: shown, error: 'Informe o e-mail da pessoa.' }); return; }
+    const email = normalizeEmail(fields[emailAt]);
+    const name = text(fields.find((_, position) => position !== emailAt) ?? '', 200);
+    if (!validEmail(email)) { errors.push({ line, raw: shown, error: 'E-mail inválido.' }); return; }
+    if (!name) { errors.push({ line, raw: shown, error: 'Informe o nome da pessoa junto com o e-mail.' }); return; }
+    if (seen.has(email)) { errors.push({ line, raw: shown, error: 'E-mail repetido na lista.' }); return; }
+    seen.add(email);
+    rows.push({ line, name, email });
+  });
+  return { rows, errors };
+}
+
 export function makeId(title, taken = new Set()) {
   const slug = String(title ?? '').normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
     .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40).replace(/-+$/, '') || 'item';

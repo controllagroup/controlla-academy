@@ -13,7 +13,7 @@ test('app.js mantém o cronômetro, o início da avaliação e a avaliação só
 });
 
 test('admin.js mantém os campos de tempo de resposta enviados ao servidor', () => {
-  for (const part of ["quiz_minutes: text('quiz_minutes')", "assessment_minutes: text('assessment_minutes')", 'name="quiz_minutes"', 'name="assessment_minutes"', 'deadline_', 'deadlines }']) {
+  for (const part of ["quiz_minutes: text('quiz_minutes')", "assessment_minutes: text('assessment_minutes')", 'name="quiz_minutes"', 'name="assessment_minutes"', 'deadline_', 'deadlines }', 'admin/usuarios/lote', 'bulk-file']) {
     assert.ok(admin.includes(part), part);
   }
 });

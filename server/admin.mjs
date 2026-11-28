@@ -3,9 +3,9 @@ import { importLegacy } from './migrate.mjs';
 import { normalizeEmail, validEmail } from './accounts.mjs';
 import { upsertUser } from './users.mjs';
 import { DETAIL_COLUMNS, OVERDUE_COLUMNS, QUALITY_COLUMNS, SUMMARY_COLUMNS, buildOverdue, buildQuality, buildReport, detailRows, overdueRows, qualityRows, summaryRows, toCsv } from './report.mjs';
-import { makeId, validateCompany, validateDeadlines, validateLesson, validateModule, validateQuestion, validateTrack, validateUser } from './validate.mjs';
+import { makeId, parseUserList, validateCompany, validateDeadlines, validateLesson, validateModule, validateQuestion, validateTrack, validateUser } from './validate.mjs';
 
-const MAX_BODY = 16384;
+const MAX_BODY = 65536;
 const json = (data, status = 200) => Response.json(data, { status, headers: { 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'private, no-store' } });
 const deny = (error, status = 400) => json({ error }, status);
 
@@ -108,6 +108,46 @@ route('POST', '/api/admin/usuarios', async (ctx, body) => {
     }
     return deny(error.message);
   }
+});
+
+// Cadastro em lote: cola/carrega uma lista "nome;e-mail" e a pessoa entra como usuário comum nas empresas escolhidas.
+// E-mail que já existe só ganha as empresas (papel e situação ficam como estão). Perfil de administrador nunca é dado em lote.
+const MAX_BULK = 100;
+route('POST', '/api/admin/usuarios/lote', async (ctx, body) => {
+  const ids = Array.isArray(body.company_ids) ? [...new Set(body.company_ids.map(String))] : [];
+  if (!ids.length || ids.length > 50) return deny('Escolha ao menos uma empresa.');
+  const known = new Set((await rows(ctx.db, 'companies')).map(company => company.id));
+  if (ids.some(id => !known.has(id))) return deny('Empresa inexistente.');
+  if (typeof body.text !== 'string' || !body.text.trim()) return deny('Cole a lista de pessoas (nome e e-mail, uma por linha).');
+  const { rows: people, errors } = parseUserList(body.text);
+  if (people.length + errors.length > MAX_BULK) return deny(`Envie no máximo ${MAX_BULK} pessoas por vez.`);
+  if (ctx.rateLimit && !(await ctx.rateLimit('bulk:' + ctx.user.id, 20, 60 * 60 * 1000))) return deny('Muitos cadastros em lote. Aguarde um pouco.', 429);
+  const dryRun = body.dry_run === true;
+
+  const results = errors.map(item => ({ line: item.line, name: '', email: item.raw, status: 'erro', error: item.error }));
+  const handle = async person => {
+    const base = { line: person.line, name: person.name, email: person.email };
+    try {
+      if (dryRun) {
+        let exists = true;
+        try { await ctx.auth.getUserByEmail(person.email); } catch (error) { if (error.code !== 'auth/user-not-found') throw error; exists = false; }
+        return { ...base, status: exists ? 'existente' : 'novo' };
+      }
+      const result = await upsertUser({ auth: ctx.auth, db: ctx.db }, { email: person.email, name: person.name, role: 'usuario', company_ids: ids, active: true }, ctx.user.id, { merge: true });
+      let invited = false;
+      if (result.created && ctx.sendInvite) {
+        try { await ctx.sendInvite(person.email); invited = true; } catch (error) { console.error('Convite não enviado:', error.message); }
+      }
+      return { ...base, status: result.created ? 'criado' : 'atualizado', invited };
+    } catch (error) {
+      if (error.code) console.error('Falha do Firebase no cadastro em lote:', error.code);
+      return { ...base, status: 'erro', error: error.code ? 'Não foi possível salvar no Firebase. Tente novamente.' : error.message };
+    }
+  };
+  for (let start = 0; start < people.length; start += 10) results.push(...await Promise.all(people.slice(start, start + 10).map(handle)));
+  results.sort((x, y) => x.line - y.line);
+  const count = (...statuses) => results.filter(row => statuses.includes(row.status)).length;
+  return json({ dry_run: dryRun, results, summary: { created: count('criado', 'novo'), updated: count('atualizado', 'existente'), errors: count('erro') } });
 });
 
 // Reemissão: o nome nos certificados é o da emissão; após corrigir o nome do perfil, o administrador o atualiza aqui.
