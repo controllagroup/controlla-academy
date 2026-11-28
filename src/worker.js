@@ -3,7 +3,8 @@ export const legacyCatalog = catalog;
 const assets = new Map([
   ['/', [html, 'text/html']],
   ['/style.css', [css, 'text/css']],
-  ['/app.js', [app, 'text/javascript']]
+  ['/app.js', [app, 'text/javascript']],
+  ['/admin.js', [adminJs, 'text/javascript']]
 ]);
 const securityHeaders = {
   'Cache-Control': 'private, no-store',
@@ -177,6 +178,7 @@ export default {
         headers:{'Content-Type':'image/png','Cache-Control':'private, max-age=86400','X-Content-Type-Options':'nosniff'}
       });
     }
+    if(url.pathname==='/admin.js'&&!user.manager)return deny('Disponível para administradores.',403);
     if(request.method==='GET'&&assets.has(url.pathname)){
       const [body,type]=assets.get(url.pathname);
       return new Response(body,{headers:{...securityHeaders,'Content-Type':type+'; charset=utf-8',

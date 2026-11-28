@@ -91,3 +91,11 @@ test('/api/team: usuário comum 403; administrador vê todos com empresas e cat�
   assert.deepEqual(body.companies, [{ id: 'alfa', name: 'Alfa' }]);
   assert.deepEqual(body.catalog.map(m => m.id), ['b1-2', 'b1-3']);
 });
+
+test('/admin.js só é entregue a administradores', async () => {
+  const db = createFakeDb(seed());
+  assert.equal((await call(db, user, 'GET', '/admin.js')).status, 403);
+  const ok = await call(db, admin, 'GET', '/admin.js');
+  assert.equal(ok.status, 200);
+  assert.match(ok.headers.get("content-type"), /javascript/);
+});

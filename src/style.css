@@ -14,3 +14,17 @@
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
 .chips em{font-style:normal;font-size:.75rem;color:#04155d;background:#e8edfb;border:1px solid #cfd8f3;padding:2px 8px;border-radius:999px}
 a.row{text-decoration:none}
+.admin-form{display:grid;gap:14px;max-width:620px}
+.admin-form label{display:grid;gap:6px;font-weight:500}
+.admin-form input:not([type=checkbox]),.admin-form select,.admin-form textarea{padding:10px;border:1px solid var(--line);border-radius:8px;background:#fff;color:inherit;font:inherit}
+.admin-form textarea{resize:vertical}
+.admin-form fieldset{border:1px solid var(--line);border-radius:9px;padding:12px}
+.admin-form h3{font-size:1.05rem}
+.admin-form h3 small{color:var(--muted);font-weight:400}
+.checks{display:flex;flex-wrap:wrap;gap:10px 22px}
+.admin-form label.check{display:flex;align-items:center;gap:8px;font-weight:400}
+.pill.off{color:#6b3a14;background:#fdebd9}
+td small{display:block;color:var(--muted)}
+.actions form{display:inline}
+.row.plain>span:first-child{flex:1;min-width:0}
+.row.plain .pill{flex:none}

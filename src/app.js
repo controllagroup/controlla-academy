@@ -20,6 +20,15 @@ const formatDate = value => value ? new Intl.DateTimeFormat('pt-BR',{dateStyle:'
 const route = () => location.hash.slice(1)||'inicio';
 let state, lessons, progress, team, currentLesson, busy = false, timer;
 let quiz = null, result = null;
+let adminBody = null, adminModule = null;
+const adminPages = ['empresas','usuarios','trilhas','liberacoes'];
+async function adminHtml(page,query) {
+  if (!adminModule) {
+    adminModule = await import('/admin.js');
+    adminModule.initAdmin({main,api,esc,flash,refresh:()=>go()});
+  }
+  return adminModule.adminPage(page,query);
+}
 let filter = '', track = '', teamModule = '', teamPerson = '', teamCompany = '';
 async function api(path,body) {
   const response = await fetch('/api/'+path,body===undefined?undefined:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
@@ -119,7 +128,7 @@ function render() {
   const [page,query]=route().split('?');
   const active=(page.startsWith('modulo/')||page.startsWith('avaliacao/'))?'catalogo':page;
   const links=[['inicio','Início','home'],['catalogo','Treinamentos','book'],['progresso','Meu progresso','chart']];
-  if (state.manager) links.push(['gestao','Painel','people']);
+  if (state.manager) links.push(['empresas','Empresas','people'],['usuarios','Usuários','people'],['trilhas','Trilhas','book'],['liberacoes','Liberações','check'],['gestao','Painel','chart']);
   nav.innerHTML=links.map(([id,label,symbol])=>'<a href="#'+id+'" '+(id===active?'aria-current="page"':'')+'>'+icon(symbol)+esc(label)+'</a>').join('');
   let body;
   if(page==='catalogo') body='<h1 class="page-title">Treinamentos</h1><p class="sub">Encontre aulas e materiais das suas trilhas.</p>'+catalogSection();
@@ -127,6 +136,7 @@ function render() {
   else if(page.startsWith('avaliacao/')) body=quizPage(page.split('/')[1]);
   else if(page==='progresso') body=myProgress();
   else if(page==='gestao') body=teamPage();
+  else if(adminPages.includes(page)&&state.manager) body=adminBody??'<p role="status">Carregando…</p>';
   else body=home();
   main.innerHTML='<p class="crumb">Controlla Group / Portal de treinamento</p>'+body;
   updateCards();
@@ -135,6 +145,7 @@ async function go() {
   if(!state)return;
   if(dialog.open)dialog.close();
   team=null;
+  adminBody=null;
   quiz=null;
   result=null;
   render();
@@ -150,6 +161,11 @@ async function go() {
   if(route()==='gestao'&&state.manager) {
     try { team=await api('team');if(route()==='gestao')render(); }
     catch(error) { if(route()==='gestao')main.innerHTML=blank(error.message); }
+  }
+  const adminRoute=route(), [adminPage,adminQuery]=adminRoute.split('?');
+  if(adminPages.includes(adminPage)&&state.manager) {
+    try { const html=await adminHtml(adminPage,adminQuery||'');if(route()===adminRoute){adminBody=html;render();} }
+    catch(error) { if(route()===adminRoute)main.innerHTML=blank(error.message); }
   }
 }
 function lessonActions(item) {
@@ -200,6 +216,7 @@ main.addEventListener('click',async event=>{
   if(lesson)await openLesson(lesson.dataset.lesson);
 });
 main.addEventListener('submit',async event=>{
+  if(event.target.dataset.admin)return;
   event.preventDefault();
   const form=event.target, fields=new FormData(form), submit=form.querySelector('button');
   submit.disabled=true;
