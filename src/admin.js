@@ -19,10 +19,12 @@ function migrationBanner() {
     return '<details class="panel section"><summary><strong>Manutenção do catálogo</strong></summary><p class="sub">Reaplica a importação do catálogo antigo: só acrescenta o que falta (trilhas, módulos e certificados antigos no cadastro público) e corrige trilhas importadas antes. Use Simular primeiro.</p>' +
       '<div class="actions"><form data-admin="migrar" data-simular="1"><button class="btn quiet">Simular</button></form><form data-admin="migrar"><button class="btn quiet">Aplicar importação</button></form></div></details>';
   }
-  return panel('Importar o catálogo atual',
-    '<p class="sub">O catálogo antigo ainda está em uso por todos. Importe-o para criar a empresa Controlla, a trilha SAP Business One e vincular as contas existentes. A importação só acrescenta dados e pode ser repetida. Use "Simular" para ver o que seria feito.</p>' +
+  const total = Object.keys(data.legacy_questions ?? {}).length;
+  return '<section class="panel section alert"><h2>Seus treinamentos atuais ainda não foram importados</h2>' +
+    `<p>${total ? `Os ${total} treinamentos que as pessoas já veem no portal` : 'Os treinamentos que as pessoas já veem no portal'} ainda estão no catálogo antigo, por isso não aparecem aqui para você editar, vincular a trilhas ou liberar a empresas. ` +
+    'Clique em <strong>Importar catálogo atual</strong>: o sistema cria a empresa Controlla, as trilhas "SAP Business One" e "Especializações" com todos os treinamentos e aulas, e vincula as contas existentes. A importação só acrescenta dados, não muda o que as pessoas veem e pode ser repetida. Use "Simular" para ver os números antes.</p>' +
     '<div class="actions"><form data-admin="migrar" data-simular="1"><button class="btn quiet">Simular</button></form>' +
-    '<form data-admin="migrar"><button class="btn">Importar catálogo atual</button></form></div>');
+    '<form data-admin="migrar"><button class="btn">Importar catálogo atual</button></form></div></section>';
 }
 
 const membersOf = company => data.users.filter(user => (user.company_ids ?? []).includes(company.id));
@@ -36,7 +38,7 @@ const membersHtml = company => {
 function companiesPage(params) {
   const edit = data.companies.find(company => company.id === params.get('editar')) ?? null;
   const rows = data.companies.map(company => `<tr><td><strong>${ctx.esc(company.name)}</strong></td><td>${typeLabel(company.type)}</td><td>${statusPill(company.active)}</td><td>${(company.track_ids ?? []).length}</td><td>${membersOf(company).length}</td><td><a class="btn quiet" href="#empresas?editar=${ctx.esc(company.id)}">Editar</a></td></tr>`).join('');
-  return '<h1 class="page-title">Empresas</h1><p class="sub">Clientes e a própria Controlla. Empresas externas só recebem trilhas externas ou mistas.</p>' + migrationBanner() +
+  return '<h1 class="page-title">Empresas</h1><p class="sub">Clientes e a própria Controlla. Empresas externas só recebem trilhas externas ou mistas.</p>' +
     panel('Empresas cadastradas', table(['Empresa', 'Tipo', 'Situação', 'Trilhas liberadas', 'Usuários', ''], rows, 'Nenhuma empresa cadastrada.')) +
     panel(edit ? 'Editar empresa' : 'Nova empresa',
       `<form class="admin-form" data-admin="empresa">${edit ? hidden('id', edit.id) : ''}` +
@@ -187,7 +189,7 @@ function releasesPage() {
     }).join('');
     return `<form class="panel admin-form" data-admin="liberacao" data-company="${ctx.esc(company.id)}"><h3>${ctx.esc(company.name)} <small>${typeLabel(company.type)}${company.active ? '' : ' · inativa'}</small></h3><div class="tree">${tree || '<span class="sub">Cadastre uma trilha primeiro.</span>'}</div><p class="sub">Marque a trilha para liberar; desmarque treinamentos ou aulas que esta empresa não deve ver.</p><div class="actions"><button class="btn">Salvar liberações</button></div></form>`;
   }).join('');
-  return '<h1 class="page-title">Liberações</h1><p class="sub">Escolha o que cada empresa pode ver: trilhas inteiras ou só alguns treinamentos e aulas. Trilhas internas só podem ser liberadas a empresas internas.</p>' + migrationBanner() +
+  return '<h1 class="page-title">Liberações</h1><p class="sub">Escolha o que cada empresa pode ver: trilhas inteiras ou só alguns treinamentos e aulas. Trilhas internas só podem ser liberadas a empresas internas.</p>' +
     (cards || '<p class="empty">Cadastre uma empresa primeiro.</p>');
 }
 
@@ -195,7 +197,7 @@ const pages = { empresas: companiesPage, usuarios: usersPage, trilhas: tracksPag
 
 export async function adminPage(section, query = '') {
   data = await ctx.api('admin/overview');
-  return pages[section](new URLSearchParams(query));
+  return migrationBanner() + pages[section](new URLSearchParams(query));
 }
 
 const number = value => { const n = parseInt(value, 10); return Number.isInteger(n) && n >= 0 ? n : 0; };
@@ -243,7 +245,7 @@ async function onSubmit(event) {
     const result = await ctx.api(path, body);
     const note = element.dataset.admin === 'usuario' && result.created ? (result.invited ? ' Convite enviado por e-mail.' : ' Não foi possível enviar o convite; use "Reenviar convite".') : '';
     const summary = element.dataset.admin === 'migrar'
-      ? `${body.simular ? 'Simulação' : 'Importação concluída'}: ${result.tracks} trilhas, ${result.modules} módulos, ${result.moved} módulos movidos de trilha, ${result.certificates} certificados antigos e ${result.accounts} contas ${body.simular ? 'seriam' : 'foram'} acrescentados.`
+      ? `${body.simular ? 'Simulação' : 'Importação concluída'}: ${result.tracks} trilhas, ${result.modules} treinamentos, ${result.moved} treinamentos movidos de trilha, ${result.certificates} certificados antigos e ${result.accounts} contas ${body.simular ? 'seriam' : 'foram'} acrescentados.`
       : element.dataset.admin === 'certificado-nome' ? `${result.updated} certificado(s) atualizado(s) com o nome atual.` : null;
     ctx.flash(summary ?? (message + note));
     // Depois de criar, abre o que foi criado para continuar o cadastro (aulas, perguntas, treinamentos da trilha).

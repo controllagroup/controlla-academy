@@ -23,7 +23,8 @@ const db = createFakeDb({
   modules: { 'demo-mod': { track_id: 'demo', title: 'Primeiros passos', active: true, order: 0, lessons: [
     { id: 'demo-a1', title: 'Introdução', description: 'Vídeo de exemplo', url: 'https://youtu.be/UrP9RoujCHY', video: 'UrP9RoujCHY', type: 'video', active: true, order: 0 }] } }
 });
-await importLegacy({ db, legacyCatalog, now: new Date().toISOString() });
+// --nao-migrado reproduz a produção antes do botão "Importar catálogo atual" ser usado.
+if (!process.argv.includes('--nao-migrado')) await importLegacy({ db, legacyCatalog, now: new Date().toISOString() });
 await db.collection('learners').doc('u-duas').collection('assessments').doc('b1-2').set({
   certificate_id: '3f2a9c1e-5b7d-4e8a-9c21-7d4e5f6a8b90', certified_score: 5, certified_at: new Date().toISOString(), certificate_name: 'Carla Souza', best_score: 5
 });

@@ -4,7 +4,8 @@
     "build": "node scripts/build.mjs",
     "conta": "node --env-file=.env scripts/create-account.mjs",
     "test": "node scripts/build.mjs && node --test test/*.test.mjs",
-    "dev": "npm run build && node scripts/dev.mjs"
+    "dev": "npm run build && node scripts/dev.mjs",
+    "dev:nao-migrado": "npm run build && node scripts/dev.mjs --nao-migrado"
   },
   "engines": {
     "node": "24.x"
