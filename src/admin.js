@@ -123,7 +123,7 @@ function lessonQuizPanel(module, lesson, editId, base) {
     ? `<h3>O que as pessoas disseram sobre este vídeo</h3><ul class="members">${quality.comments.map(item => `<li>${ctx.esc(item.user)} (${item.stars}★): ${ctx.esc(item.comment)}</li>`).join('')}</ul>` : '';
   return panel(`Quiz deste vídeo: ${ctx.esc(lesson.title)}`,
       '<p class="sub">Perguntas rápidas que a pessoa responde depois de concluir o vídeo. O sistema guarda o percentual de acerto de cada pessoa (primeira tentativa, melhor e última) e mostra a média no Painel. Até 10 perguntas.</p>' +
-      (quality ? `<p class="sub">Nota média: <strong>${quality.average ?? '—'}★</strong> (${quality.ratings} avaliações) · acerto médio no quiz: <strong>${quality.quizFirstAverage ?? '—'}${quality.quizTakers ? '%' : ''}</strong> (${quality.quizTakers} pessoas)</p>` : '') +
+      (quality ? `<p class="sub">Nota média: <strong>${quality.average ?? '—'}★</strong> (${quality.ratings} ${quality.ratings === 1 ? 'avaliação' : 'avaliações'}) · acerto médio no quiz: <strong>${quality.quizFirstAverage ?? '—'}${quality.quizTakers ? '%' : ''}</strong> (${quality.quizTakers} ${quality.quizTakers === 1 ? 'pessoa' : 'pessoas'})</p>` : '') +
       (rows ? table(['Pergunta', ''], rows, '') : '<p class="sub">Este vídeo ainda não tem quiz.</p>') + comments) +
     panel(edit ? 'Editar pergunta do vídeo' : 'Nova pergunta do vídeo',
       `<form class="admin-form" data-admin="pergunta-video">${hidden('module_id', module.id)}${hidden('lesson_id', lesson.id)}${edit ? hidden('id', edit.id) : ''}` +
