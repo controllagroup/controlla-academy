@@ -1,5 +1,5 @@
 import { formatDuration, watchSummary } from '/watch-core.js';
-import { ratingHtml, quizBlockHtml, quizFormHtml, quizResultHtml, STAR_LABELS } from '/feedback.js';
+import { ratingHtml, quizBlockHtml, quizFormHtml, quizResultHtml, clockText, timerHtml, minutesLabel, STAR_LABELS } from '/feedback.js';
 const main = document.querySelector('#main');
 const nav = document.querySelector('#nav');
 const dialog = document.querySelector('#lesson');
@@ -35,7 +35,20 @@ nav.addEventListener('click',event=>{if(event.target.closest('a'))setMenu(false)
 addEventListener('keydown',event=>{if(event.key==='Escape')setMenu(false);});
 matchMedia('(min-width:901px)').addEventListener('change',event=>{if(event.matches)setMenu(false);});
 let state, lessons, progress, team, currentLesson, busy = false, timer;
-let quiz = null, result = null;
+let quiz = null, result = null, quizRun = null, quizTimer = null;
+// Cronômetro do quiz: atualiza o relógio a cada segundo e chama onZero quando o tempo acaba.
+function stopQuizTimer() { clearInterval(quizTimer); quizTimer = null; }
+function runQuizTimer(seconds, onZero) {
+  stopQuizTimer();
+  const deadline = Date.now() + seconds * 1000;
+  const tick = () => {
+    const left = Math.ceil((deadline - Date.now()) / 1000);
+    const clock = document.querySelector('#quiz-timer strong');
+    if (clock) { clock.textContent = clockText(left); clock.parentElement.classList.toggle('low', left <= 30); }
+    if (left <= 0) { stopQuizTimer(); onZero(); }
+  };
+  quizTimer = setInterval(tick, 1000);
+}
 let adminBody = null, adminModule = null, watcher = null, watchByLesson = new Map(), playerSeq = 0, ratingMap = new Map(), quizMap = new Map(), draftStars = 0;
 const adminPages = ['empresas','usuarios','trilhas','cadastro','liberacoes'];
 async function adminHtml(page,query) {
@@ -111,12 +124,16 @@ function home() {
   const next=lessons.find(item=>item.id===latest?.lesson_id)||lessons.find(item=>!progress.get(item.id)?.completed_at);
   return '<section class="hero"><div><span class="eyebrow">Treinamento</span><h1>Controlla Academy</h1><p>Aprenda no seu ritmo e acompanhe seu progresso nas trilhas liberadas para você.</p>'+(next?'<button class="btn" data-lesson="'+esc(next.id)+'">'+icon('play')+(progress.size?'Continuar treinamento':'Começar treinamento')+'</button>':'<a class="btn" href="#catalogo">Revisar módulos</a>')+'</div></section><div class="stats">'+stat('Módulos',state.catalog.length,'book')+stat('Vídeos',lessons.filter(item=>item.type==='video').length,'play')+stat('Conteúdos concluídos',completed(lessons),'check')+'</div>'+catalogSection();
 }
+function allVideosDone(group) {
+  const videos=group.lessons.filter(item=>item.type==='video');
+  return videos.length>0&&videos.every(item=>progress.get(item.id)?.completed_at);
+}
 function modulePage(id,query) {
   const group=state.catalog.find(item=>item.id===id);
   if (!group) return blank('Módulo indisponível.');
   const normalize=value=>value.normalize('NFD').replace(/\p{Diacritic}/gu,'').toLowerCase();
   const matches=query&&!normalize(group.title).includes(normalize(query))?group.lessons.filter(item=>normalize(item.title+' '+item.description).includes(normalize(query))):[];
-  return '<a class="btn quiet" href="#catalogo">Todos os módulos</a><section class="section"><h1 class="page-title">'+esc(group.title)+'</h1><p class="sub">'+completed(group.lessons)+' de '+group.lessons.length+' conteúdos concluídos</p>'+(matches.length?'<h2 class="section">Resultados de busca</h2>'+rows(matches)+'<h2 class="section">Todas as aulas</h2>':'')+rows(group.lessons)+'</section>'+(group.has_assessment?'<section class="panel section"><h2>Avaliação do módulo</h2><p class="sub">Responda às '+group.question_count+' perguntas após concluir os vídeos. Com 80% de acertos ou mais, você recebe o certificado.</p><div class="actions"><a class="btn" href="#avaliacao/'+esc(group.id)+'">Abrir avaliação</a></div></section>':'')+'';
+  return '<a class="btn quiet" href="#catalogo">Todos os módulos</a><section class="section"><h1 class="page-title">'+esc(group.title)+'</h1><p class="sub">'+completed(group.lessons)+' de '+group.lessons.length+' conteúdos concluídos</p>'+(matches.length?'<h2 class="section">Resultados de busca</h2>'+rows(matches)+'<h2 class="section">Todas as aulas</h2>':'')+rows(group.lessons)+'</section>'+(group.has_assessment&&allVideosDone(group)?'<section class="panel section"><h2>Avaliação do módulo</h2><p class="sub">Responda às '+group.question_count+' perguntas. Com 80% de acertos ou mais, você recebe o certificado.'+(group.assessment_minutes?' Você terá <strong>'+minutesLabel(group.assessment_minutes)+'</strong> para responder depois de começar.':'')+'</p><div class="actions"><a class="btn" href="#avaliacao/'+esc(group.id)+'">Abrir avaliação</a></div></section>':'')+'';
 }
 function quizPage(id) {
   const group=state.catalog.find(item=>item.id===id);
@@ -127,7 +144,10 @@ function quizPage(id) {
   if (quiz.unavailable) return start+'<p class="sub">Este módulo ainda não tem avaliação.</p></section>';
   if (quiz.certified) return start+score+'<p class="sub">Seu certificado de aproveitamento está disponível.</p><div class="actions"><a class="btn" href="/api/certificados/'+id+'" target="_blank" rel="noopener">Abrir certificado</a></div></section>';
   if (!quiz.ready) return start+'<p class="sub">Marque todos os vídeos do módulo como concluídos para liberar a avaliação.</p></section>';
-  return start+score+'<p class="sub">Selecione uma alternativa por pergunta. A aprovação exige pelo menos 80% de acertos.</p><form class="quiz-form" id="quiz-form" data-module="'+id+'">'+quiz.questions.map((item,index)=>'<fieldset class="panel"><legend>'+esc((index+1)+'. '+item.question)+'</legend>'+item.options.map((option,value)=>'<label><input type="radio" name="q'+index+'" value="'+value+'" required> '+esc(option)+'</label>').join('')+'</fieldset>').join('')+'<button class="btn">Enviar respostas</button></form></section>';
+  const timed=(quiz.time_limit_minutes||0)>0;
+  if (timed&&!quizRun) return start+score+'<p class="sub">A avaliação tem <strong>'+minutesLabel(quiz.time_limit_minutes)+'</strong> para responder, contados a partir do clique em "Começar". Se o tempo acabar, as respostas marcadas até ali são enviadas.</p><div class="actions"><button class="btn" id="start-assessment" data-module="'+id+'">Começar a avaliação</button></div></section>';
+  const questions=timed?quizRun.questions:quiz.questions;
+  return start+score+'<p class="sub">Selecione uma alternativa por pergunta. A aprovação exige pelo menos 80% de acertos.</p><form class="quiz-form" id="quiz-form" data-module="'+id+'">'+(timed?timerHtml(quizRun.seconds):'')+questions.map((item,index)=>'<fieldset class="panel"><legend>'+esc((index+1)+'. '+item.question)+'</legend>'+item.options.map((option,value)=>'<label><input type="radio" name="q'+index+'" value="'+value+'" required> '+esc(option)+'</label>').join('')+'</fieldset>').join('')+'<button class="btn">Enviar respostas</button></form></section>';
 }
 function historySection() {
   if(!state.history?.length)return '';
@@ -236,6 +256,8 @@ async function go() {
   adminBody=null;
   quiz=null;
   result=null;
+  quizRun=null;
+  stopQuizTimer();
   render();
   window.scrollTo({top:0});
   const assessmentRoute = route();
@@ -319,10 +341,10 @@ function refreshLesson(item) {
   complete.disabled=busy;
   complete.innerHTML=icon('check')+(progress.get(item.id)?.completed_at?'Desmarcar conclusão':'Marcar como concluído');
 }
-dialog.addEventListener('close',()=>{watcher?.stop();watcher=null;currentLesson=null;dialog.innerHTML='';});
+dialog.addEventListener('close',()=>{stopQuizTimer();watcher?.stop();watcher=null;currentLesson=null;dialog.innerHTML='';});
 const quizBlockFor = item => {
   item.quizCompleted=Boolean(progress.get(item.id)?.completed_at);
-  return quizBlockHtml({count:item.quiz_count||0,completed:item.quizCompleted,stats:quizMap.get(item.id)});
+  return quizBlockHtml({count:item.quiz_count||0,completed:item.quizCompleted,stats:quizMap.get(item.id),minutes:item.quiz_minutes||0});
 };
 function paintStars(value) {
   draftStars=value;
@@ -344,11 +366,17 @@ async function sendRating() {
 async function openQuiz() {
   const item=currentLesson;
   try {
-    const data=await api('quiz-video/'+item.id);
-    if(!data.ready){flash('Conclua o vídeo para liberar o quiz.','error');return;}
+    const timed=(item.quiz_minutes||0)>0;
+    const data=timed?await api('quiz-video/'+item.id+'/iniciar',{}):await api('quiz-video/'+item.id);
+    if(currentLesson!==item||!dialog.open)return;
+    if(!timed&&!data.ready){flash('Conclua o vídeo para liberar o quiz.','error');return;}
     const area=dialog.querySelector('#quiz-area');
-    area.innerHTML=quizFormHtml(data.questions);
+    area.innerHTML=quizFormHtml(data.questions,timed?data.seconds:0);
     area.scrollIntoView({block:'nearest',behavior:'smooth'});
+    if(timed)runQuizTimer(data.seconds,()=>{
+      const form=dialog.querySelector('#video-quiz');
+      if(form){flash('O tempo acabou. Enviando as respostas marcadas…','error');form.noValidate=true;form.requestSubmit();}
+    });
   } catch(error) { flash(error.message,'error'); }
 }
 dialog.addEventListener('submit',async event=>{
@@ -357,11 +385,19 @@ dialog.addEventListener('submit',async event=>{
   const item=currentLesson, form=event.target, fields=new FormData(form), button=form.querySelector('button');
   button.disabled=true;
   try {
-    const answers=Array.from({length:form.querySelectorAll('fieldset').length},(_,index)=>Number(fields.get('q'+index)));
+    const answers=Array.from({length:form.querySelectorAll('fieldset').length},(_,index)=>fields.has('q'+index)?Number(fields.get('q'+index)):null);
     const result=await api('quiz-video/'+item.id,{answers});
+    stopQuizTimer();
     quizMap.set(item.id,result.stats);
+    if(currentLesson!==item||!dialog.open)return;
     dialog.querySelector('#quiz-area').innerHTML=quizResultHtml(result);
-  } catch(error) { flash(error.message,'error');button.disabled=false; }
+  } catch(error) {
+    if(currentLesson!==item||!dialog.open)return;
+    flash(error.message,'error');
+    // Prazo vencido ou quiz não iniciado: volta para o botão de começar.
+    if(/Comece de novo|Começar/.test(error.message)){stopQuizTimer();dialog.querySelector('#quiz-area').innerHTML='';}
+    else button.disabled=false;
+  }
 });
 dialog.addEventListener('click',async event=>{
   const star=event.target.closest('.star');
@@ -390,6 +426,23 @@ main.addEventListener('change',event=>{
   }
 });
 main.addEventListener('click',async event=>{
+  const begin=event.target.closest('#start-assessment');
+  if(begin){
+    const id=begin.dataset.module;
+    begin.disabled=true;
+    try {
+      const data=await api('avaliacoes/'+id+'/iniciar',{});
+      if(route()!=='avaliacao/'+id)return;
+      quizRun={questions:data.questions,seconds:data.seconds};
+      result=null;
+      render();
+      runQuizTimer(data.seconds,()=>{
+        const form=main.querySelector('#quiz-form');
+        if(form){flash('O tempo acabou. Enviando as respostas marcadas…','error');form.noValidate=true;form.requestSubmit();}
+      });
+    } catch(error) { flash(error.message,'error');begin.disabled=false; }
+    return;
+  }
   const lesson=event.target.closest('[data-lesson]');
   if(lesson)await openLesson(lesson.dataset.lesson);
 });
@@ -415,8 +468,16 @@ main.addEventListener('submit',async event=>{
     }
     if(form.id==='quiz-form'){
       const id=form.dataset.module;
-      const response=await api('avaliacoes/'+id,{answers:Array.from({length:quiz.questions.length},(_,i)=>fields.has('q'+i)?Number(fields.get('q'+i)):null)});
+      const count=quizRun?quizRun.questions.length:quiz.questions.length;
+      let response;
+      try { response=await api('avaliacoes/'+id,{answers:Array.from({length:count},(_,i)=>fields.has('q'+i)?Number(fields.get('q'+i)):null)}); }
+      catch(error) {
+        if(quizRun&&/Comece de novo|Começar/.test(error.message)&&route()==='avaliacao/'+id){stopQuizTimer();quizRun=null;render();}
+        throw error;
+      }
+      stopQuizTimer();
       if(route()==='avaliacao/'+id){
+        quizRun=null;
         result=response;
         if(response.passed)quiz={...quiz,certified:true};
         render();

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ratingHtml, quizBlockHtml, quizFormHtml, quizResultHtml } from '../src/feedback.js';
+import { ratingHtml, quizBlockHtml, quizFormHtml, quizResultHtml, clockText, timerHtml } from '../src/feedback.js';
 
 test('estrelas: cinco botões; as até a nota ficam marcadas; comentário escapado', () => {
   const html = ratingHtml({ stars: 3, comment: 'Ótimo <b>vídeo</b> & "bom"' });
@@ -19,10 +19,8 @@ test('estrelas: sem nota, nenhuma marcada e mensagem de convite', () => {
   assert.ok(html.includes('O que você achou deste vídeo?'));
 });
 
-test('bloco do quiz: bloqueado até concluir o vídeo; liberado mostra o botão e o histórico da pessoa', () => {
-  const locked = quizBlockHtml({ count: 5, completed: false, stats: null });
-  assert.ok(locked.includes('Conclua o vídeo'));
-  assert.equal(locked.includes('id="open-quiz"'), false);
+test('bloco do quiz: não aparece até concluir o vídeo; liberado mostra o botão e o histórico da pessoa', () => {
+  assert.equal(quizBlockHtml({ count: 5, completed: false, stats: null }), '');
   const open = quizBlockHtml({ count: 5, completed: true, stats: { attempts: 3, first_percent: 20, best_percent: 100, last_percent: 80 } });
   assert.ok(open.includes('id="open-quiz"'));
   assert.ok(open.includes('5 perguntas'));
@@ -47,4 +45,23 @@ test('resultado do quiz: percentual, quais acertou e o histórico, sem revelar a
   assert.equal((html.match(/class="ok"/g) ?? []).length, 3);
   assert.equal((html.match(/class="no"/g) ?? []).length, 2);
   assert.ok(html.includes('id="retry-quiz"'));
+});
+
+test('bloco do quiz com tempo: avisa o limite e o botão vira "Começar"', () => {
+  const html = quizBlockHtml({ count: 3, completed: true, stats: null, minutes: 5 });
+  assert.ok(html.includes('5 minutos'));
+  assert.ok(html.includes('Começar o quiz'));
+  assert.ok(quizBlockHtml({ count: 3, completed: true, stats: null, minutes: 1 }).includes('1 minuto'));
+  assert.equal(quizBlockHtml({ count: 3, completed: true, stats: null, minutes: 0 }).includes('minuto'), false);
+});
+
+test('cronômetro: formata mm:ss e só aparece no quiz com tempo', () => {
+  assert.equal(clockText(300), '5:00');
+  assert.equal(clockText(65), '1:05');
+  assert.equal(clockText(-3), '0:00');
+  assert.equal(clockText(3725), '1:02:05');
+  assert.ok(timerHtml(120).includes('id="quiz-timer"') && timerHtml(120).includes('2:00'));
+  assert.equal(timerHtml(0), '');
+  assert.ok(quizFormHtml([{ question: 'P?', options: ['a', 'b'] }], 90).includes('id="quiz-timer"'));
+  assert.equal(quizFormHtml([{ question: 'P?', options: ['a', 'b'] }]).includes('quiz-timer'), false);
 });

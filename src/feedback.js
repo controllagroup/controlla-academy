@@ -20,20 +20,31 @@ const history = stats => (stats?.attempts
   ? `<p class="sub">Seu acerto: primeira tentativa <strong>${stats.first_percent}%</strong> · melhor <strong>${stats.best_percent}%</strong> · última <strong>${stats.last_percent}%</strong> · ${stats.attempts} ${stats.attempts === 1 ? 'tentativa' : 'tentativas'}.</p>`
   : '');
 
-// Bloco do quiz: bloqueado até concluir o vídeo.
-export function quizBlockHtml({ count, completed, stats }) {
-  if (!count) return '';
+// Relógio do cronômetro: m:ss (ou h:mm:ss).
+export function clockText(totalSeconds) {
+  const seconds = Math.max(0, Math.floor(totalSeconds));
+  const h = Math.floor(seconds / 3600), m = Math.floor((seconds % 3600) / 60), s = seconds % 60;
+  return h ? `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}` : `${m}:${String(s).padStart(2, '0')}`;
+}
+export const timerHtml = seconds => (seconds > 0
+  ? `<p class="quiz-timer" id="quiz-timer" role="timer" aria-live="off">Tempo restante: <strong>${clockText(seconds)}</strong></p>` : '');
+export const minutesLabel = minutes => `${minutes} ${minutes === 1 ? 'minuto' : 'minutos'}`;
+
+// Bloco do quiz: só aparece depois de concluir o vídeo (antes disso não existe na tela).
+export function quizBlockHtml({ count, completed, stats, minutes = 0 }) {
+  if (!count || !completed) return '';
   const label = `${count} ${count === 1 ? 'pergunta' : 'perguntas'}`;
+  const timed = minutes > 0;
   return `<section class="feedback" aria-labelledby="quiz-title"><h3 id="quiz-title">Quiz do vídeo</h3>` +
-    (completed
-      ? `<p class="sub">Teste o que você aprendeu (${label}). Você pode refazer; guardamos a primeira tentativa e a melhor.</p>${history(stats)}<div class="actions"><button type="button" class="btn" id="open-quiz">${stats?.attempts ? 'Refazer o quiz' : 'Responder ao quiz'}</button></div>`
-      : `<p class="sub">Conclua o vídeo para liberar o quiz (${label}).</p>`) +
+    `<p class="sub">Teste o que você aprendeu (${label}). Você pode refazer; guardamos a primeira tentativa e a melhor.` +
+    `${timed ? ` Você terá <strong>${minutesLabel(minutes)}</strong> para responder depois de começar.` : ''}</p>${history(stats)}` +
+    `<div class="actions"><button type="button" class="btn" id="open-quiz">${timed ? 'Começar o quiz' : stats?.attempts ? 'Refazer o quiz' : 'Responder ao quiz'}</button></div>` +
     '<div id="quiz-area"></div></section>';
 }
 
 // Formulário: uma pergunta por bloco, alternativas em rádio.
-export function quizFormHtml(questions) {
-  return '<form id="video-quiz" class="quiz-form">' + questions.map((item, index) =>
+export function quizFormHtml(questions, seconds = 0) {
+  return '<form id="video-quiz" class="quiz-form">' + timerHtml(seconds) + questions.map((item, index) =>
     `<fieldset class="panel"><legend>${index + 1}. ${esc(item.question)}</legend>` +
     item.options.map((option, value) => `<label><input type="radio" name="q${index}" value="${value}" required> ${esc(option)}</label>`).join('') + '</fieldset>').join('') +
     '<div class="actions"><button class="btn">Enviar respostas</button></div></form>';

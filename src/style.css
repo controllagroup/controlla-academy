@@ -1431,3 +1431,7 @@ form {
 .marks{display:flex;flex-wrap:wrap;gap:8px 14px;list-style:none;padding:0;margin:8px 0}
 .marks .ok{color:#137556;font-weight:600}
 .marks .no{color:#9a1c1c;font-weight:600}
+
+/* Cronômetro do quiz com tempo */
+.quiz-timer{position:sticky;top:8px;z-index:2;display:inline-block;margin:0 0 10px;padding:8px 14px;border-radius:999px;background:#eef6ff;border:1px solid var(--line);font-size:1.05rem}
+.quiz-timer.low{background:#fdecec;color:#9a1c1c;border-color:#e3a5a5}
