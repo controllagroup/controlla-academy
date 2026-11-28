@@ -1,0 +1,85 @@
+import { randomInt } from 'node:crypto';
+import { normalizeEmail, validEmail } from './accounts.mjs';
+import { normalizeRole } from './access.mjs';
+
+const ok = value => ({ ok: true, value });
+const fail = error => ({ ok: false, error });
+const text = (value, max) => String(value ?? '').trim().slice(0, max + 1);
+const ID = /^[a-z0-9-]+$/;
+const YOUTUBE_HOSTS = new Set(['youtu.be', 'youtube.com', 'www.youtube.com']);
+
+function parseHttpsUrl(raw) {
+  try {
+    const url = new URL(String(raw ?? '').trim());
+    if (url.protocol !== 'https:' || url.username || url.password || url.port) return null;
+    return url;
+  } catch { return null; }
+}
+
+function videoIdFromUrl(url) {
+  const id = url.hostname === 'youtu.be' ? url.pathname.slice(1) : url.searchParams.get('v');
+  return /^[\w-]{11}$/.test(id ?? '') ? id : null;
+}
+
+const flag = value => value === undefined ? true : Boolean(value);
+const order = value => Number.isInteger(value) && value >= 0 ? value : 0;
+
+export function validateCompany(input = {}) {
+  const name = text(input.name, 120);
+  if (!name || name.length > 120) return fail('Informe o nome da empresa (até 120 caracteres).');
+  if (!['interna', 'externa'].includes(input.type)) return fail('O tipo da empresa deve ser interna ou externa.');
+  return ok({ name, type: input.type, active: flag(input.active) });
+}
+
+export function validateTrack(input = {}) {
+  const title = text(input.title, 120), description = text(input.description, 500);
+  if (!title || title.length > 120) return fail('Informe o título da trilha (até 120 caracteres).');
+  if (description.length > 500) return fail('A descrição da trilha aceita até 500 caracteres.');
+  if (!['interna', 'externa', 'mista'].includes(input.classification)) return fail('A classificação deve ser interna, externa ou mista.');
+  return ok({ title, description, classification: input.classification, active: flag(input.active), order: order(input.order) });
+}
+
+export function validateModule(input = {}) {
+  const title = text(input.title, 120);
+  if (!title || title.length > 120) return fail('Informe o título do módulo (até 120 caracteres).');
+  if (!ID.test(input.track_id ?? '')) return fail('Trilha inválida.');
+  return ok({ track_id: input.track_id, title, active: flag(input.active), order: order(input.order) });
+}
+
+export function validateLesson(input = {}) {
+  const title = text(input.title, 200), description = text(input.description, 1000);
+  if (!title || title.length > 200) return fail('Informe o título da aula (até 200 caracteres).');
+  if (description.length > 1000) return fail('A descrição da aula aceita até 1000 caracteres.');
+  if (!['video', 'material'].includes(input.type)) return fail('O tipo da aula deve ser vídeo ou material.');
+  const url = parseHttpsUrl(input.url);
+  if (!url) return fail('Informe um link https válido, sem usuário, senha ou porta.');
+  let video = '';
+  if (input.type === 'video') {
+    if (!YOUTUBE_HOSTS.has(url.hostname)) return fail('Vídeos devem ser links do YouTube.');
+    video = videoIdFromUrl(url);
+    if (!video) return fail('Não foi possível identificar o vídeo no link do YouTube.');
+  } else if (url.hostname !== 'drive.google.com') {
+    return fail('Materiais devem ser links do Google Drive.');
+  }
+  return ok({ title, description, url: url.href, type: input.type, video, active: flag(input.active), order: order(input.order) });
+}
+
+export function validateUser(input = {}) {
+  const email = normalizeEmail(input.email), name = text(input.name, 200);
+  if (!validEmail(email)) return fail('Informe um e-mail válido.');
+  if (!name || name.length > 200) return fail('Informe o nome da pessoa (até 200 caracteres).');
+  const ids = Array.isArray(input.company_ids) ? input.company_ids : [];
+  if (ids.length > 50 || ids.some(id => !ID.test(id ?? ''))) return fail('Empresas inválidas.');
+  return ok({ email, name, role: normalizeRole(input.role), company_ids: [...new Set(ids)], active: flag(input.active) });
+}
+
+export function makeId(title, taken = new Set()) {
+  const slug = String(title ?? '').normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40).replace(/-+$/, '') || 'item';
+  const alphabet = 'abcdefghijklmnopqrstuvwxyz0123456789';
+  for (;;) {
+    const suffix = Array.from({ length: 4 }, () => alphabet[randomInt(alphabet.length)]).join('');
+    const id = `${slug}-${suffix}`;
+    if (!taken.has(id)) return id;
+  }
+}
