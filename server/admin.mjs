@@ -23,10 +23,11 @@ const routes = new Map();
 const route = (method, path, handler) => routes.set(`${method} ${path}`, handler);
 
 route('GET', '/api/admin/overview', async ctx => {
-  const [companies, tracks, modules, users, migrated] = await Promise.all([
-    rows(ctx.db, 'companies'), rows(ctx.db, 'tracks'), rows(ctx.db, 'modules'), rows(ctx.db, 'accounts'), ctx.store.isMigrated()
+  const [companies, tracks, modules, users, migrated, meta] = await Promise.all([
+    rows(ctx.db, 'companies'), rows(ctx.db, 'tracks'), rows(ctx.db, 'modules'), rows(ctx.db, 'accounts'), ctx.store.isMigrated(), rows(ctx.db, 'lesson_meta')
   ]);
-  return json({ migrated, companies, tracks, modules, users, legacy_questions: ctx.legacyQuestionCounts ?? {} });
+  const durations = Object.fromEntries(meta.map(item => [item.id, item.duration]));
+  return json({ migrated, companies, tracks, modules, users, durations, legacy_questions: ctx.legacyQuestionCounts ?? {} });
 });
 
 route('POST', '/api/admin/empresas', async (ctx, body) => {

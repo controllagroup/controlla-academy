@@ -1,4 +1,5 @@
 // Telas de administração. Carregado sob demanda e só entregue a administradores.
+import { formatDuration } from '/watch-core.js';
 let ctx, data;
 
 const roleLabel = role => (role === 'admin' || role === 'gestor' ? 'Administrador' : 'Usuário');
@@ -71,6 +72,7 @@ function tracksPage(params) {
       field('Classificação', select('classification', [['interna', 'Interna (só equipe Controlla)'], ['externa', 'Externa (clientes)'], ['mista', 'Mista (interna e clientes)']], track?.classification ?? 'externa')) +
       field('Ordem', `<input name="order" type="number" min="0" value="${track?.order ?? 0}">`) +
       checkbox('active', 'Trilha ativa', track?.active !== false) +
+      checkbox('require_watch', 'Exigir 90% do vídeo assistido para concluir a aula', track?.require_watch === true) +
       `<div class="actions"><button class="btn">${track ? 'Salvar trilha' : 'Criar trilha'}</button></div></form>`);
   if (!track) return html;
 
@@ -86,8 +88,8 @@ function tracksPage(params) {
   if (!module) return html;
 
   const lessonRows = [...(module.lessons ?? [])].sort((a, b) => (a.order ?? 0) - (b.order ?? 0)).map(item =>
-    `<tr><td><strong>${ctx.esc(item.title)}</strong></td><td>${item.type === 'video' ? 'Vídeo' : 'Material'}</td><td>${statusPill(item.active)}</td><td><a class="btn quiet" href="${base}&modulo=${ctx.esc(module.id)}&aula=${ctx.esc(item.id)}">Editar</a></td></tr>`).join('');
-  return html + panel(`Aulas de “${ctx.esc(module.title)}”`, table(['Aula', 'Tipo', 'Situação', ''], lessonRows, 'Este módulo ainda não tem aulas.') + `<div class="actions"><a class="btn quiet" href="${base}&modulo=${ctx.esc(module.id)}">Nova aula</a></div>`) +
+    `<tr><td><strong>${ctx.esc(item.title)}</strong></td><td>${item.type === 'video' ? 'Vídeo' : 'Material'}</td><td>${item.duration || data.durations?.[item.id] ? formatDuration(item.duration || data.durations[item.id]) : '—'}</td><td>${statusPill(item.active)}</td><td><a class="btn quiet" href="${base}&modulo=${ctx.esc(module.id)}&aula=${ctx.esc(item.id)}">Editar</a></td></tr>`).join('');
+  return html + panel(`Aulas de “${ctx.esc(module.title)}”`, table(['Aula', 'Tipo', 'Duração', 'Situação', ''], lessonRows, 'Este módulo ainda não tem aulas.') + `<div class="actions"><a class="btn quiet" href="${base}&modulo=${ctx.esc(module.id)}">Nova aula</a></div>`) +
     panel(lesson ? 'Editar aula' : 'Nova aula',
       `<form class="admin-form" data-admin="aula">${hidden('module_id', module.id)}${lesson ? hidden('id', lesson.id) : ''}` +
       field('Título', `<input name="title" required maxlength="200" value="${ctx.esc(lesson?.title ?? '')}">`) +
@@ -95,6 +97,7 @@ function tracksPage(params) {
       field('Tipo', select('type', [['video', 'Vídeo do YouTube'], ['material', 'Material no Google Drive']], lesson?.type ?? 'video')) +
       field('Link (https)', `<input name="url" type="url" required value="${ctx.esc(lesson?.url ?? '')}" placeholder="https://youtu.be/…">`) +
       field('Ordem', `<input name="order" type="number" min="0" value="${lesson?.order ?? (module.lessons ?? []).length}">`) +
+      field('Duração em segundos (opcional; senão é descoberta quando alguém assiste)', `<input name="duration" type="number" min="1" max="21600" value="${ctx.esc(lesson?.duration ?? '')}">`) +
       checkbox('active', 'Aula ativa', lesson?.active !== false) +
       `<div class="actions"><button class="btn">${lesson ? 'Salvar aula' : 'Adicionar aula'}</button></div></form>`) + questionsPanel(module, params.get('pergunta'));
 }
@@ -161,9 +164,9 @@ function request(kind, form, element) {
   switch (kind) {
     case 'empresa': return ['admin/empresas', { ...optional(form, 'id'), name: text('name'), type: text('type'), active: on('active') }, 'Empresa salva.'];
     case 'usuario': return ['admin/usuarios', { email: text('email'), name: text('name'), role: text('role'), company_ids: form.getAll('company'), active: on('active'), merge: on('merge') }, 'Usuário salvo.'];
-    case 'trilha': return ['admin/trilhas', { ...optional(form, 'id'), title: text('title'), description: text('description'), classification: text('classification'), order: number(form.get('order')), active: on('active') }, 'Trilha salva.'];
+    case 'trilha': return ['admin/trilhas', { ...optional(form, 'id'), title: text('title'), description: text('description'), classification: text('classification'), order: number(form.get('order')), active: on('active'), require_watch: on('require_watch') }, 'Trilha salva.'];
     case 'modulo': return ['admin/modulos', { ...optional(form, 'id'), track_id: text('track_id'), title: text('title'), order: number(form.get('order')), active: on('active') }, 'Módulo salvo.'];
-    case 'aula': return ['admin/aulas', { module_id: text('module_id'), lesson: { ...optional(form, 'id'), title: text('title'), description: text('description'), type: text('type'), url: text('url'), order: number(form.get('order')), active: on('active') } }, 'Aula salva.'];
+    case 'aula': return ['admin/aulas', { module_id: text('module_id'), lesson: { ...optional(form, 'id'), title: text('title'), description: text('description'), type: text('type'), url: text('url'), duration: text('duration'), order: number(form.get('order')), active: on('active') } }, 'Aula salva.'];
     case 'liberacao': {
       const trackIds = form.getAll('track'), keepModules = new Set(form.getAll('module')), keepLessons = new Set(form.getAll('lesson'));
       const modules = data.modules.filter(module => trackIds.includes(module.track_id));

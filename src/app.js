@@ -1,3 +1,4 @@
+import { formatDuration, watchSummary } from '/watch-core.js';
 const main = document.querySelector('#main');
 const nav = document.querySelector('#nav');
 const dialog = document.querySelector('#lesson');
@@ -33,7 +34,7 @@ addEventListener('keydown',event=>{if(event.key==='Escape')setMenu(false);});
 matchMedia('(min-width:901px)').addEventListener('change',event=>{if(event.matches)setMenu(false);});
 let state, lessons, progress, team, currentLesson, busy = false, timer;
 let quiz = null, result = null;
-let adminBody = null, adminModule = null;
+let adminBody = null, adminModule = null, watcher = null, watchByLesson = new Map();
 const adminPages = ['empresas','usuarios','trilhas','liberacoes'];
 async function adminHtml(page,query) {
   if (!adminModule) {
@@ -62,6 +63,7 @@ async function load() {
   state=await api('home');
   lessons=state.catalog.flatMap(group=>group.lessons);
   progress=new Map(state.progress.map(row=>[row.lesson_id,row]));
+  watchByLesson=new Map(state.watch.map(row=>[row.lesson_id,row]));
   renderAccount();
 }
 const completed = items => items.filter(item=>progress.get(item.id)?.completed_at).length;
@@ -75,8 +77,13 @@ function cards(groups, query='') {
     return '<a class="card" href="'+esc(href)+'">'+tile(['book','file','chart'][index%3])+'<h3>'+esc(group.title)+'</h3>'+(group.companies?.length?'<span class="chips">'+group.companies.map(name=>'<em>'+esc(name)+'</em>').join('')+'</span>':'')+'<small>'+total+' conteúdos · '+done+' concluídos</small><div class="progress" role="progressbar" aria-label="Progresso do módulo" aria-valuenow="'+done+'" aria-valuemax="'+total+'"><span style="width:'+(total?Math.round(100*done/total):0)+'%"></span></div></a>';
   }).join('');
 }
+function rowWatch(item) {
+  const row=watchByLesson.get(item.id), total=item.duration||row?.duration;
+  if(!row||!total)return total?' · '+formatDuration(total):'';
+  return ' · '+Math.min(100,Math.round(100*row.unique_seconds/total))+'% assistido';
+}
 function rows(items) {
-  return '<div class="rows">'+items.map(item=>'<button class="row" data-lesson="'+esc(item.id)+'">'+tile(item.type==='video'?'play':'file')+'<span><strong>'+esc(item.title)+'</strong><small>'+(item.type==='video'?'Vídeo':'Material de apoio')+'</small></span><span class="pill">'+status(progress.get(item.id))+'</span></button>').join('')+'</div>';
+  return '<div class="rows">'+items.map(item=>'<button class="row" data-lesson="'+esc(item.id)+'">'+tile(item.type==='video'?'play':'file')+'<span><strong>'+esc(item.title)+'</strong><small>'+(item.type==='video'?'Vídeo'+rowWatch(item):'Material de apoio')+'</small></span><span class="pill">'+status(progress.get(item.id))+'</span></button>').join('')+'</div>';
 }
 function filtered() {
   const norm = value => value.normalize('NFD').replace(/\p{Diacritic}/gu,'').toLocaleLowerCase('pt-BR');
@@ -116,9 +123,14 @@ function quizPage(id) {
   if (!quiz.ready) return start+'<p class="sub">Marque todos os vídeos do módulo como concluídos para liberar a avaliação.</p></section>';
   return start+score+'<p class="sub">Selecione uma alternativa por pergunta. A aprovação exige pelo menos 80% de acertos.</p><form class="quiz-form" id="quiz-form" data-module="'+id+'">'+quiz.questions.map((item,index)=>'<fieldset class="panel"><legend>'+esc((index+1)+'. '+item.question)+'</legend>'+item.options.map((option,value)=>'<label><input type="radio" name="q'+index+'" value="'+value+'" required> '+esc(option)+'</label>').join('')+'</fieldset>').join('')+'<button class="btn">Enviar respostas</button></form></section>';
 }
+function watchStats() {
+  const summary=watchSummary(lessons,state.watch);
+  if(!summary.wall&&!summary.totalSeconds)return '';
+  return '<div class="stats">'+stat('Tempo assistido',formatDuration(summary.wall),'play')+stat('Vídeo coberto',summary.coveredPercent+'% ('+formatDuration(summary.coveredSeconds)+' de '+formatDuration(summary.totalSeconds)+')','check')+stat('Velocidade média',summary.averageRate+'x','chart')+'</div>';
+}
 function myProgress() {
   const recent=[...progress.values()].sort((a,b)=>b.opened_at.localeCompare(a.opened_at)).map(row=>lessons.find(item=>item.id===row.lesson_id)).filter(Boolean);
-  return '<h1 class="page-title">Meu progresso</h1><div class="stats">'+stat('Conteúdos acessados',recent.length,'play')+stat('Conteúdos concluídos',completed(lessons),'check')+stat('Módulos concluídos',state.catalog.filter(group=>completed(group.lessons)===group.lessons.length).length,'book')+'</div><section class="section"><h2>Atividade recente</h2>'+(recent.length?rows(recent):blank('Suas aulas e materiais acessados aparecerão aqui.'))+'</section><section class="section"><h2>Meus certificados</h2>'+(state.certificates.length?'<div class="rows">'+state.certificates.map(item=>'<a class="row" href="/api/certificados/'+esc(item.module_id)+'" target="_blank" rel="noopener">'+tile('check')+'<span><strong>'+esc(item.title)+'</strong><small>'+esc(item.track)+' · '+item.certified_percent+'% · '+formatDate(item.certified_at)+'</small></span><span class="pill">Abrir certificado</span></a>').join('')+'</div>':blank('Seus certificados aparecerão aqui quando você for aprovado em uma avaliação.'))+'</section><section class="section"><h2>Progresso por módulo</h2><div class="grid section">'+cards(state.catalog)+'</div></section>';
+  return '<h1 class="page-title">Meu progresso</h1><div class="stats">'+stat('Conteúdos acessados',recent.length,'play')+stat('Conteúdos concluídos',completed(lessons),'check')+stat('Módulos concluídos',state.catalog.filter(group=>completed(group.lessons)===group.lessons.length).length,'book')+'</div>'+watchStats()+'<section class="section"><h2>Atividade recente</h2>'+(recent.length?rows(recent):blank('Suas aulas e materiais acessados aparecerão aqui.'))+'</section><section class="section"><h2>Meus certificados</h2>'+(state.certificates.length?'<div class="rows">'+state.certificates.map(item=>'<a class="row" href="/api/certificados/'+esc(item.module_id)+'" target="_blank" rel="noopener">'+tile('check')+'<span><strong>'+esc(item.title)+'</strong><small>'+esc(item.track)+' · '+item.certified_percent+'% · '+formatDate(item.certified_at)+'</small></span><span class="pill">Abrir certificado</span></a>').join('')+'</div>':blank('Seus certificados aparecerão aqui quando você for aprovado em uma avaliação.'))+'</section><section class="section"><h2>Progresso por módulo</h2><div class="grid section">'+cards(state.catalog)+'</div></section>';
 }
 function profilePage() {
   const companyNames=state.companies.map(company=>company.name).join(', ');
@@ -210,11 +222,41 @@ async function openLesson(id) {
   if(!item||busy)return;
   currentLesson=item;
   busy=true;
-  dialog.innerHTML='<header class="dialog-head"><h2 id="lesson-title">'+esc(item.title)+'</h2><button class="btn quiet" id="close">Fechar</button></header>'+(item.description?'<p class="description">'+esc(item.description)+'</p>':'')+(item.video?'<iframe title="'+esc(item.title)+'" src="https://www.youtube-nocookie.com/embed/'+esc(item.video)+'" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>':'')+'<p class="sub" id="lesson-status" aria-live="polite">Registrando acesso…</p><div class="actions">'+lessonActions(item)+'</div>';
+  dialog.innerHTML='<header class="dialog-head"><h2 id="lesson-title">'+esc(item.title)+'</h2><button class="btn quiet" id="close">Fechar</button></header>'+(item.description?'<p class="description">'+esc(item.description)+'</p>':'')+(item.video?'<div class="player"><div id="yt-mount"></div></div><p class="sub" id="watch-info" aria-live="polite">'+watchText(item.id)+'</p>':'')+'<p class="sub" id="lesson-status" aria-live="polite">Registrando acesso…</p><div class="actions">'+lessonActions(item)+'</div>';
   dialog.showModal();
   try { progress.set(id,await api('progress',{id,action:'open'})); }
   catch(error) { flash(error.message); }
   finally { busy=false;refreshLesson(item); }
+  if(item.video&&currentLesson===item)await startMeasuring(item);
+}
+const watchText = id => {
+  const row=watchByLesson.get(id), total=lessons.find(lesson=>lesson.id===id)?.duration||row?.duration;
+  if(!row) return total?'Duração: '+formatDuration(total)+'.':'';
+  const percent=total?Math.min(100,Math.round(100*row.unique_seconds/total)):0;
+  return 'Assistido: '+percent+'% do vídeo · tempo real '+formatDuration(row.wall_seconds)+' · velocidade máxima '+(row.max_rate||1)+'x';
+};
+async function startMeasuring(item) {
+  const info=dialog.querySelector('#watch-info');
+  const mount=dialog.querySelector('#yt-mount');
+  if(!mount)return;
+  const send=async(report,options)=>{
+    try {
+      const response=await fetch('/api/watch',{method:'POST',keepalive:Boolean(options.keepalive),headers:{'Content-Type':'application/json'},body:JSON.stringify({lesson_id:item.id,...report})});
+      const data=await response.json();
+      if(!response.ok)return;
+      watchByLesson.set(item.id,{lesson_id:item.id,wall_seconds:data.wall_seconds,content_seconds:data.content_seconds,unique_seconds:data.unique_seconds,duration:data.duration,max_rate:data.max_rate});
+      if(data.completed&&!progress.get(item.id)?.completed_at){progress.set(item.id,{...progress.get(item.id),completed_at:new Date().toISOString()});flash('Aula concluída automaticamente.');}
+      const label=dialog.querySelector('#watch-info');
+      if(currentLesson===item&&label)label.textContent=watchText(item.id);
+      if(currentLesson===item)refreshLesson(item);
+    } catch { /* sem rede: o próximo envio tenta de novo */ }
+  };
+  const { startWatching }=await import('/watch.js');
+  watcher=await startWatching({mount:'yt-mount',video:item.video,onSend:send});
+  if(!watcher&&currentLesson===item){
+    mount.outerHTML='<iframe title="'+esc(item.title)+'" src="https://www.youtube-nocookie.com/embed/'+esc(item.video)+'" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>';
+    if(info)info.textContent='Não foi possível medir o tempo assistido neste navegador (bloqueador de conteúdo ou rede).';
+  }
 }
 function refreshLesson(item) {
   render();
@@ -224,7 +266,7 @@ function refreshLesson(item) {
   complete.disabled=busy;
   complete.innerHTML=icon('check')+(progress.get(item.id)?.completed_at?'Desmarcar conclusão':'Marcar como concluído');
 }
-dialog.addEventListener('close',()=>{currentLesson=null;dialog.innerHTML='';});
+dialog.addEventListener('close',()=>{watcher?.stop();watcher=null;currentLesson=null;dialog.innerHTML='';});
 dialog.addEventListener('click',async event=>{
   if(event.target.closest('#close'))dialog.close();
   if(!event.target.closest('#complete')||busy||!currentLesson)return;

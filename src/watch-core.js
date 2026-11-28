@@ -74,3 +74,35 @@ export function createTracker() {
     }
   };
 }
+
+// Texto curto para tempos: "45 s", "12 min", "2 h 3 min".
+export function formatDuration(seconds) {
+  const total = Math.max(0, Math.round(Number(seconds) || 0));
+  if (total < 60) return total === 0 ? '0 min' : `${total} s`;
+  const hours = Math.floor(total / 3600), minutes = Math.round((total % 3600) / 60);
+  if (hours === 0) return `${minutes} min`;
+  return minutes ? `${hours} h ${minutes} min` : `${hours} h`;
+}
+
+// Resumo do que a pessoa assistiu, considerando só as aulas dadas (visíveis para ela).
+export function watchSummary(lessons, watch) {
+  const known = new Map(lessons.filter(lesson => lesson.type === 'video').map(lesson => [lesson.id, lesson]));
+  let wall = 0, content = 0, covered = 0, total = 0;
+  for (const row of watch) {
+    if (!known.has(row.lesson_id)) continue;
+    wall += row.wall_seconds ?? 0;
+    content += row.content_seconds ?? 0;
+  }
+  for (const lesson of known.values()) {
+    const row = watch.find(item => item.lesson_id === lesson.id);
+    const duration = lesson.duration ?? row?.duration ?? 0;
+    if (!duration) continue;
+    total += duration;
+    covered += Math.min(duration, row?.unique_seconds ?? 0);
+  }
+  return {
+    wall, coveredSeconds: covered, totalSeconds: total,
+    coveredPercent: total ? Math.round(100 * covered / total) : 0,
+    averageRate: wall ? Math.round(content / wall * 100) / 100 : 1
+  };
+}

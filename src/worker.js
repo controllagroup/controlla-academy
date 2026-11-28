@@ -4,7 +4,9 @@ const assets = new Map([
   ['/', [html, 'text/html']],
   ['/style.css', [css, 'text/css']],
   ['/app.js', [app, 'text/javascript']],
-  ['/admin.js', [adminJs, 'text/javascript']]
+  ['/admin.js', [adminJs, 'text/javascript']],
+  ['/watch-core.js', [watchCoreJs, 'text/javascript']],
+  ['/watch.js', [watchJs, 'text/javascript']]
 ]);
 const securityHeaders = {
   'Strict-Transport-Security': 'max-age=63072000; includeSubDomains',
@@ -22,6 +24,9 @@ const pagePolicy = [
   "connect-src 'self'", "frame-src https://www.youtube-nocookie.com",
   "frame-ancestors 'none'", "base-uri 'none'", "form-action 'self'", "object-src 'none'"
 ].join('; ');
+// O app carrega a API de player do YouTube (medição de tempo assistido); as demais páginas, não.
+const appPolicy = pagePolicy.replace("script-src 'self'", "script-src 'self' https://www.youtube.com https://s.ytimg.com")
+  .replace('frame-src https://www.youtube-nocookie.com', 'frame-src https://www.youtube-nocookie.com https://www.youtube.com');
 const json = (data, status = 200) => Response.json(data, {status, headers:securityHeaders});
 const deny = (message, status) => json({error:message}, status);
 const escapeHtml = value => String(value??'').replace(/[&<>"']/g,character=>({
@@ -213,7 +218,7 @@ export default {
     if(request.method==='GET'&&assets.has(url.pathname)){
       const [body,type]=assets.get(url.pathname);
       return new Response(body,{headers:{...securityHeaders,'Content-Type':type+'; charset=utf-8',
-        ...(type==='text/html'?{'Content-Security-Policy':pagePolicy}:{})}});
+        ...(type==='text/html'?{'Content-Security-Policy':appPolicy}:{})}});
     }
     try{return await api(request,env,url,user);}
     catch(error){
