@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Cadastro de participantes | Controlla Academy</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <img src="/logo.png" alt="Controlla Group">
+    <span>ACADEMY <i>·</i> ADMINISTRAÇÃO</span>
+    <button class="close" id="closeApp" type="button" title="Fechar o aplicativo" aria-label="Fechar">×</button>
+  </header>
+  <main>
+    <div class="eyebrow">FERRAMENTA DE ADMINISTRAÇÃO</div>
+    <h1>Cadastro de participantes</h1>
+    <p class="intro">Cadastre as contas e envie o link para cada pessoa criar a própria senha.</p>
+
+    <section class="card credentials">
+      <div class="section-title"><span class="number">1</span><div><h2>Conectar ao Firebase</h2><p>As credenciais são usadas apenas nesta sessão local.</p></div></div>
+      <div class="field-grid">
+        <label>Chave da API Web <span class="hint">Firebase · Configurações do projeto · app Web</span>
+          <input id="apiKey" type="password" autocomplete="off" placeholder="AIza..." required>
+        </label>
+        <label>Chave privada do Firebase Admin <span class="hint">Selecione o arquivo JSON baixado do Firebase</span>
+          <input id="serviceFile" type="file" accept=".json,application/json" required>
+        </label>
+      </div>
+      <div class="security-note"><span class="shield">●</span><span>O arquivo JSON não é salvo no computador pelo aplicativo nem enviado para a Vercel. Ele é lido em memória e enviado somente para o serviço local neste computador.</span></div>
+    </section>
+
+    <section class="card participants">
+      <div class="section-title"><span class="number">2</span><div><h2>Adicionar pessoas</h2><p>Você pode cadastrar até 50 por vez.</p></div></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Nome completo</th><th>E-mail</th><th>Perfil</th><th></th></tr></thead>
+          <tbody id="peopleRows"></tbody>
+        </table>
+      </div>
+      <div class="actions-row">
+        <button class="button secondary" id="addRow" type="button">＋ Adicionar participante</button>
+        <button class="button primary" id="submit" type="button">Cadastrar e enviar link</button>
+      </div>
+      <p class="footnote">O perfil <b>Gestor</b> permite consultar o acompanhamento da equipe. Use-o somente para gestores autorizados.</p>
+    </section>
+
+    <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
+    <section id="resultsCard" class="card results" hidden>
+      <h2>Resultado do cadastro</h2>
+      <ul id="resultsList"></ul>
+    </section>
+    <footer>Controlla Academy <span>·</span> Cadastro local e protegido</footer>
+  </main>
+  <script src="/app.js" defer></script>
+</body>
+</html>

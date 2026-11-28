@@ -1,0 +1,23 @@
+{
+  "framework": null,
+  "buildCommand": "npm run build",
+  "installCommand": "npm ci",
+  "rewrites": [
+    {
+      "source": "/",
+      "destination": "/api/handler?__path=/"
+    },
+    {
+      "source": "/:path*",
+      "destination": "/api/handler?__path=/:path*"
+    }
+  ],
+  "functions": {
+    "api/handler.mjs": {
+      "regions": [
+        "gru1"
+      ]
+    }
+  },
+  "outputDirectory": "public"
+}

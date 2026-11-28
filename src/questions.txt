@@ -1,0 +1,108 @@
+# b1-2
+Como localizar uma função quando você não sabe em qual submenu ela fica?|Usar a busca do menu pelo nome da função|Alterar o plano de contas|Abrir uma ordem de produção
+O que conferir ao entrar no SAP Business One antes de registrar um documento?|A empresa e o ambiente em que você está conectado|A lista de materiais de todos os produtos|O layout de impressão de todos os pedidos
+Qual a finalidade dos atalhos do usuário?|Abrir rapidamente funções usadas com frequência|Conceder acesso a todos os módulos|Encerrar documentos automaticamente
+Qual recurso ajuda a esclarecer a função de um campo ou tela?|A ajuda do sistema|O extrato bancário|A lista de preços
+O que fazer se uma opção do menu estiver indisponível para seu usuário?|Verificar com o responsável se a função foi autorizada|Criar um usuário duplicado|Alterar a taxa de câmbio
+# b1-3
+Qual configuração define os intervalos de datas contábeis?|Períodos contábeis|Séries de documentos|Taxas de câmbio
+Qual recurso permite conceder ou restringir funções por usuário?|Autorizações|Alertas|Saldos iniciais
+Qual recurso controla quem pode acessar determinados registros conforme seu proprietário?|Propriedade de dados|Tipos de depreciação|Determinação de imposto
+Como organizar sequências distintas de números para documentos do mesmo tipo?|Configurar séries de numeração|Cadastrar moedas diferentes|Criar novos depósitos
+Qual recurso encaminha documentos para aprovação quando atendem a condições definidas?|Processo de autorização|Administração de alertas|Cadastro de taxas de câmbio
+# b1-4
+Qual documento formaliza um pedido enviado ao fornecedor?|Pedido de compra|Solicitação de compra|Nota fiscal de saída
+Qual documento registra a chegada dos itens antes da nota fiscal de entrada?|Recebimento de mercadorias|Oferta de compra|Cotação de vendas
+Qual documento ajuda a comparar condições apresentadas por fornecedores?|Oferta de compra|Devolução de mercadorias|Nota fiscal de entrada
+Qual documento registra o retorno físico de itens quando o recebimento foi lançado e a nota fiscal de entrada ainda não foi emitida no sistema?|Devolução de mercadorias|Pedido de compra|NF de recebimento futuro
+Qual recurso registra custos de importação que compõem o custo da mercadoria?|Despesas de importação|Assistente de criação de ofertas|Contrato guarda-chuva
+# b1-5
+Onde se organiza a estrutura de contas contábeis da empresa?|Plano de contas|Cadastro de ativos|Extrato bancário
+Qual recurso prepara um lançamento para revisão antes da contabilização definitiva?|Pré-lançamento contábil|Reversão contábil|Baixa de ativo
+Qual recurso ajuda a repetir lançamentos com periodicidade definida?|Lançamento recorrente|Capitalização de ativo|Reavaliação de ativo
+Qual processo registra a apropriação periódica da depreciação de um ativo?|Execução da depreciação|Transferência de ativo|Cadastro de classe de ativo
+Para que servem as dimensões contábeis?|Classificar valores para análises gerenciais|Definir os números de série dos itens|Criar calendários de feriados
+# b1-6
+Qual registro ajuda a acompanhar a evolução de uma negociação comercial?|Oportunidade de vendas|Campanha|Contrato de serviço
+Onde registrar uma ligação de retorno ao cliente com data agendada?|Atividade|Relatório de oportunidades|Cadastro de item
+Qual recurso apoia ações de comunicação dirigidas a um público-alvo?|Campanha|Cliente 360º|Apontamento de horas
+Para que serve o Cliente 360º?|Reunir informações do relacionamento com o cliente|Planejar a capacidade de máquinas|Contabilizar a depreciação
+Qual cadastro centraliza dados de clientes e fornecedores?|Parceiro de negócios|Posição no depósito|Estrutura de produto
+# b1-7
+Qual documento apresenta ao cliente os preços e condições propostos?|Cotação de vendas|Entrega|Devolução
+Qual documento registra o compromisso comercial após o aceite do cliente?|Pedido de vendas|Cotação de vendas|Pedido de devolução
+Qual documento normalmente registra a expedição física antes da emissão da nota fiscal de saída?|Entrega|Contrato guarda-chuva|Fatura de adiantamento
+Qual documento permite registrar a solicitação de retorno antes da devolução física?|Pedido de devolução|Nota fiscal de saída|Cotação de vendas
+Quando se usa a nota fiscal de entrega futura?|Quando se fatura antes da entrega física|Quando se cota uma compra de insumos|Quando se transfere estoque entre posições
+# b1-8
+Qual operação registra a liquidação de uma obrigação com o fornecedor?|Pagamento efetuado|Recebimento de cliente|Emissão de cotação
+Qual operação registra a entrada de dinheiro de um cliente para quitar um título?|Contas a receber|Contas a pagar|Cadastro de banco
+Qual documento externo permite conferir os movimentos registrados pelo banco?|Extrato bancário|Pedido de venda|Estrutura de produto
+Para que serve vincular um recebimento ao título correto?|Atualizar o saldo em aberto do cliente|Alterar o preço da venda original|Mudar a unidade de medida do item
+Ao conferir um movimento no extrato, qual combinação ajuda a identificar sua origem?|Valor, data e referência|Cor da tela, usuário e depósito|Código do item, série e lote
+# b1-9
+Onde se definem os dados básicos de um material controlado em estoque?|Cadastro do item|Posição no depósito|Ordem de produção
+Para que servem as posições no depósito?|Identificar locais físicos dentro do depósito|Definir condições de pagamento|Classificar contas contábeis
+Qual recurso apoia a separação de mercadorias antes da expedição?|Picking e embalagens|Listas de preços|Cadastro de impostos
+Qual recurso permite praticar condições de preço diferenciadas?|Preços especiais|Posições no depósito|Numeração de série
+Qual tipo de relatório é mais adequado para consultar saldos e movimentos de itens?|Relatório de estoque|Relatório de oportunidades|Relatório de serviços
+# b1-10
+Que tipo de cadastro representa uma máquina usada em uma operação produtiva?|Recurso|Parceiro de negócios|Conta contábil
+Onde se define quanto tempo um recurso interno pode operar por dia?|Capacidade interna diária|Classe de ativo|Lista de preços
+Qual informação deve ser revisada se uma máquina passa a trabalhar em mais um turno?|Capacidade disponível do recurso|Código do fornecedor|Posição no depósito
+Qual a diferença entre um recurso e um insumo de produção?|O recurso representa capacidade utilizada; o insumo representa material consumido|O recurso é sempre um cliente; o insumo é sempre um fornecedor|O recurso registra vendas; o insumo registra recebimentos
+Que dado comparar com a carga planejada para identificar sobrecarga?|Capacidade disponível do recurso|Saldo dos fornecedores|Total de faturas do cliente
+# b1-11
+Onde se cadastram os componentes e quantidades de um produto?|Estrutura de produto|Cadastro de fornecedor|Regra de distribuição
+Qual documento organiza a fabricação de uma quantidade definida?|Ordem de produção|Pedido de venda|Solicitação de devolução
+Qual lançamento registra o consumo de componentes na fabricação?|Saída de insumos|Entrada de produto acabado|Pedido de compra
+Qual lançamento registra o produto fabricado no estoque?|Entrada de produto acabado|Saída de insumos|Oferta de compras
+Qual recurso trata os custos de referência usados na fabricação?|Gerenciamento do custo padrão de produção|Assistente de ofertas de compra|Relatórios de vendas
+# b1-12
+O que uma previsão representa para o MRP?|Uma estimativa de demanda futura|Uma entrada física já realizada|Uma baixa contábil de ativo
+Qual recurso executa o cálculo de necessidades conforme os dados selecionados?|Assistente de MRP|Assistente de faturamento|Assistente de campanhas
+O que representam as recomendações do MRP?|Sugestões de reposição ou produção a avaliar|Documentos fiscais já emitidos|Pagamentos automaticamente liquidados
+Por que informar o prazo de reposição de um item?|Para planejar a reposição antes da data da necessidade|Para calcular o número da nota fiscal|Para definir a cor do dashboard
+Como um saldo disponível utilizável afeta a necessidade líquida?|Pode reduzir a quantidade que precisa ser reposta|Aumenta sempre a quantidade a comprar|Converte a previsão em conta a pagar
+# b1-13
+Qual registro documenta a solicitação de suporte e seu atendimento?|Chamado de serviço|Cartão de equipamento|Nota fiscal de saída
+Onde consultar a identificação de um equipamento vinculado ao cliente?|Cartão de equipamento do cliente|Contrato guarda-chuva de compras|Cadastro de recurso produtivo
+Qual registro reúne as condições da cobertura de atendimento?|Contrato de serviço|Relatório de serviço|Campanha de CRM
+Qual recurso ajuda a analisar volume e situação dos atendimentos?|Relatórios de serviços|Relatórios de estoque|Relatórios de ativos fixos
+Para preservar o histórico de um problema em um equipamento específico, o que fazer?|Vincular o equipamento ao chamado de serviço|Alterar o código fiscal do equipamento|Criar uma nova lista de preços para o chamado
+# b1-14
+Onde se registram os dados básicos dos funcionários no módulo?|Cadastro de colaboradores|Cadastro de fornecedor|Cadastro de recurso
+Qual operação registra o tempo dedicado pelo colaborador a uma atividade?|Apontamento de horas|Contrato de serviço|Registro de taxa de câmbio
+Que dados permitem rastrear um apontamento?|Colaborador, data e horas registradas|Código fiscal, moeda e conta bancária|Depósito, lote e preço
+Onde consultar dados consolidados dos funcionários e dos apontamentos disponíveis?|Relatórios de recursos humanos|Relatórios de vendas|Relatórios de estoque
+O que verificar antes de consolidar horas de uma equipe?|Se os apontamentos usam o colaborador e o período corretos|Se todos os clientes têm tabela de preço|Se as taxas de câmbio foram atualizadas
+# b1-15
+Qual cadastro reúne etapas e informações para acompanhar um trabalho organizado em projeto?|Projeto|Campanha|Estrutura de produto
+Qual recurso apoia a geração de documentos a faturar a partir do projeto?|Assistente de geração de documento de faturamento|Assistente de MRP|Assistente de criação de ofertas
+Onde consultar a situação consolidada de projetos cadastrados?|Relatórios de projetos|Relatórios de estoque|Relatórios bancários
+Para acompanhar custos e receitas associados ao projeto, qual prática é importante?|Vincular os documentos aplicáveis ao projeto correto|Alterar a taxa de câmbio em cada etapa|Usar uma nova série para cada usuário
+Qual dado ajuda a organizar o acompanhamento da execução?|Etapa e situação do projeto|Imposto padrão do fornecedor|Depósito do produto acabado
+# b1-16
+Qual interface reúne widgets analíticos para o usuário?|Cockpit|Plano de contas|Assistente de MRP
+Para que serve um contador de objetos?|Exibir uma quantidade de registros conforme critérios definidos|Gerar automaticamente notas fiscais|Registrar pagamento de fornecedores
+Qual recurso exibe uma métrica de desempenho?|KPI|Série de numeração|Posição no depósito
+O que um dashboard reúne para facilitar a análise?|Visualizações e indicadores|Somente anexos de notas fiscais|Somente permissões de usuários
+Que recurso permite selecionar e filtrar os dados que alimentarão uma análise?|Consulta|Contrato de serviço|Cartão de equipamento
+# extra-1
+Qual cadastro identifica a natureza fiscal de uma operação com mercadorias?|CFOP|NCM|Código do parceiro
+Qual código está associado à classificação fiscal de uma mercadoria?|NCM|CFOP|Código de pagamento governamental
+Para que serve a configuração de múltiplas filiais?|Operar com mais de um estabelecimento na mesma empresa do SAP|Unificar todas as notas em uma série obrigatória|Alterar o país do fornecedor
+Qual recurso permite acrescentar valores como frete e seguro ao documento?|Despesas adicionais|Texto legal|Código de serviço
+Qual tipo de nota se destina a complementar somente o valor de imposto, quando cabível?|Nota fiscal complementar de imposto|Nota fiscal de entrega futura|Nota fiscal de saída gratuita
+# extra-2
+Que recurso pede ao usuário que informe valores como datas ao executar o relatório?|Parâmetro|Agrupamento|Sub-relatório
+Que recurso calcula um valor com base em campos e condições?|Fórmula|Seta de ligação|Parâmetro
+Como organizar registros em seções por cliente ou filial?|Usar agrupamento|Usar parâmetro de texto fixo|Usar somente a seção de título
+Qual recurso incorpora um relatório complementar dentro do principal?|Sub-relatório|Campo de parâmetro|Totalizador
+Para que serve a seta de ligação em um relatório integrado ao SAP B1?|Abrir o registro relacionado|Atualizar o estoque|Alterar a fórmula do imposto
+# extra-3
+Onde se adicionam e organizam widgets analíticos?|Cockpit|Plano de contas|Cadastro de ativos
+Qual recurso pode exibir a quantidade de pedidos em aberto?|Contador de objetos|Cartão de equipamento|Lista de preços
+Qual recurso acompanha um indicador como margem média?|KPI|Série de documentos|Pedido de compra
+Qual recurso reúne visualizações para explorar indicadores?|Dashboard|Cadastro de usuários|Ordem de produção
+Qual recurso permite consultar indicadores no contexto de um cliente?|Cliente 360º|Capacidade diária|Recomendações de MRP

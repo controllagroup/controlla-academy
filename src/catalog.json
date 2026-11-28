@@ -1,0 +1,2152 @@
+[
+  {
+    "id": "b1-2",
+    "title": "Funcionalidades básicas do SAP B1",
+    "track": "SAP Business One",
+    "lessons": [
+      {
+        "id": "s0-r3",
+        "title": "Introdução",
+        "description": "Introdução sobre a navegação do SAP B1",
+        "url": "https://youtu.be/UrP9RoujCHY",
+        "video": "UrP9RoujCHY",
+        "type": "video"
+      },
+      {
+        "id": "s0-r4",
+        "title": "Aula 1 · Meu Primeiro Acesso Ao SAP B1",
+        "description": "Entendendo as características do SAP B1, chegue onde você quer, encontre o que você procura, menu de usuário e atalhos, encontrando respostas para suas perguntas",
+        "url": "https://youtu.be/-F_Xc1gWqHM",
+        "video": "-F_Xc1gWqHM",
+        "type": "video"
+      },
+      {
+        "id": "s0-r7",
+        "title": "Conclusão",
+        "description": "",
+        "url": "https://youtu.be/A-5WNB_uSh0",
+        "video": "A-5WNB_uSh0",
+        "type": "video"
+      }
+    ]
+  },
+  {
+    "id": "b1-3",
+    "title": "Administração",
+    "track": "SAP Business One",
+    "lessons": [
+      {
+        "id": "s0-r12",
+        "title": "Introdução - Períodos Contábeis",
+        "description": "",
+        "url": "https://youtu.be/zpfd9KCJZXs",
+        "video": "zpfd9KCJZXs",
+        "type": "video"
+      },
+      {
+        "id": "s0-r13",
+        "title": "Períodos Contábeis",
+        "description": "",
+        "url": "https://youtu.be/IynkD0_zQns",
+        "video": "IynkD0_zQns",
+        "type": "video"
+      },
+      {
+        "id": "s0-r14",
+        "title": "Conclusão - Períodos Contábeis",
+        "description": "",
+        "url": "https://youtu.be/nLIeCIWErxo",
+        "video": "nLIeCIWErxo",
+        "type": "video"
+      },
+      {
+        "id": "s0-r17",
+        "title": "Introdução - Autorizações",
+        "description": "",
+        "url": "https://youtu.be/O8nupun9LM0",
+        "video": "O8nupun9LM0",
+        "type": "video"
+      },
+      {
+        "id": "s0-r18",
+        "title": "Autorizações",
+        "description": "",
+        "url": "https://youtu.be/enYs4PZ_1Mk",
+        "video": "enYs4PZ_1Mk",
+        "type": "video"
+      },
+      {
+        "id": "s0-r19",
+        "title": "Conclusão - Autorizações",
+        "description": "",
+        "url": "https://youtu.be/p9IOC5I-C8s",
+        "video": "p9IOC5I-C8s",
+        "type": "video"
+      },
+      {
+        "id": "s0-r22",
+        "title": "Introdução - Propriedade de Dados",
+        "description": "",
+        "url": "https://youtu.be/wJSu5O1OtK8",
+        "video": "wJSu5O1OtK8",
+        "type": "video"
+      },
+      {
+        "id": "s0-r23",
+        "title": "Propriedade de Dados",
+        "description": "",
+        "url": "https://youtu.be/3HTzD50aVLo",
+        "video": "3HTzD50aVLo",
+        "type": "video"
+      },
+      {
+        "id": "s0-r24",
+        "title": "Conclusão - Propriedade de Dados",
+        "description": "",
+        "url": "https://youtu.be/Mc2l9YjbUKg",
+        "video": "Mc2l9YjbUKg",
+        "type": "video"
+      },
+      {
+        "id": "s0-r27",
+        "title": "Introdução - Numeração de documentos",
+        "description": "",
+        "url": "https://youtu.be/WdQZr2RjBcg",
+        "video": "WdQZr2RjBcg",
+        "type": "video"
+      },
+      {
+        "id": "s0-r28",
+        "title": "Numeração de documentos",
+        "description": "",
+        "url": "https://youtu.be/VZ02EhJ0Qjk",
+        "video": "VZ02EhJ0Qjk",
+        "type": "video"
+      },
+      {
+        "id": "s0-r29",
+        "title": "Conclusão - Numeração de documentos",
+        "description": "",
+        "url": "https://youtu.be/kAwu5H055V8",
+        "video": "kAwu5H055V8",
+        "type": "video"
+      },
+      {
+        "id": "s0-r32",
+        "title": "Introdução - Saldos Inciais",
+        "description": "",
+        "url": "https://youtu.be/be11qXE1OBE",
+        "video": "be11qXE1OBE",
+        "type": "video"
+      },
+      {
+        "id": "s0-r33",
+        "title": "Saldos Inciais",
+        "description": "",
+        "url": "https://youtu.be/mrZOFMCTAkM",
+        "video": "mrZOFMCTAkM",
+        "type": "video"
+      },
+      {
+        "id": "s0-r34",
+        "title": "Conclusão - Saldos Inciais",
+        "description": "",
+        "url": "https://youtu.be/2iORXd68JiA",
+        "video": "2iORXd68JiA",
+        "type": "video"
+      },
+      {
+        "id": "s0-r37",
+        "title": "Introdução - Cadastro de Usuários",
+        "description": "",
+        "url": "https://youtu.be/Kcml-fgHcMA",
+        "video": "Kcml-fgHcMA",
+        "type": "video"
+      },
+      {
+        "id": "s0-r38",
+        "title": "Cadastro de Usuários",
+        "description": "",
+        "url": "https://youtu.be/45av0Hc59qo",
+        "video": "45av0Hc59qo",
+        "type": "video"
+      },
+      {
+        "id": "s0-r39",
+        "title": "Conclusão - Cadastro de Usuários",
+        "description": "",
+        "url": "https://youtu.be/YBvzbZVeVAc",
+        "video": "YBvzbZVeVAc",
+        "type": "video"
+      },
+      {
+        "id": "s0-r42",
+        "title": "Introdução - Taxas de câmbio",
+        "description": "",
+        "url": "https://youtu.be/O65EC6IxDVc",
+        "video": "O65EC6IxDVc",
+        "type": "video"
+      },
+      {
+        "id": "s0-r43",
+        "title": "Taxas de câmbio",
+        "description": "",
+        "url": "https://youtu.be/xOH6d3CZ-UU",
+        "video": "xOH6d3CZ-UU",
+        "type": "video"
+      },
+      {
+        "id": "s0-r44",
+        "title": "Conclusão - Taxas de câmbio",
+        "description": "",
+        "url": "https://youtu.be/jj9fRSzhkZ0",
+        "video": "jj9fRSzhkZ0",
+        "type": "video"
+      },
+      {
+        "id": "s0-r47",
+        "title": "Introdução - Administração de alertas",
+        "description": "",
+        "url": "https://youtu.be/aXVAQRUEQb0",
+        "video": "aXVAQRUEQb0",
+        "type": "video"
+      },
+      {
+        "id": "s0-r48",
+        "title": "Administração de alertas",
+        "description": "",
+        "url": "https://youtu.be/GSjjacEKy_A",
+        "video": "GSjjacEKy_A",
+        "type": "video"
+      },
+      {
+        "id": "s0-r49",
+        "title": "Conclusão - Administração de alertas",
+        "description": "",
+        "url": "https://youtu.be/gHwx6idvfSY",
+        "video": "gHwx6idvfSY",
+        "type": "video"
+      },
+      {
+        "id": "s0-r52",
+        "title": "Introdução - Processo de autorização",
+        "description": "",
+        "url": "https://youtu.be/BawkGVNhunk",
+        "video": "BawkGVNhunk",
+        "type": "video"
+      },
+      {
+        "id": "s0-r53",
+        "title": "Processo de autorização",
+        "description": "",
+        "url": "https://youtu.be/81IIEQzVC_8",
+        "video": "81IIEQzVC_8",
+        "type": "video"
+      },
+      {
+        "id": "s0-r54",
+        "title": "Conclusão - Processo de autorização",
+        "description": "",
+        "url": "https://youtu.be/6w2zC4_GA0c",
+        "video": "6w2zC4_GA0c",
+        "type": "video"
+      }
+    ]
+  },
+  {
+    "id": "b1-4",
+    "title": "Compras",
+    "track": "SAP Business One",
+    "lessons": [
+      {
+        "id": "s0-r59",
+        "title": "Introdução",
+        "description": "Introdução sobre o treinamento do Modulo de compras",
+        "url": "https://youtu.be/JjhdDCUw1w4",
+        "video": "JjhdDCUw1w4",
+        "type": "video"
+      },
+      {
+        "id": "s0-r60",
+        "title": "Contrato guarda-chuva de compras",
+        "description": "- Configurando Contrato guarda-chuva de compras\n - Criando Contrato guarda-chuva de compras\n - Ativando Contrato guarda-chuva de compras\n - Editando Contrato guarda-chuva de compras\n - Copiar Para\n - Cancelar, Fechar e Duplicar Contrato guarda-chuva de compras\n - Aplicando Contrato guarda-chuva de compras\n - Transação Recorrentes\n - Impressão Contrato guarda-chuva de compras",
+        "url": "https://youtu.be/_on8I5dK4hQ",
+        "video": "_on8I5dK4hQ",
+        "type": "video"
+      },
+      {
+        "id": "s0-r61",
+        "title": "Solicitação de compras",
+        "description": "- Configurando Solicitação de compra\n - Criando Solicitação de Compras\n - Editando Solicitação de Compras\n - Copiar Para\n - Cancelar, Fechar e Duplicar Solicitação de Compra\n - Impressão Solicitação de Compras",
+        "url": "https://youtu.be/F47QCwPJJas",
+        "video": "F47QCwPJJas",
+        "type": "video"
+      },
+      {
+        "id": "s0-r62",
+        "title": "Oferta de Compras",
+        "description": "- Configurando Oferta de Compras\n - Criando Oferta de Compra\n - Completando Editando/Completando Oferta de Compra\n - Assistente de criação de Oferta de Compra\n - Relatório de comparação de ofertas de compra\n - Copiar de / Copiar para\"\n - Impressão Oferta de Compra",
+        "url": "https://youtu.be/jGHZWaj3-p0",
+        "video": "jGHZWaj3-p0",
+        "type": "video"
+      },
+      {
+        "id": "s0-r63",
+        "title": "Pedido de Compras",
+        "description": "- Configurando Pedido de compra\n - Criando Pedido de Compras\n - Editando Pedido de Compras\n - Copiar Para / Copiar De\n - Cancelar, Fechar e Duplicar Pedido de Compra\n - Impressão Pedido de Compras",
+        "url": "https://youtu.be/E12KbpUnjfs",
+        "video": "E12KbpUnjfs",
+        "type": "video"
+      },
+      {
+        "id": "s0-r64",
+        "title": "Recebimento de Mercadorias",
+        "description": "- Configurando Recebimento de Mercadorias\n - Criando Recebimento de Mercadorias\n - Editando Recebimento de Mercadorias\n - Copiar Para / Copiar De\n - Cancelar/Duplicar Recebimento de Mercadorias\n - Contabilização do Recebimento de Mercadorias\n - Impressão Recebimento de Mercadorias",
+        "url": "https://youtu.be/K9l12DOCCHA",
+        "video": "K9l12DOCCHA",
+        "type": "video"
+      },
+      {
+        "id": "s0-r65",
+        "title": "Pedido de Devolução de Mercadorias",
+        "description": "- Configurando Pedido Devolução de Compras\n - Criando Pedido Devolução de Compras\n - Editando Pedido Devolução de Compras\n - Copiar Para / Copiar De\n - Cancelar/Duplicar Pedido Devolução de Compras\n - Impressão Pedido Devolução de Compras",
+        "url": "https://youtu.be/UAEr3bOtS64",
+        "video": "UAEr3bOtS64",
+        "type": "video"
+      },
+      {
+        "id": "s0-r66",
+        "title": "Devolução de Mercadorias",
+        "description": "- Configurando Devolução de Mercadorias\n - Criando Devolução de Mercadorias\n - Editando Devolução de Mercadorias\n - Copiar De\n - Cancelar/Duplicar Devolução de Mercadorias\n - Contabilização da Devolução de Mercadorias\n - Impressão Devolução de Mercadorias",
+        "url": "https://youtu.be/rm6R8Hh-_AM",
+        "video": "rm6R8Hh-_AM",
+        "type": "video"
+      },
+      {
+        "id": "s0-r67",
+        "title": "Fatura de Adiantamento para Fornecedor",
+        "description": "- Criando Fatura de Adiantamento para Fornecedores\n - Editando Fatura de Adiantamento para Fornecedores\n - Copiar Para- Cancelando Fatura de Adiantamento para Fornecedores\n - Duplicar Fatura de Adiantamento para Fornecedores\n - Contabilização Fatura de Adiantamento para Fornecedores\n - Impressão Fatura de Adiantamento para Fornecedores",
+        "url": "https://youtu.be/luz-lcCRGdU",
+        "video": "luz-lcCRGdU",
+        "type": "video"
+      },
+      {
+        "id": "s0-r68",
+        "title": "Nota Fiscal de Entrada",
+        "description": "- Configurando Nota Fiscal de Entrada\n - Criando Nota Fiscal de Entrada\n - Editando Nota Fiscal de Entrada\n - Copiar Para / Copiar De\n - Cancelar/Duplicar Nota Fiscal de Entrada\n - Contabilização Nota Fiscal de Entrada\n - Impressão Nota Fiscal de Entrada",
+        "url": "https://youtu.be/oLJPRnXbTaE",
+        "video": "oLJPRnXbTaE",
+        "type": "video"
+      },
+      {
+        "id": "s0-r69",
+        "title": "Devolução de Nota Fiscal de Entrada",
+        "description": "- Configurando Devolução de Nota Fiscal de Entrada\n - Criando Devolução de Nota Fiscal de Entrada\n - Editando Devolução de Nota Fiscal de Entrada\n - Copiar De\n - Cancelar/Duplicar Devolução de Nota Fiscal de Entrada\n - Contabilização da Devolução de Nota Fiscal de Entrada\n - Impressão Devolução de Nota Fiscal de Entrada",
+        "url": "https://youtu.be/bf_h0In0E4k",
+        "video": "bf_h0In0E4k",
+        "type": "video"
+      },
+      {
+        "id": "s0-r70",
+        "title": "NF Recebimento Futuro",
+        "description": "- Configurando NF Recebimento Futuro\n - Criando NF Recebimento Futuro\n - Editando NF Recebimento Futuro\n - Copiar Para / Copiar De\n - Cancelar/Duplicar NF Recebimento Futuro\n - Contabilização NF Recebimento Futuro\n - Impressão NF Recebimento Futuro",
+        "url": "https://youtu.be/s9F6otBlX-8",
+        "video": "s9F6otBlX-8",
+        "type": "video"
+      },
+      {
+        "id": "s0-r71",
+        "title": "Transações / Modelos de Transação Recorrentes",
+        "description": "- Configurando Transações Recorrentes\n - Criando Modelo de Transações Recorrentes\n - Alterando Modelo de Transações Recorrentes\n - Executando Transações Recorrentes",
+        "url": "https://youtu.be/l2FGM4jz7es",
+        "video": "l2FGM4jz7es",
+        "type": "video"
+      },
+      {
+        "id": "s0-r72",
+        "title": "Despesas de Importação",
+        "description": "- Configurando Despesas de Importação\n - Criando Despesas de Importação\n - Cancelando Despesas de Importação\n - Copiar De",
+        "url": "https://youtu.be/ujS8f09oqDk",
+        "video": "ujS8f09oqDk",
+        "type": "video"
+      },
+      {
+        "id": "s0-r73",
+        "title": "Assistente de confirmação de compra",
+        "description": "- Executando assistente de confirmação de compra - Pedido de Venda\n - Executando assistente de confirmação de Compra - Cotação de Vendas",
+        "url": "https://youtu.be/Unxbqc2iolk",
+        "video": "Unxbqc2iolk",
+        "type": "video"
+      },
+      {
+        "id": "s0-r74",
+        "title": "Assistente de criação de ofertas de compra",
+        "description": "- Executar o assistente de criação de oferta de compra com base nas solicitações de compras criadas\n- Analisar as ofertas de compras que foram criadas através do assistente\n- Mapa de relações",
+        "url": "https://youtu.be/qgomo_y5KmU",
+        "video": "qgomo_y5KmU",
+        "type": "video"
+      },
+      {
+        "id": "s0-r75",
+        "title": "Relatórios de Compras",
+        "description": "- Lista de Itens em aberto\n - Relatório de esboço\n - Analise de Compras\n - Determinar desconto extraordinário na nota fiscal\n - Comissão do vendedor por notas fiscais na data de seleção de lançamento\n - Relatório de cumprimento do contrato guarda-chuva",
+        "url": "https://youtu.be/x4g3lmEcrng",
+        "video": "x4g3lmEcrng",
+        "type": "video"
+      },
+      {
+        "id": "s0-r77",
+        "title": "Conclusão",
+        "description": "",
+        "url": "https://youtu.be/E8kVSHfxF2k",
+        "video": "E8kVSHfxF2k",
+        "type": "video"
+      }
+    ]
+  },
+  {
+    "id": "b1-5",
+    "title": "Finanças",
+    "track": "SAP Business One",
+    "lessons": [
+      {
+        "id": "s0-r80",
+        "title": "Introdução",
+        "description": "",
+        "url": "https://youtu.be/TeOjkd_u-A8",
+        "video": "TeOjkd_u-A8",
+        "type": "video"
+      },
+      {
+        "id": "s0-r81",
+        "title": "Plano de contas",
+        "description": "",
+        "url": "https://youtu.be/igKHnPNTvSQ",
+        "video": "igKHnPNTvSQ",
+        "type": "video"
+      },
+      {
+        "id": "s0-r82",
+        "title": "Editar plano de contas",
+        "description": "",
+        "url": "https://youtu.be/cR0dBXZcvhA",
+        "video": "cR0dBXZcvhA",
+        "type": "video"
+      },
+      {
+        "id": "s0-r83",
+        "title": "Lançamento contábil manual",
+        "description": "",
+        "url": "https://youtu.be/MBkaG9kaAxM",
+        "video": "MBkaG9kaAxM",
+        "type": "video"
+      },
+      {
+        "id": "s0-r84",
+        "title": "Pré lançamento contábil",
+        "description": "",
+        "url": "https://youtu.be/EUf8Wu0EIjo",
+        "video": "EUf8Wu0EIjo",
+        "type": "video"
+      },
+      {
+        "id": "s0-r85",
+        "title": "Modelos de lançamentos",
+        "description": "",
+        "url": "https://youtu.be/tLnQO8GPNdc",
+        "video": "tLnQO8GPNdc",
+        "type": "video"
+      },
+      {
+        "id": "s0-r86",
+        "title": "Lançamentos recorrentes",
+        "description": "",
+        "url": "https://youtu.be/vDxsFxJxVnA",
+        "video": "vDxsFxJxVnA",
+        "type": "video"
+      },
+      {
+        "id": "s0-r87",
+        "title": "Reversão de lançamento contábil",
+        "description": "",
+        "url": "https://youtu.be/y8fs6hoimfM",
+        "video": "y8fs6hoimfM",
+        "type": "video"
+      },
+      {
+        "id": "s0-r88",
+        "title": "Modelos relatórios financeiros",
+        "description": "",
+        "url": "https://youtu.be/0mc2ysq1wjM",
+        "video": "0mc2ysq1wjM",
+        "type": "video"
+      },
+      {
+        "id": "s0-r89",
+        "title": "Relatorios financeiros",
+        "description": "",
+        "url": "https://youtu.be/jivHydd4RiM",
+        "video": "jivHydd4RiM",
+        "type": "video"
+      },
+      {
+        "id": "s0-r91",
+        "title": "Conclusão",
+        "description": "",
+        "url": "https://youtu.be/CCDg7PVwEuY",
+        "video": "CCDg7PVwEuY",
+        "type": "video"
+      },
+      {
+        "id": "s0-r94",
+        "title": "Introdução",
+        "description": "",
+        "url": "https://youtu.be/7P_SGnXoljA",
+        "video": "7P_SGnXoljA",
+        "type": "video"
+      },
+      {
+        "id": "s0-r95",
+        "title": "Ativando ativo fixo",
+        "description": "- Habilitar o modulo de Ativo Fixo\n- Menu que é localizado o Modulo do Ativo Fixo",
+        "url": "https://youtu.be/evGFX3eHpD0",
+        "video": "evGFX3eHpD0",
+        "type": "video"
+      },
+      {
+        "id": "s0-r96",
+        "title": "Determinação da conta",
+        "description": "- Explicação da Janela\n- Detalhamento dos tipos de contas mais utilizada\n- Criação da Determinação da Conta\n- Alteração da Determinação da Conta",
+        "url": "https://youtu.be/BRTeMohEBKs",
+        "video": "BRTeMohEBKs",
+        "type": "video"
+      },
+      {
+        "id": "s0-r97",
+        "title": "Tipos de depreciação",
+        "description": "- Explicação do Janela\n- Criar Tipo de Depreciação",
+        "url": "https://youtu.be/GD5WUJSmtWg",
+        "video": "GD5WUJSmtWg",
+        "type": "video"
+      },
+      {
+        "id": "s0-r98",
+        "title": "Áreas de depreciação",
+        "description": "- Explicação da Janela\n- Criar Área de Depreciação Fiscal\n- Criar Área de Depreciação Lançamento no Razão",
+        "url": "https://youtu.be/iWBEE9ggjMM",
+        "video": "iWBEE9ggjMM",
+        "type": "video"
+      },
+      {
+        "id": "s0-r99",
+        "title": "Classes de ativo",
+        "description": "- Explicação da Janela\n- Criar Classe do ativo\n- Remover Classe de Ativo\n- Duplicar  Clase de Ativo\n- Relatório de Transação do Ativo",
+        "url": "https://youtu.be/fQ-xN4pqpwM",
+        "video": "fQ-xN4pqpwM",
+        "type": "video"
+      },
+      {
+        "id": "s0-r100",
+        "title": "Grupos de atributo",
+        "description": "- Explicação da Janela\n- Criar Grupo de Atributos\n- Duplicar Grupo de Atributos\n- Remover Grupo de Atributos",
+        "url": "https://youtu.be/gnftAvHZAus",
+        "video": "gnftAvHZAus",
+        "type": "video"
+      },
+      {
+        "id": "s0-r101",
+        "title": "Cadastro de ativo",
+        "description": "- Explicação da Janela\n- Criar Ativo Fixo\n- Alterar Ativo Fixo\n- Remover Ativo Fixo\n- Explicação sobre a Aba de Ativos Fixos",
+        "url": "https://youtu.be/MV_R4gnpUr0",
+        "video": "MV_R4gnpUr0",
+        "type": "video"
+      },
+      {
+        "id": "s0-r102",
+        "title": "Capitalização",
+        "description": "- Explicação da Janela\n- Lançar uma Capitalização\n- Janelas de onde a Capitalização é criada automática\n- Cancelar uma Capitalização\n- Analisar a contabilização da Capitalização",
+        "url": "https://youtu.be/hYE7F2wejSk",
+        "video": "hYE7F2wejSk",
+        "type": "video"
+      },
+      {
+        "id": "s0-r103",
+        "title": "Nota de crédito de incorporação",
+        "description": "- Explicação da Janela\n- Criando Nota de Crédito de Incorporação\n- Cancelar Nota de Débito\n- Lançamento Contábil Manual\n- Analise do lançamento no Ativo Fixo",
+        "url": "https://youtu.be/80xHzuHvtUM",
+        "video": "80xHzuHvtUM",
+        "type": "video"
+      },
+      {
+        "id": "s0-r104",
+        "title": "Baixa",
+        "description": "- Explicação da Janela\n- Criar Baixa\n- Cancelar Baixa\n- Lançamento Contábil Manual\n- Analise do lançamento no Ativo Fixo",
+        "url": "https://youtu.be/KxfHG1h1U7M",
+        "video": "KxfHG1h1U7M",
+        "type": "video"
+      },
+      {
+        "id": "s0-r105",
+        "title": "Transferência",
+        "description": "- Explicação da Janela\n- Criar uma Transferencia\n- Cancelar uma Transferencia\n- Analise do lançamento no Ativo Fixo",
+        "url": "https://youtu.be/pv7VBhxB2j8",
+        "video": "pv7VBhxB2j8",
+        "type": "video"
+      },
+      {
+        "id": "s0-r106",
+        "title": "Depreciação manual",
+        "description": "- Explicação da Janela\n- Criar Depreciação Manual\n- Cancelar Depreciação Manual\n- Lançamento Contábil Manual\n- Reflexo no Ativo\n- Depreciação normal\n- Depreciação não planejada\n- Depreciação Especial\n- Valorização\n- Analise do lançamento no Ativo Fixo",
+        "url": "https://youtu.be/E2e6PhVFdzA",
+        "video": "E2e6PhVFdzA",
+        "type": "video"
+      },
+      {
+        "id": "s0-r107",
+        "title": "Execução da depreciação",
+        "description": "- Explicação da Janela\n- Execução da depreciação\n- Vizualização de uma execução efetuada\n- Analise do lançamento no Ativo Fixo",
+        "url": "https://youtu.be/BcbK44cSwkM",
+        "video": "BcbK44cSwkM",
+        "type": "video"
+      },
+      {
+        "id": "s0-r108",
+        "title": "Reavaliação de ativo",
+        "description": "- Explicação da Janela\n- Criar Reavaliação de Ativo\n- Lançamento Contábil Manua\n- Analise do lançamento no Ativo Fixo",
+        "url": "https://youtu.be/P6DzCwX_gHM",
+        "video": "P6DzCwX_gHM",
+        "type": "video"
+      },
+      {
+        "id": "s0-r109",
+        "title": "Modificação exercídio fiscal",
+        "description": "- Explicação da Janela\n- Execução da Modificação Exercicio Fiscal\n- Analise do lançamento no Ativo Fixo",
+        "url": "https://youtu.be/jsQxbg5v4lM",
+        "video": "jsQxbg5v4lM",
+        "type": "video"
+      },
+      {
+        "id": "s0-r110",
+        "title": "Relatorios de Ativos Fixos",
+        "description": "- Relatório de previsão de depreciação de ativo\n- Quadro do ativo\n- Relatório de status do ativo\n- Relatório da transação do ativo",
+        "url": "https://youtu.be/yqpsTt_if5s",
+        "video": "yqpsTt_if5s",
+        "type": "video"
+      },
+      {
+        "id": "s0-r112",
+        "title": "Conclusão",
+        "description": "",
+        "url": "https://youtu.be/EeZR1nLhV0U",
+        "video": "EeZR1nLhV0U",
+        "type": "video"
+      },
+      {
+        "id": "s0-r115",
+        "title": "Introdução",
+        "description": "\"Olá sou Érico Mazzini do Aprenda B1 Fácil e no módulo de Contabilidade de custos nós vamos capacitar você à:\n\n--> executar os processos standard de Contabilidade de custos do SAP Business One \n--> definir e configurar os processos standard de Contabilidade de custos do SAP Business One\n\nAgora que você já sabe o que vai aprender nesse módulo, vamos para a próxima aula\"",
+        "url": "https://youtu.be/Iid1gUMAie4",
+        "video": "Iid1gUMAie4",
+        "type": "video"
+      },
+      {
+        "id": "s0-r116",
+        "title": "Dimensões",
+        "description": "* Cadastrar as dimensões de custo do SAP Business One",
+        "url": "https://youtu.be/tyDHbNhJ49c",
+        "video": "tyDHbNhJ49c",
+        "type": "video"
+      },
+      {
+        "id": "s0-r117",
+        "title": "Configurações Gerais",
+        "description": "* COnfigurar se as dimensões de custos serão exibidas em uma única coluna\n* Configurar quais dimensões são obrigatórias \n * Copiar regras de distri&buição de documentos de marketing para linhas lançamento contábil relacionado imposto",
+        "url": "https://youtu.be/EJHwKkpovSc",
+        "video": "EJHwKkpovSc",
+        "type": "video"
+      },
+      {
+        "id": "s0-r118",
+        "title": "Centro de custo",
+        "description": "* Inserir centro de custos\n* Alterar centro de custos\n* Remover centro de custos",
+        "url": "https://youtu.be/N0-Rurt8RpY",
+        "video": "N0-Rurt8RpY",
+        "type": "video"
+      },
+      {
+        "id": "s0-r119",
+        "title": "Regras de distribuição",
+        "description": "* Inserir centro regras de distribuição\n* Alterar regras de distribuição\n* Remover regras de distribuição",
+        "url": "https://youtu.be/Xc6JHI4zBtw",
+        "video": "Xc6JHI4zBtw",
+        "type": "video"
+      },
+      {
+        "id": "s0-r120",
+        "title": "Hierarquia de centro de custos",
+        "description": "* Definir hierarquia de centro de custos para serem exibidos no relatório",
+        "url": "https://youtu.be/FUXhHVcbhCg",
+        "video": "FUXhHVcbhCg",
+        "type": "video"
+      },
+      {
+        "id": "s0-r121",
+        "title": "Orçamento VS contabilidade de custos",
+        "description": "* Este relatório fornece informações sobre orçamento e contabilidade de custos para contas do Razão relevantes para orçamento. Utilize o relatório para obter informações sobre contas do Razão para as quais foram introduzidos montantes de orçamento na janela",
+        "url": "https://www.youtube.com/watch?v=O6-hBygeg1g",
+        "video": "O6-hBygeg1g",
+        "type": "video"
+      },
+      {
+        "id": "s0-r122",
+        "title": "Relatorios",
+        "description": "* Relatórios modulo Contabilidade de custos",
+        "url": "https://www.youtube.com/watch?v=zQUvYnlWoF8",
+        "video": "zQUvYnlWoF8",
+        "type": "video"
+      },
+      {
+        "id": "s0-r124",
+        "title": "Conclusão",
+        "description": "Neste módulo de Contabilidade de custos você aprendeu: \n\n* Definir as dimensões de custo para a empresa\n* Definir a estrutura de centro de custo\n* Criar as regras de distribuição dos custos entre as dimensões de custo\n* Análise dos centros de custos e suas regras de distribuição\n* Definir hierarquia de centro de custos\n* Comparar orçamento com a contabilidade de custos\n* Fazer ajustes na contabilidade de custos\n* Emitir os relatórios da contabilidade de custo\n* Emitir demonstrativos financeiros integrados com a contabilidade de custo",
+        "url": "https://youtu.be/MhHmZtH1ZPs",
+        "video": "MhHmZtH1ZPs",
+        "type": "video"
+      },
+      {
+        "id": "s0-r127",
+        "title": "Introdução",
+        "description": "",
+        "url": "https://youtu.be/1TZ0IzS6Nt0",
+        "video": "1TZ0IzS6Nt0",
+        "type": "video"
+      },
+      {
+        "id": "s0-r128",
+        "title": "Configurações de orçamento",
+        "description": "",
+        "url": "https://youtu.be/enkDc_Ws_b0",
+        "video": "enkDc_Ws_b0",
+        "type": "video"
+      },
+      {
+        "id": "s0-r129",
+        "title": "Cenários de orçamento",
+        "description": "",
+        "url": "https://youtu.be/qLHvOr9sPk4",
+        "video": "qLHvOr9sPk4",
+        "type": "video"
+      },
+      {
+        "id": "s0-r130",
+        "title": "Métodos de distribuição do orçamentos",
+        "description": "",
+        "url": "https://youtu.be/OC7bO-ynpWw",
+        "video": "OC7bO-ynpWw",
+        "type": "video"
+      },
+      {
+        "id": "s0-r131",
+        "title": "Orçamento",
+        "description": "",
+        "url": "https://youtu.be/0kxPvDMVBh8",
+        "video": "0kxPvDMVBh8",
+        "type": "video"
+      },
+      {
+        "id": "s0-r132",
+        "title": "Relatorios",
+        "description": "",
+        "url": "https://youtu.be/DBVTcLNx_k8",
+        "video": "DBVTcLNx_k8",
+        "type": "video"
+      },
+      {
+        "id": "s0-r134",
+        "title": "Conclusão",
+        "description": "",
+        "url": "https://youtu.be/OEMZ7eUDN1Q",
+        "video": "OEMZ7eUDN1Q",
+        "type": "video"
+      }
+    ]
+  },
+  {
+    "id": "b1-6",
+    "title": "CRM",
+    "track": "SAP Business One",
+    "lessons": [
+      {
+        "id": "s0-r138",
+        "title": "Introdução",
+        "description": "Olá sou Érico Mazzini do Aprenda B1 Fácil e no módulo de CRM nós vamos capacitar você à:\n\n--> executar os processos standard de CRM (Customer relationship management) do SAP Business One \n--> definir e configurar os processos standard de CRM (Customer relationship management) do SAP Business One\n\nAgora que você já sabe o que vai aprender nesse módulo, vamos para a próxima aula",
+        "url": "https://youtu.be/46hs-gnck8Q",
+        "video": "46hs-gnck8Q",
+        "type": "video"
+      },
+      {
+        "id": "s0-r139",
+        "title": "Atividade",
+        "description": "Ao concluir a aula Gestão de atividades do SAP Business One você estará apto à:\n--> Gerenciar diversas atividades por tipo, assunto e responsável\n--> Gerenciar diversas atividades para o parceiro de negócio\n--> Agendar reuniões\n--> Agendar atividades recorrentes\n--> Relacionar as atividades nos documentos de marketing\n--> Anexar documentos \n--> Consultar atividades inseridas",
+        "url": "https://youtu.be/OHTGEaogMag",
+        "video": "OHTGEaogMag",
+        "type": "video"
+      },
+      {
+        "id": "s0-r140",
+        "title": "Assistente de geração de campanha",
+        "description": "Ao concluir a aula Assistente de gesração de campanha do SAP Business One você estará apto à:\n--> Criar e gerenciar novas campanhas de vendas\n--> Gerenciar as campanhas para cada titular\n--> Gerenciar as campanhas por tipo de campanha (e-mail, SMS, midias sociais, Whattss APP, web e outros)\n--> Criar e gerenciar as campanhas para fornecedores\n--> Criar e gerenciar as campanhas criando grupos alvos",
+        "url": "https://youtu.be/26Ep3PNi1oM",
+        "video": "26Ep3PNi1oM",
+        "type": "video"
+      },
+      {
+        "id": "s0-r141",
+        "title": "Campanha",
+        "description": "Ao concluir a aula  de campanha do SAP Business One você estará apto à:\n--> Administrar as campanhas geradas\n--> Criar e gerenciar documentos de marketing a partir da campanha\n--> Criar e gerenciar atividades a partir da da campanha\n--> Incluir parceiros para execução da campanha",
+        "url": "https://youtu.be/1N1m2GI1thY",
+        "video": "1N1m2GI1thY",
+        "type": "video"
+      },
+      {
+        "id": "s0-r143",
+        "title": "Oportunidade de vendas",
+        "description": "Ao concluir a aula de Oportunidade de Vendas do SAP Business One você estará apto à:\n--> Criar e gerenciar as oportunidades de vendas\n--> Administrar as fases da oportunidade de vendas\n--> Consultar as oportunidades de vendas\n--> Alterar as oportunidades de vendas\n--> Cancelar as oportunidades de vendas\n--> Criar documentos de marketing a partir das oportunidade de venda\n--> Criar atividades a partir das oportunidades de venda",
+        "url": "https://youtu.be/ff-SZY03cVY",
+        "video": "ff-SZY03cVY",
+        "type": "video"
+      },
+      {
+        "id": "s0-r145",
+        "title": "Cliente 360º",
+        "description": "Ao concluir a aula Cliente 360º do SAP Business One você estará apto à:\n--> Visualizar todas as informações relevantes para análise 360º do parceiro de negócio\n--> Abrir o cadastro do parceiro de negócio",
+        "url": "https://youtu.be/cDkE_yIaKl4",
+        "video": "cDkE_yIaKl4",
+        "type": "video"
+      },
+      {
+        "id": "s0-r146",
+        "title": "Relatorios do CRM e de oportunidades",
+        "description": "Ao concluir a aula Relatórios do CRM do SAP Business One você estará apto à:\n--> Emitir o relatório minhas atividades\n--> Emitir o relatório visão geral atividades\n--> Emitir relatório clientes inativos\n--> Emitir relatório de campanhas\n--> Emitir relatórios gerenciamentos oportunidades de vendas\n--> Funil de vendas\n--> Análise etapas",
+        "url": "https://youtu.be/FrqdZUcCXPc",
+        "video": "FrqdZUcCXPc",
+        "type": "video"
+      },
+      {
+        "id": "s0-r147",
+        "title": "Cadastro do parceiro de negócios",
+        "description": "Ao concluir a aula Parceiros de negócios do SAP Business One você estará apto à:\n--> Cadastrar novos parceiros de negócios\n--> Alterar o cadastro de parceiros de negócios existentes\n--> Inativar o cadastro de parceiros de negócios existentes\n--> Executar filtro de visualizações do cadastro de parceiro de negócios",
+        "url": "https://youtu.be/PEGXuUnHamw",
+        "video": "PEGXuUnHamw",
+        "type": "video"
+      },
+      {
+        "id": "s0-r148",
+        "title": "Vídeo da aula",
+        "description": "",
+        "url": "https://youtu.be/PYxeHpddpi0",
+        "video": "PYxeHpddpi0",
+        "type": "video"
+      },
+      {
+        "id": "s0-r149",
+        "title": "Vídeo da aula",
+        "description": "",
+        "url": "https://youtu.be/p5xK5NI3WIg",
+        "video": "p5xK5NI3WIg",
+        "type": "video"
+      },
+      {
+        "id": "s0-r150",
+        "title": "Vídeo da aula",
+        "description": "",
+        "url": "https://youtu.be/JwBr_n7V3kU",
+        "video": "JwBr_n7V3kU",
+        "type": "video"
+      },
+      {
+        "id": "s0-r151",
+        "title": "Vídeo da aula",
+        "description": "",
+        "url": "https://youtu.be/BYnsrnbsJ1E",
+        "video": "BYnsrnbsJ1E",
+        "type": "video"
+      },
+      {
+        "id": "s0-r152",
+        "title": "Vídeo da aula",
+        "description": "",
+        "url": "https://youtu.be/P1RWzHJyS80",
+        "video": "P1RWzHJyS80",
+        "type": "video"
+      },
+      {
+        "id": "s0-r153",
+        "title": "Vídeo da aula",
+        "description": "",
+        "url": "https://youtu.be/o1LyQ1AOkfs",
+        "video": "o1LyQ1AOkfs",
+        "type": "video"
+      },
+      {
+        "id": "s0-r154",
+        "title": "Vídeo da aula",
+        "description": "",
+        "url": "https://youtu.be/4aROqcQaQ68",
+        "video": "4aROqcQaQ68",
+        "type": "video"
+      },
+      {
+        "id": "s0-r155",
+        "title": "Vídeo da aula",
+        "description": "",
+        "url": "https://youtu.be/AgJsMEOHeNc",
+        "video": "AgJsMEOHeNc",
+        "type": "video"
+      },
+      {
+        "id": "s0-r156",
+        "title": "Vídeo da aula",
+        "description": "",
+        "url": "https://www.youtube.com/watch?v=PEGXuUnHamw&feature=youtu.be",
+        "video": "PEGXuUnHamw",
+        "type": "video"
+      },
+      {
+        "id": "s0-r158",
+        "title": "Conclusão",
+        "description": "Neste módulo de CRM você aprendeu: \n\nGerenciar os diversos tipos de atividades e alertas que envolvem o processo de CRM\nUtilizar o funil de vendas do SAP Business One\nGerenciar todas as oportunidades de negócios\nGerenciar os clientes em potencial\nGerar e administrar campanhas de vendas\nElaborar e administrar cotação de vendas\nElaborar e administrar pedido de vendas\nVisualizar todas informações dos parceiros de negócios em 360º\nEmitir relatórios gerenciais e operacionais do processo de CRM",
+        "url": "https://youtu.be/VhepBKRRles",
+        "video": "VhepBKRRles",
+        "type": "video"
+      }
+    ]
+  },
+  {
+    "id": "b1-7",
+    "title": "Vendas",
+    "track": "SAP Business One",
+    "lessons": [
+      {
+        "id": "s0-r161",
+        "title": "Introdução",
+        "description": "Introdução sobre o curso do Modulo de vendas",
+        "url": "https://youtu.be/VhW0iUYNqvc",
+        "video": "VhW0iUYNqvc",
+        "type": "video"
+      },
+      {
+        "id": "s0-r162",
+        "title": "Contrato guarda-chuva de vendas",
+        "description": "- Configurando Contrato guarda-chuva de vendas\n - Criando Contrato guarda-chuva de vendas\n - Ativando Contrato guarda-chuva de vendas\n - Editando Contrato guarda-chuva de vendas\n - Copiar Para\n - Cancelar, Fechar e Duplicar Contrato guarda-chuva de vendas\n - Aplicando Contrato guarda-chuva de vendas\n - Transação Recorrentes\n - Impressão Contrato guarda-chuva de vendas",
+        "url": "https://youtu.be/_on8I5dK4hQ",
+        "video": "_on8I5dK4hQ",
+        "type": "video"
+      },
+      {
+        "id": "s0-r163",
+        "title": "Cotação de vendas",
+        "description": "- Configurando Cotação de Vendas\n - Criando Cotação de Vendas\n - Editando Cotação de Vendas\n - Copiar Para\n - Cancelar, Fechar e Duplicar Cotação de Vendas\n - Impressão Cotação de Vendas",
+        "url": "https://youtu.be/zmKhWjdTiko",
+        "video": "zmKhWjdTiko",
+        "type": "video"
+      },
+      {
+        "id": "s0-r164",
+        "title": "Pedido de vendas",
+        "description": "- Configurando Pedido de Venda\n - Criando Pedido de Venda\n - Editando Pedido de Venda\n - Copiar Para / Copiar De\n - Cancelar, Fechar e Duplicar Pedido de Venda\n - Impressão Pedido de Venda",
+        "url": "https://youtu.be/ttKlFBSEw0I",
+        "video": "ttKlFBSEw0I",
+        "type": "video"
+      },
+      {
+        "id": "s0-r165",
+        "title": "Entrega",
+        "description": "- Configurando a Entrega\n- Editando a Entrega\n- Criando uma Entrega a partir de uma lista de Picking\n- Cancelar/Duplicar Entrega\n- Copiar para / Copiar de\n- Contabilização da Entrega\n- Impressão da Entrega",
+        "url": "https://youtu.be/75V5jcBZi_k",
+        "video": "75V5jcBZi_k",
+        "type": "video"
+      },
+      {
+        "id": "s0-r166",
+        "title": "Devolução",
+        "description": "- Configurando Devolução\n - Criando Devolução\n - Editando Devolução\n - Copiar De\n - Cancelar/Duplicar Devolução\n - Contabilização da Devolução\n - Impressão Devolução",
+        "url": "https://youtu.be/ILLB02Zvxnk",
+        "video": "ILLB02Zvxnk",
+        "type": "video"
+      },
+      {
+        "id": "s0-r167",
+        "title": "Pedido de devolução",
+        "description": "- Configurando Pedido de Devolução\n- Criando Pedido de Devolução\n- Editando pedido de Devolução\n- Copiar para / Copiar de\n- Cancelar/dluplicar Pedido de Devolução\n- Imporessão Pedido de Devolução",
+        "url": "https://youtu.be/BXNYRKnIveo",
+        "video": "BXNYRKnIveo",
+        "type": "video"
+      },
+      {
+        "id": "s0-r168",
+        "title": "Fatura adiantamento de conta a receber (adiantamento de clientes)",
+        "description": "- Criando Fatura de Adiantamento para Clientes\n - Editando Fatura de Adiantamento para Clientes\n - Copiar Para- Cancelando Fatura de Adiantamento para Clientes\n - Duplicar Fatura de Adiantamento para Clientes\n - Contabilização Fatura de Adiantamento para Clientes\n - Impressão Fatura de Adiantamento para Clientes",
+        "url": "https://youtu.be/wZXq9ENZ5HQ",
+        "video": "wZXq9ENZ5HQ",
+        "type": "video"
+      },
+      {
+        "id": "s0-r169",
+        "title": "Nota fiscal de saída",
+        "description": "- Configurando Not Fiscal de Saida\n- Criando nota Fiscal de Saida\n- Editando Nota Fiscal de Saida\n- Copiar para / Copiar de\n- Cancelar/ DuplicarNota Fiscal de Saida\n- Contabilização Nota Fiscal de Saida\n- Impressão Nota Fiscal de Saida",
+        "url": "https://youtu.be/pIt5hA8y1LM",
+        "video": "pIt5hA8y1LM",
+        "type": "video"
+      },
+      {
+        "id": "s0-r170",
+        "title": "Nota fiscal de saída + pagamentos",
+        "description": "- Configurando Not Fiscal de Saida\n- Criando nota Fiscal de Saida\n- Editando Nota Fiscal de Saida\n- Copiar para / Copiar de\n- Cancelar/ DuplicarNota Fiscal de Saida\n- Contabilização Nota Fiscal de Saida\n- Impressão Nota Fiscal de Saida",
+        "url": "https://youtu.be/35-Rd_QhOnU",
+        "video": "35-Rd_QhOnU",
+        "type": "video"
+      },
+      {
+        "id": "s0-r171",
+        "title": "Devolução nota fiscal de saída",
+        "description": "- Configurando Devolução de Nota Fiscal de Saida\n- Criando Devolução de Nota Fiscal de Saida\n- Editando Devolução de Nota Fiscal de Saida\n- Copiar de\n- Cancelar/Duplicar Devolução Nota Fiscal de Saida\n- Contabilização da Devolução Nota Fiscal de Saida\n- Impressão Devolução Nota Fiscal de Saida",
+        "url": "https://youtu.be/JN3yuXkFJ44",
+        "video": "JN3yuXkFJ44",
+        "type": "video"
+      },
+      {
+        "id": "s0-r172",
+        "title": "Nota Fiscal de Entrega Futura",
+        "description": "- Configurando NF Entrega Futura\n - Criando NF Entrega Futura\n - Editando NF Entrega Futura\n - Copiar Para / Copiar De\n - Cancelar/Duplicar NF Entrega Futura\n - Contabilização NF Entrega Futura\n - Impressão NF Entrega Futura",
+        "url": "https://youtu.be/h8t7gGu2Hqg",
+        "video": "h8t7gGu2Hqg",
+        "type": "video"
+      },
+      {
+        "id": "s0-r173",
+        "title": "Assistente de geração de documentos",
+        "description": "- Criando um novo modelo\n- Executando modelo existente",
+        "url": "https://youtu.be/otyb8FKs3y4",
+        "video": "otyb8FKs3y4",
+        "type": "video"
+      },
+      {
+        "id": "s0-r174",
+        "title": "Transações / Modelos de Transação Recorrentes",
+        "description": "- Configurando Transações Recorrentes\n - Criando Modelo de Transações Recorrentes\n - Alterando Modelo de Transações Recorrentes\n - Executando Transações Recorrentes",
+        "url": "https://youtu.be/l2FGM4jz7es",
+        "video": "l2FGM4jz7es",
+        "type": "video"
+      },
+      {
+        "id": "s0-r175",
+        "title": "Relatórios de vendas",
+        "description": "- Lista de itens em aberto\n - Relatório de esboços de documentos\n - Analise de vendas\n - Ordem em atraso\n - Determinar desconto extraordinário na nota fiscal\n - Comissão do vendedor por notas fiscais na data de seleção de lançamento\n - Relatório de cumprimento do contrato guarda-chuva",
+        "url": "https://youtu.be/ou9sw0QpIk0",
+        "video": "ou9sw0QpIk0",
+        "type": "video"
+      },
+      {
+        "id": "s0-r177",
+        "title": "Conclusão",
+        "description": "",
+        "url": "https://youtu.be/OC5MMLOsal4",
+        "video": "OC5MMLOsal4",
+        "type": "video"
+      }
+    ]
+  },
+  {
+    "id": "b1-8",
+    "title": "Banco",
+    "track": "SAP Business One",
+    "lessons": [
+      {
+        "id": "s0-r180",
+        "title": "Introdução",
+        "description": "",
+        "url": "https://youtu.be/h_wZFc5ad4A",
+        "video": "h_wZFc5ad4A",
+        "type": "video"
+      },
+      {
+        "id": "s0-r181",
+        "title": "Contas a receber",
+        "description": "",
+        "url": "https://youtu.be/waIhdCiiQaY",
+        "video": "waIhdCiiQaY",
+        "type": "video"
+      },
+      {
+        "id": "s0-r182",
+        "title": "Contas a pagar",
+        "description": "",
+        "url": "https://youtu.be/_2w9OXkibWA",
+        "video": "_2w9OXkibWA",
+        "type": "video"
+      },
+      {
+        "id": "s0-r183",
+        "title": "Extrato",
+        "description": "",
+        "url": "https://youtu.be/J_oL76yru2I",
+        "video": "J_oL76yru2I",
+        "type": "video"
+      },
+      {
+        "id": "s0-r185",
+        "title": "Conclusão",
+        "description": "",
+        "url": "https://youtu.be/wujgLeJW1LQ",
+        "video": "wujgLeJW1LQ",
+        "type": "video"
+      }
+    ]
+  },
+  {
+    "id": "b1-9",
+    "title": "Estoque",
+    "track": "SAP Business One",
+    "lessons": [
+      {
+        "id": "s0-r189",
+        "title": "Cadastro do item",
+        "description": "",
+        "url": "https://youtu.be/eOtHUR4-158",
+        "video": "eOtHUR4-158",
+        "type": "video"
+      },
+      {
+        "id": "s0-r190",
+        "title": "Vídeo da aula",
+        "description": "",
+        "url": "https://youtu.be/EyvRX6OXFxM",
+        "video": "EyvRX6OXFxM",
+        "type": "video"
+      },
+      {
+        "id": "s0-r191",
+        "title": "Vídeo da aula",
+        "description": "",
+        "url": "https://youtu.be/Hm2LUV2EUIQ",
+        "video": "Hm2LUV2EUIQ",
+        "type": "video"
+      },
+      {
+        "id": "s0-r192",
+        "title": "Posições no depósito",
+        "description": "",
+        "url": "https://youtu.be/YDG9c8Lmj4w",
+        "video": "YDG9c8Lmj4w",
+        "type": "video"
+      },
+      {
+        "id": "s0-r194",
+        "title": "Vídeo da aula",
+        "description": "",
+        "url": "https://youtu.be/WOTIntWGMzM",
+        "video": "WOTIntWGMzM",
+        "type": "video"
+      },
+      {
+        "id": "s0-r195",
+        "title": "Vídeo da aula",
+        "description": "",
+        "url": "https://youtu.be/HSgJ_CpQbqk",
+        "video": "HSgJ_CpQbqk",
+        "type": "video"
+      },
+      {
+        "id": "s0-r196",
+        "title": "Vídeo da aula",
+        "description": "",
+        "url": "https://youtu.be/TOTk394HSPg",
+        "video": "TOTk394HSPg",
+        "type": "video"
+      },
+      {
+        "id": "s0-r198",
+        "title": "Vídeo da aula",
+        "description": "- Criar\n- Alterar\n- Gravar como esboço\n- Lançamento Contábil\n- Lista de lançamento do inventário\n- Duplicar\n- Impressão\n- Copiar de\n- Impressão",
+        "url": "https://youtu.be/jbF3UfZpI2M",
+        "video": "jbF3UfZpI2M",
+        "type": "video"
+      },
+      {
+        "id": "s0-r199",
+        "title": "Vídeo da aula",
+        "description": "- Criar\n- Alterar\n- Gravar como esboço\n- Lançamento Contábil Manual\n- Lista de lançamento do inventário\n- Duplicar\n- Impressão\n- Copiar para Entrada de Mercadoria\n- Impressão",
+        "url": "https://youtu.be/3FlyNvi2xHI",
+        "video": "3FlyNvi2xHI",
+        "type": "video"
+      },
+      {
+        "id": "s0-r200",
+        "title": "Vídeo da aula",
+        "description": "- Criar \n- Alterar \n- Gravar como esboço\n- Copiar para Transferência do estoque\n- Fechar \n- Duplicar \n- Gerar Lista de Picing\n- Visualizar Lista de Picking\n- Mapa de relações",
+        "url": "https://youtu.be/3GWhJ_aQPZA",
+        "video": "3GWhJ_aQPZA",
+        "type": "video"
+      },
+      {
+        "id": "s0-r201",
+        "title": "Vídeo da aula",
+        "description": "- Criar \n- Alterar \n- Gravar como esboço\n- Copiar de Pedido de Transferencia de Estoque\n- Cancelar \n- Duplicar \n- Estornar\n- Lançamento Contábil Manual\n- Lista de Lançamento no Inventário\n- Mapa de relações\n- Impressão",
+        "url": "https://youtu.be/yT9zH-Qw2aA",
+        "video": "yT9zH-Qw2aA",
+        "type": "video"
+      },
+      {
+        "id": "s0-r202",
+        "title": "Vídeo da aula",
+        "description": "",
+        "url": "https://youtu.be/l2FGM4jz7es",
+        "video": "l2FGM4jz7es",
+        "type": "video"
+      },
+      {
+        "id": "s0-r203",
+        "title": "Vídeo da aula",
+        "description": "- Criar \n- Alterar \n- Gravar como esboço\n- Contador Simples\n- Contadores Multiplos\n- Ajustar quantidades contadas\n- Inserir itens\n- Copiar no Lançamento de Estoque\n- Imprimir",
+        "url": "https://youtu.be/Rlw7xcgI69U",
+        "video": "Rlw7xcgI69U",
+        "type": "video"
+      },
+      {
+        "id": "s0-r204",
+        "title": "Vídeo da aula",
+        "description": "- Criar \n- Alterar \n- Gravar como esboço\n- Lançamento Contábil Manual\n- Inserir itens\n- Copiar no Lançamento de Estoque\n- Lista de Lançamento no Inventário",
+        "url": "https://youtu.be/dNhzyZjYt_A",
+        "video": "dNhzyZjYt_A",
+        "type": "video"
+      },
+      {
+        "id": "s0-r205",
+        "title": "Vídeo da aula",
+        "description": "- Criar \n- Alterar \n- Gravar como esboço\n- Lançamento Contábil Manual\n- Lista de Lançamento no Inventário\n- Imprimir\n- Impressão",
+        "url": "https://youtu.be/WKoVxv29qt4",
+        "video": "WKoVxv29qt4",
+        "type": "video"
+      },
+      {
+        "id": "s0-r206",
+        "title": "Vídeo da aula",
+        "description": "",
+        "url": "https://youtu.be/5gFwcrisJ3Q",
+        "video": "5gFwcrisJ3Q",
+        "type": "video"
+      },
+      {
+        "id": "s0-r207",
+        "title": "Vídeo da aula",
+        "description": "- Criar \n- Lançamento Contábil Manual\n- Método de Avaliação\n- Impressão",
+        "url": "https://youtu.be/uM1WTKOwpyY",
+        "video": "uM1WTKOwpyY",
+        "type": "video"
+      },
+      {
+        "id": "s0-r208",
+        "title": "Listas de preços e Preços Especiais",
+        "description": "",
+        "url": "https://youtu.be/0E0kTArUDn8",
+        "video": "0E0kTArUDn8",
+        "type": "video"
+      },
+      {
+        "id": "s0-r209",
+        "title": "Picking e embalagens",
+        "description": "",
+        "url": "https://youtu.be/w5KmFAzSZZw",
+        "video": "w5KmFAzSZZw",
+        "type": "video"
+      },
+      {
+        "id": "s0-r210",
+        "title": "Relatórios de estoque",
+        "description": "",
+        "url": "https://youtu.be/sVlyVLuUDwg",
+        "video": "sVlyVLuUDwg",
+        "type": "video"
+      },
+      {
+        "id": "s0-r212",
+        "title": "Conclusão",
+        "description": "",
+        "url": "https://youtu.be/xapUQC7VAfs",
+        "video": "xapUQC7VAfs",
+        "type": "video"
+      }
+    ]
+  },
+  {
+    "id": "b1-10",
+    "title": "Recursos",
+    "track": "SAP Business One",
+    "lessons": [
+      {
+        "id": "s0-r215",
+        "title": "Introdução",
+        "description": "",
+        "url": "https://youtu.be/oFLA0MA6lNY",
+        "video": "oFLA0MA6lNY",
+        "type": "video"
+      },
+      {
+        "id": "s0-r216",
+        "title": "Configuração do Modulo",
+        "description": "- Definiçao das contas contábeis\n- Grupos de Recurso\n- Caracteristicas de Recurso",
+        "url": "https://youtu.be/0oUGuqr0jcs",
+        "video": "0oUGuqr0jcs",
+        "type": "video"
+      },
+      {
+        "id": "s0-r217",
+        "title": "Cadastro de recursos",
+        "description": "- Configuração do Recurso\n- Criar Recurso\n- Alterar Recurso\n- Remover Recurso\n- Duplicar Recurso\n- Tipos de recurso\n- Grupos de recurso e definição de custo padrão\n- Unidade de medida e cálculo de tempo de execução do recurso",
+        "url": "https://youtu.be/uZMhtOc36jg",
+        "video": "uZMhtOc36jg",
+        "type": "video"
+      },
+      {
+        "id": "s0-r218",
+        "title": "Capacidade de recursos / Definir capacidade interna diária",
+        "description": "- Analisar capadicade de recursos\n- Definir capacidade interna diária",
+        "url": "https://youtu.be/jN7nQYNU4xc",
+        "video": "jN7nQYNU4xc",
+        "type": "video"
+      },
+      {
+        "id": "s0-r220",
+        "title": "Conclusão",
+        "description": "",
+        "url": "https://youtu.be/IXbmWHj0V3k",
+        "video": "IXbmWHj0V3k",
+        "type": "video"
+      }
+    ]
+  },
+  {
+    "id": "b1-11",
+    "title": "Produção",
+    "track": "SAP Business One",
+    "lessons": [
+      {
+        "id": "s0-r223",
+        "title": "Introdução",
+        "description": "",
+        "url": "https://youtu.be/Adz-L1HJaqQ",
+        "video": "Adz-L1HJaqQ",
+        "type": "video"
+      },
+      {
+        "id": "s0-r224",
+        "title": "Ativação do Modulo",
+        "description": "- Ativar modulo de produção",
+        "url": "https://youtu.be/7BwGkflP_og",
+        "video": "7BwGkflP_og",
+        "type": "video"
+      },
+      {
+        "id": "s0-r225",
+        "title": "Estrutura de produtos",
+        "description": "- Cadastrar uma estrutura de produto\n- Alterar estrutura de produto\n- Remover estrutura de produto\n- Duplicar estrutura de produto",
+        "url": "https://youtu.be/ULgcstcTFow",
+        "video": "ULgcstcTFow",
+        "type": "video"
+      },
+      {
+        "id": "s0-r226",
+        "title": "Ordem de produção",
+        "description": "- Cadastrar ordem de produção\n- Liberar ordem de produção\n- Encerramento de relatório\n- Editar componentes\n- Transferir solicitação\n- Transferencia de componentes\n- Gerar Picking\n- Cancelar ordem de produção\n- Duplicar ordem de produção",
+        "url": "https://youtu.be/NmpI0JYHnDs",
+        "video": "NmpI0JYHnDs",
+        "type": "video"
+      },
+      {
+        "id": "s0-r227",
+        "title": "Assistente de Confirmação de compra",
+        "description": "- Execução do assistente\n- Geração de orde de prodção em lote",
+        "url": "https://youtu.be/mxvjaO98d2o",
+        "video": "mxvjaO98d2o",
+        "type": "video"
+      },
+      {
+        "id": "s0-r228",
+        "title": "Entrada de produto acabado",
+        "description": "- Criar Entrada de produto acabado - Ordem de Produção\n- Criar Entrada de produto acabado - Devolver componente",
+        "url": "https://youtu.be/4U5Cj2Nkb2o",
+        "video": "4U5Cj2Nkb2o",
+        "type": "video"
+      },
+      {
+        "id": "s0-r229",
+        "title": "Saída de insumos",
+        "description": "- Criar Saida de Insumos - Ordem de Produção\n- Criar Saida de Insumos - Ordem de Desmotagem",
+        "url": "https://youtu.be/woAtxHFglRI",
+        "video": "woAtxHFglRI",
+        "type": "video"
+      },
+      {
+        "id": "s0-r230",
+        "title": "Atualizar preços de itens superiores de forma global",
+        "description": "- Conceito sobre atualização de preço\n- Atualização de itens de superiores",
+        "url": "https://youtu.be/wu3wJvjwiiI",
+        "video": "wu3wJvjwiiI",
+        "type": "video"
+      },
+      {
+        "id": "s0-r231",
+        "title": "Estrutura de produtos - Gerenciamento de componente",
+        "description": "- Funciconamento da Janela\n- Atualização de estruturas em Lote",
+        "url": "https://youtu.be/Y7ovr1UYOFM",
+        "video": "Y7ovr1UYOFM",
+        "type": "video"
+      },
+      {
+        "id": "s0-r232",
+        "title": "Gerenciamento do custo padrão de produção",
+        "description": "- Atualização do custo de padrão de produção\n- Rollup do custo padrão de produção",
+        "url": "https://youtu.be/dAmAdvB2TSE",
+        "video": "dAmAdvB2TSE",
+        "type": "video"
+      },
+      {
+        "id": "s0-r233",
+        "title": "Relatórios de produção",
+        "description": "- Relatório de estrutura de produtos\n- Lista de itens em aberto\n- Relatório do ciclo de produção",
+        "url": "https://youtu.be/60XyhSvOb1I",
+        "video": "60XyhSvOb1I",
+        "type": "video"
+      },
+      {
+        "id": "s0-r235",
+        "title": "Conclusão",
+        "description": "",
+        "url": "https://youtu.be/6-cF0HKoGms",
+        "video": "6-cF0HKoGms",
+        "type": "video"
+      }
+    ]
+  },
+  {
+    "id": "b1-12",
+    "title": "MRP",
+    "track": "SAP Business One",
+    "lessons": [
+      {
+        "id": "s0-r238",
+        "title": "Introdução",
+        "description": "",
+        "url": "https://youtu.be/KljoHCOiXxY",
+        "video": "KljoHCOiXxY",
+        "type": "video"
+      },
+      {
+        "id": "s0-r239",
+        "title": "Configuração",
+        "description": "- Habilitando o Modulo de MRP",
+        "url": "https://youtu.be/ZnmK9i5JbBE",
+        "video": "ZnmK9i5JbBE",
+        "type": "video"
+      },
+      {
+        "id": "s0-r240",
+        "title": "Previsões",
+        "description": "- Criar Previsões\n- Alterar uma previsão criada\n- Gerar previsão manual\n- Gerar previsão automática\n- Remover Previsões\n- Duplicar Previsões",
+        "url": "https://youtu.be/PR3gykZI-b4",
+        "video": "PR3gykZI-b4",
+        "type": "video"
+      },
+      {
+        "id": "s0-r241",
+        "title": "Assistente de MRP",
+        "description": "- Executar o assistente de MRP para analisar as necessidades de Compra\n- Executar o assistente de MRP para analisar as necessidades de produção",
+        "url": "https://youtu.be/NBkk8pEEh6Q",
+        "video": "NBkk8pEEh6Q",
+        "type": "video"
+      },
+      {
+        "id": "s0-r242",
+        "title": "Recomendações de MRP",
+        "description": "- Analisar o relatório de Recomendação\n- Gerar Recomendação de Compras\n- Gerar Recomendação de Produção",
+        "url": "https://youtu.be/exB2EaRaGD4",
+        "video": "exB2EaRaGD4",
+        "type": "video"
+      },
+      {
+        "id": "s0-r244",
+        "title": "Conclusão",
+        "description": "",
+        "url": "https://youtu.be/vSuzMHKwGbY",
+        "video": "vSuzMHKwGbY",
+        "type": "video"
+      }
+    ]
+  },
+  {
+    "id": "b1-13",
+    "title": "Serviços",
+    "track": "SAP Business One",
+    "lessons": [
+      {
+        "id": "s0-r247",
+        "title": "Introdução",
+        "description": "",
+        "url": "https://youtu.be/E8gl3oiC2CI",
+        "video": "E8gl3oiC2CI",
+        "type": "video"
+      },
+      {
+        "id": "s0-r248",
+        "title": "Chamado de serviços",
+        "description": "",
+        "url": "https://youtu.be/iYX1var65rY",
+        "video": "iYX1var65rY",
+        "type": "video"
+      },
+      {
+        "id": "s0-r249",
+        "title": "Cartão de equipamento do cliente",
+        "description": "",
+        "url": "https://youtu.be/20WKBaBNLRk",
+        "video": "20WKBaBNLRk",
+        "type": "video"
+      },
+      {
+        "id": "s0-r250",
+        "title": "Contrato de serviço",
+        "description": "",
+        "url": "https://youtu.be/RsHRbzNevao",
+        "video": "RsHRbzNevao",
+        "type": "video"
+      },
+      {
+        "id": "s0-r251",
+        "title": "Relatórios de serviços",
+        "description": "",
+        "url": "https://youtu.be/rPftVNs6-6o",
+        "video": "rPftVNs6-6o",
+        "type": "video"
+      },
+      {
+        "id": "s0-r253",
+        "title": "Conclusão",
+        "description": "",
+        "url": "https://youtu.be/pXVgtYYAROQ",
+        "video": "pXVgtYYAROQ",
+        "type": "video"
+      }
+    ]
+  },
+  {
+    "id": "b1-14",
+    "title": "Recursos Humanos",
+    "track": "SAP Business One",
+    "lessons": [
+      {
+        "id": "s0-r256",
+        "title": "Introdução",
+        "description": "Introdução sobre o curso do Modulo de Recursos Humanos",
+        "url": "https://www.youtube.com/watch?v=qYAqv1iw0Do",
+        "video": "qYAqv1iw0Do",
+        "type": "video"
+      },
+      {
+        "id": "s0-r257",
+        "title": "Cadastro de colaboradores",
+        "description": "Criar e avaliar o cadastro de um colaborador\nHierarquia de dados\nAusencia\nEducação\nVerificação\nEmprego anterior",
+        "url": "https://www.youtube.com/watch?v=Y8EGrdQE4Yg",
+        "video": "Y8EGrdQE4Yg",
+        "type": "video"
+      },
+      {
+        "id": "s0-r258",
+        "title": "Apontamento de horas",
+        "description": "Como realizar um apontamento de horas\nComo lançar uma ausencia",
+        "url": "https://www.youtube.com/watch?v=AN23Bklx9U8",
+        "video": "AN23Bklx9U8",
+        "type": "video"
+      },
+      {
+        "id": "s0-r259",
+        "title": "Relatórios de recursos humanos",
+        "description": "Como gerar os relatórios de recursos humanos",
+        "url": "https://www.youtube.com/watch?v=wOksa0QBtOU",
+        "video": "wOksa0QBtOU",
+        "type": "video"
+      },
+      {
+        "id": "s0-r261",
+        "title": "Conclusão",
+        "description": "Conclusão do módulo Recursos Humanos",
+        "url": "https://www.youtube.com/watch?v=WzU9izuLL9w",
+        "video": "WzU9izuLL9w",
+        "type": "video"
+      }
+    ]
+  },
+  {
+    "id": "b1-15",
+    "title": "Gerenciamento de Projetos",
+    "track": "SAP Business One",
+    "lessons": [
+      {
+        "id": "s0-r264",
+        "title": "Introdução",
+        "description": "Introdução sobre o módulo Gerenciamento de Projetos",
+        "url": "https://youtu.be/mHllz9YRt4Y",
+        "video": "mHllz9YRt4Y",
+        "type": "video"
+      },
+      {
+        "id": "s0-r265",
+        "title": "Projetos",
+        "description": "Ativando o módulo de gerenciamento de projetos\nDefinido etapas e tipos de atividades\nCadastrando um projeto\nSubprojeto\nApontando recursos responsável\nDefinindo % \nLista de problemas em aberto\nDocumentos anexo ao projeto\nGráfico de gantt\nAcompanhamento financeiro e evolução do projeto",
+        "url": "https://www.youtube.com/watch?v=wjdqlkwDD1I",
+        "video": "wjdqlkwDD1I",
+        "type": "video"
+      },
+      {
+        "id": "s0-r266",
+        "title": "Assistente de geração de documento de faturamento",
+        "description": "Vinculando documentos financeiros ao projeto",
+        "url": "https://www.youtube.com/watch?v=QRaXA24fYLA",
+        "video": "QRaXA24fYLA",
+        "type": "video"
+      },
+      {
+        "id": "s0-r267",
+        "title": "Relatórios de projetos",
+        "description": "Relatórios do projeto",
+        "url": "https://www.youtube.com/watch?v=UMb1c4UVp3s",
+        "video": "UMb1c4UVp3s",
+        "type": "video"
+      },
+      {
+        "id": "s0-r269",
+        "title": "Conclusão",
+        "description": "Conclusão do módulo Gerenciamento de Projetos",
+        "url": "https://youtu.be/blvMHS5sW0A",
+        "video": "blvMHS5sW0A",
+        "type": "video"
+      }
+    ]
+  },
+  {
+    "id": "b1-16",
+    "title": "Análise Pervasiva",
+    "track": "SAP Business One",
+    "lessons": [
+      {
+        "id": "s0-r272",
+        "title": "Introdução",
+        "description": "",
+        "url": "https://youtu.be/s3wAJmaGf4k",
+        "video": "s3wAJmaGf4k",
+        "type": "video"
+      },
+      {
+        "id": "s0-r273",
+        "title": "Cockpit",
+        "description": "- Ativar o Cockpit\n- Adicionar Widgets\n- Remover Widgets\n- Tipos de Widgets",
+        "url": "https://youtu.be/zg7iyfjXfck",
+        "video": "zg7iyfjXfck",
+        "type": "video"
+      },
+      {
+        "id": "s0-r274",
+        "title": "Gerando consultas",
+        "description": "- Gerador de Consultas\n- Gerenciador de Consultas\n- Gravar uma consulta\n- Localizar nome de tabela e campos",
+        "url": "https://youtu.be/pLK14JZ_OxQ",
+        "video": "pLK14JZ_OxQ",
+        "type": "video"
+      },
+      {
+        "id": "s0-r275",
+        "title": "Contadores de Objeto",
+        "description": "- Criar Contadores de Objeto\n- Vincular a uma consulta\n- Exibir na area de trabalho",
+        "url": "https://youtu.be/RTMwp3BatoQ",
+        "video": "RTMwp3BatoQ",
+        "type": "video"
+      },
+      {
+        "id": "s0-r276",
+        "title": "KPI's",
+        "description": "- Criar KPI's\n- Editar KPI's\n- Excluir KPI's\n- Filtros KPI's",
+        "url": "https://youtu.be/DatHMo-MyQ4",
+        "video": "DatHMo-MyQ4",
+        "type": "video"
+      },
+      {
+        "id": "s0-r277",
+        "title": "Dashboards",
+        "description": "- Criar Dashboards\n- Editar Dashboards\n- Excluir Dashboards\n- Filtros Dashboards",
+        "url": "https://youtu.be/ECYCiPcF5mA",
+        "video": "ECYCiPcF5mA",
+        "type": "video"
+      },
+      {
+        "id": "s0-r279",
+        "title": "Conclusão",
+        "description": "",
+        "url": "https://youtu.be/cf-zNnfpusc",
+        "video": "cf-zNnfpusc",
+        "type": "video"
+      },
+      {
+        "id": "s0-r281",
+        "title": "BÔNUS 1",
+        "description": "",
+        "url": "https://youtu.be/ffoTW1M9WZg",
+        "video": "ffoTW1M9WZg",
+        "type": "video"
+      },
+      {
+        "id": "s0-r282",
+        "title": "Consultas da Aula Bônus 1",
+        "description": "",
+        "url": "https://drive.google.com/file/d/1cuIYCjKKu1JgjfcHD9_BBOKnOtRZiP57/view?usp=sharing",
+        "video": "",
+        "type": "material"
+      },
+      {
+        "id": "s0-r284",
+        "title": "BÔNUS 2",
+        "description": "Tratado",
+        "url": "https://youtu.be/OC7VdBouRI8",
+        "video": "OC7VdBouRI8",
+        "type": "video"
+      }
+    ]
+  },
+  {
+    "id": "extra-1",
+    "title": "Localização Brasil",
+    "track": "Especializações",
+    "lessons": [
+      {
+        "id": "s1-r3",
+        "title": "1. Configurações gerais",
+        "description": "",
+        "url": "https://youtu.be/e76KlFKDfb0",
+        "video": "e76KlFKDfb0",
+        "type": "video"
+      },
+      {
+        "id": "s1-r4",
+        "title": "2. Multi-Filiais",
+        "description": "",
+        "url": "https://youtu.be/r1Mk8AHYfp8",
+        "video": "r1Mk8AHYfp8",
+        "type": "video"
+      },
+      {
+        "id": "s1-r6",
+        "title": "3.1. Nota fiscal complementar de imposto (só imposto)",
+        "description": "",
+        "url": "https://youtu.be/myPmWllVCCA",
+        "video": "myPmWllVCCA",
+        "type": "video"
+      },
+      {
+        "id": "s1-r7",
+        "title": "3.2. Gratuito",
+        "description": "",
+        "url": "https://youtu.be/suJYnc5Uoik",
+        "video": "suJYnc5Uoik",
+        "type": "video"
+      },
+      {
+        "id": "s1-r8",
+        "title": "3.3. Incoterms",
+        "description": "",
+        "url": "https://youtu.be/-4anueIpBok",
+        "video": "-4anueIpBok",
+        "type": "video"
+      },
+      {
+        "id": "s1-r9",
+        "title": "3.4. Despesas adicionais",
+        "description": "",
+        "url": "https://youtu.be/l7iOJjyOREQ",
+        "video": "l7iOJjyOREQ",
+        "type": "video"
+      },
+      {
+        "id": "s1-r10",
+        "title": "3.5. Utilização",
+        "description": "",
+        "url": "https://youtu.be/c6Q1zOp2R3E",
+        "video": "c6Q1zOp2R3E",
+        "type": "video"
+      },
+      {
+        "id": "s1-r11",
+        "title": "3.6. Reutilização de numeros de notas fiscais canceladas",
+        "description": "",
+        "url": "https://youtu.be/VrPjMMkTWmQ",
+        "video": "VrPjMMkTWmQ",
+        "type": "video"
+      },
+      {
+        "id": "s1-r12",
+        "title": "3.7. Nota de Entrega Futura",
+        "description": "",
+        "url": "https://youtu.be/VTRXi57Uws8",
+        "video": "VTRXi57Uws8",
+        "type": "video"
+      },
+      {
+        "id": "s1-r13",
+        "title": "3.8. Texto Legal",
+        "description": "",
+        "url": "https://youtu.be/gHzw9DyTqmQ",
+        "video": "gHzw9DyTqmQ",
+        "type": "video"
+      },
+      {
+        "id": "s1-r14",
+        "title": "4. Impostos - Introdução",
+        "description": "",
+        "url": "https://youtu.be/3V0lwqtK8VU",
+        "video": "3V0lwqtK8VU",
+        "type": "video"
+      },
+      {
+        "id": "s1-r15",
+        "title": "4.1. Código de Pagamento Governamental",
+        "description": "",
+        "url": "https://youtu.be/7tK0z8lgGgU",
+        "video": "7tK0z8lgGgU",
+        "type": "video"
+      },
+      {
+        "id": "s1-r16",
+        "title": "4.2. Categoria do Imposto",
+        "description": "",
+        "url": "https://youtu.be/7ObMbeC5EGs",
+        "video": "7ObMbeC5EGs",
+        "type": "video"
+      },
+      {
+        "id": "s1-r17",
+        "title": "4.3. Parametro do imposto",
+        "description": "",
+        "url": "https://youtu.be/oZtygwuKubQ",
+        "video": "oZtygwuKubQ",
+        "type": "video"
+      },
+      {
+        "id": "s1-r18",
+        "title": "4.4. Tipo de Imposto",
+        "description": "",
+        "url": "https://youtu.be/werTQHy8dEI",
+        "video": "werTQHy8dEI",
+        "type": "video"
+      },
+      {
+        "id": "s1-r19",
+        "title": "4.5. Fórmula do imposto",
+        "description": "",
+        "url": "https://youtu.be/Q-LeDST0rys",
+        "video": "Q-LeDST0rys",
+        "type": "video"
+      },
+      {
+        "id": "s1-r20",
+        "title": "4.6. Combinação de impostos",
+        "description": "",
+        "url": "https://youtu.be/xCa5wT2KDzE",
+        "video": "xCa5wT2KDzE",
+        "type": "video"
+      },
+      {
+        "id": "s1-r21",
+        "title": "4.7. Códigos CST",
+        "description": "",
+        "url": "https://youtu.be/u8jzGXK0i5o",
+        "video": "u8jzGXK0i5o",
+        "type": "video"
+      },
+      {
+        "id": "s1-r22",
+        "title": "4.8. Códigos CFOP",
+        "description": "",
+        "url": "https://youtu.be/wxyNo9MXbqw",
+        "video": "wxyNo9MXbqw",
+        "type": "video"
+      },
+      {
+        "id": "s1-r23",
+        "title": "4.9. Códigos de Imposto",
+        "description": "",
+        "url": "https://youtu.be/cRUHMHv7DtI",
+        "video": "cRUHMHv7DtI",
+        "type": "video"
+      },
+      {
+        "id": "s1-r24",
+        "title": "4.10. Imposto retido na fonte",
+        "description": "",
+        "url": "https://youtu.be/Fueqtd8ZdP0",
+        "video": "Fueqtd8ZdP0",
+        "type": "video"
+      },
+      {
+        "id": "s1-r25",
+        "title": "4.11. Códigos de Serviço",
+        "description": "",
+        "url": "https://youtu.be/dyXFrYlSoSQ",
+        "video": "dyXFrYlSoSQ",
+        "type": "video"
+      },
+      {
+        "id": "s1-r26",
+        "title": "4.12. Grupos de Serviço",
+        "description": "",
+        "url": "https://youtu.be/XrAgljR0cMs",
+        "video": "XrAgljR0cMs",
+        "type": "video"
+      },
+      {
+        "id": "s1-r27",
+        "title": "4.13. Grupos de Materiais",
+        "description": "",
+        "url": "https://youtu.be/XWiSWKNyoG4",
+        "video": "XWiSWKNyoG4",
+        "type": "video"
+      },
+      {
+        "id": "s1-r28",
+        "title": "4.14. Códigos NCM",
+        "description": "",
+        "url": "https://youtu.be/xzEvRqDaKXo",
+        "video": "xzEvRqDaKXo",
+        "type": "video"
+      },
+      {
+        "id": "s1-r29",
+        "title": "4.15. Determinação de código de imposto - Item de Serviço",
+        "description": "",
+        "url": "https://youtu.be/hTJa839mHHE",
+        "video": "hTJa839mHHE",
+        "type": "video"
+      },
+      {
+        "id": "s1-r30",
+        "title": "4.16. Determinação de código de imposto - Item de Material",
+        "description": "",
+        "url": "https://youtu.be/pWSRnBMGyUk",
+        "video": "pWSRnBMGyUk",
+        "type": "video"
+      },
+      {
+        "id": "s1-r31",
+        "title": "4.17. Determinação de código de imposto - Documento Serviço",
+        "description": "",
+        "url": "https://youtu.be/ezlpaKxKT9s",
+        "video": "ezlpaKxKT9s",
+        "type": "video"
+      },
+      {
+        "id": "s1-r32",
+        "title": "4.18. Determinação de código de imposto - Imposto de Retido na Fonte",
+        "description": "",
+        "url": "https://youtu.be/pmePaHSBeHI",
+        "video": "pmePaHSBeHI",
+        "type": "video"
+      },
+      {
+        "id": "s1-r33",
+        "title": "4.19. Sequencia para a nota fiscal",
+        "description": "",
+        "url": "https://youtu.be/tMo2FWrGU1g",
+        "video": "tMo2FWrGU1g",
+        "type": "video"
+      },
+      {
+        "id": "s1-r34",
+        "title": "4.20. Modelo da Nota fiscal",
+        "description": "",
+        "url": "https://youtu.be/xja-o3X7Wsc",
+        "video": "xja-o3X7Wsc",
+        "type": "video"
+      },
+      {
+        "id": "s1-r35",
+        "title": "Conclusão",
+        "description": "",
+        "url": "https://youtu.be/JTRrtUYsjho",
+        "video": "JTRrtUYsjho",
+        "type": "video"
+      }
+    ]
+  },
+  {
+    "id": "extra-2",
+    "title": "Crystal Reports",
+    "track": "Especializações",
+    "lessons": [
+      {
+        "id": "s2-r2",
+        "title": "Introdução",
+        "description": "",
+        "url": "https://youtu.be/Gync3R_6K9g",
+        "video": "Gync3R_6K9g",
+        "type": "video"
+      },
+      {
+        "id": "s2-r3",
+        "title": "Aula 1 - Criação de Relatórios.",
+        "description": "",
+        "url": "https://youtu.be/Nfdg1kkNU84",
+        "video": "Nfdg1kkNU84",
+        "type": "video"
+      },
+      {
+        "id": "s2-r6",
+        "title": "Aula 2 - Parâmetros",
+        "description": "",
+        "url": "https://youtu.be/4Mp4L1wmOkA",
+        "video": "4Mp4L1wmOkA",
+        "type": "video"
+      },
+      {
+        "id": "s2-r9",
+        "title": "Aula 3 - Fórmulas.",
+        "description": "",
+        "url": "https://youtu.be/wRGukwYJ_70",
+        "video": "wRGukwYJ_70",
+        "type": "video"
+      },
+      {
+        "id": "s2-r10",
+        "title": "Aula 4 - Totais Cumulativos/Totalizadores",
+        "description": "",
+        "url": "https://youtu.be/N5jKGnxMIVk",
+        "video": "N5jKGnxMIVk",
+        "type": "video"
+      },
+      {
+        "id": "s2-r11",
+        "title": "Aula 5 - Agrupamento",
+        "description": "",
+        "url": "https://youtu.be/YXni013SgxQ",
+        "video": "YXni013SgxQ",
+        "type": "video"
+      },
+      {
+        "id": "s2-r12",
+        "title": "Aula 6 - SubRelatório",
+        "description": "",
+        "url": "https://youtu.be/QLLqBwgsJ9c",
+        "video": "QLLqBwgsJ9c",
+        "type": "video"
+      },
+      {
+        "id": "s2-r13",
+        "title": "Aula 7 - Seta de Ligação",
+        "description": "",
+        "url": "https://youtu.be/zWeZ8je45Ec",
+        "video": "zWeZ8je45Ec",
+        "type": "video"
+      },
+      {
+        "id": "s2-r14",
+        "title": "Aula 8 - Importação do relatório para o SAP",
+        "description": "",
+        "url": "https://youtu.be/TUrfMt4XhGc",
+        "video": "TUrfMt4XhGc",
+        "type": "video"
+      },
+      {
+        "id": "s2-r15",
+        "title": "Conclusão",
+        "description": "",
+        "url": "https://youtu.be/kvIag2zgyAo",
+        "video": "kvIag2zgyAo",
+        "type": "video"
+      }
+    ]
+  },
+  {
+    "id": "extra-3",
+    "title": "Analytics HANA",
+    "track": "Especializações",
+    "lessons": [
+      {
+        "id": "s3-r2",
+        "title": "Introdução",
+        "description": "",
+        "url": "https://youtu.be/vW-eslgr3To",
+        "video": "vW-eslgr3To",
+        "type": "video"
+      },
+      {
+        "id": "s3-r4",
+        "title": "Ativando o Analytics",
+        "description": "",
+        "url": "https://youtu.be/2o85hEGIIug",
+        "video": "2o85hEGIIug",
+        "type": "video"
+      },
+      {
+        "id": "s3-r6",
+        "title": "Cockpit",
+        "description": "- Ativar Cockpit\n- Overview do Cockpit\n- Adicionar Widgets\n- Editar Widgets\n- Remover Widgets\n- Redimencionar Widgets",
+        "url": "https://youtu.be/d3BoSJzaRZQ",
+        "video": "d3BoSJzaRZQ",
+        "type": "video"
+      },
+      {
+        "id": "s3-r8",
+        "title": "Contadores de Objeto",
+        "description": "- Criar consulta\n- Inserir novo contador de objeto\n- Alterar contador de objeto existente\n- Excluir contador de objeto\n- Adicionar contador de objeto no Cockpit",
+        "url": "https://youtu.be/LpTNRzheQss",
+        "video": "LpTNRzheQss",
+        "type": "video"
+      },
+      {
+        "id": "s3-r10",
+        "title": "KPI",
+        "description": "- Criar consulta\n- Criar novo KPI\n- Editar KPI existente\n- Apagar KPI\n- Adicionar KPI no cockpit\n- Atribuir filtros no KPI",
+        "url": "https://youtu.be/oSJKudyN8zg",
+        "video": "oSJKudyN8zg",
+        "type": "video"
+      },
+      {
+        "id": "s3-r12",
+        "title": "Dashboard",
+        "description": "- Criar consulta\n- Criar novo Dashboard\n- Editar Dashboard existente\n- Apagar Dashboard\n- Adicionar ?Dashboard no cockpit\n- Atribuir filtros no Dashboard",
+        "url": "https://youtu.be/2PV95UAB03Q",
+        "video": "2PV95UAB03Q",
+        "type": "video"
+      },
+      {
+        "id": "s3-r14",
+        "title": "Dashboard Avançado",
+        "description": "- Criar dashboard avançado;\n- Editar um dashboard avançado;\n- Excluir um dashboard avançado;\n- Acessar o dashboard avançado para analise",
+        "url": "https://youtu.be/y3f0fu2Lwfk",
+        "video": "y3f0fu2Lwfk",
+        "type": "video"
+      },
+      {
+        "id": "s3-r16",
+        "title": "Cliente 360º",
+        "description": "- Como ativar a barra lateral para aparecer os dashboard da barra lateral;\n- Acessar o Cliente 360°",
+        "url": "https://youtu.be/HbMhqK97jMs",
+        "video": "HbMhqK97jMs",
+        "type": "video"
+      },
+      {
+        "id": "s3-r18",
+        "title": "Conclusão",
+        "description": "",
+        "url": "https://youtu.be/D0oreBUNBbY",
+        "video": "D0oreBUNBbY",
+        "type": "video"
+      }
+    ]
+  }
+]

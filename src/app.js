@@ -1,0 +1,229 @@
+const main = document.querySelector('#main');
+const nav = document.querySelector('#nav');
+const dialog = document.querySelector('#lesson');
+const notice = document.querySelector('#notice');
+const shapes = {
+ home:'<path d="M3 10l9-7 9 7v10H3zM9 20v-6h6v6"/>',
+ book:'<path d="M4 5h6a2 2 0 0 1 2 2v13a3 3 0 0 0-3-3H4zM20 5h-6a2 2 0 0 0-2 2v13a3 3 0 0 1 3-3h5z"/>',
+ chart:'<path d="M4 4v16h16M8 15v-4m5 4V7m5 8V5"/>',
+ people:'<circle cx="9" cy="8" r="3"/><path d="M3 20v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2m2-15a3 3 0 0 1 0 6m1 3a4 4 0 0 1 3 4v2"/>',
+ play:'<path d="m8 5 12 7-12 7z"/>',
+ check:'<path d="m4 12 5 5L20 6"/>',
+ file:'<path d="M6 3h8l4 4v14H6zM9 12h6m-6 4h6M14 3v5h4"/>'
+};
+const icon = name => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+shapes[name]+'</svg>';
+const tile = name => '<span class="tile">'+icon(name)+'</span>';
+const esc = value => String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const status = row => row?.completed_at ? 'Concluído' : row ? 'Em andamento' : 'Não iniciado';
+const blank = message => '<p class="empty">'+esc(message)+'</p>';
+const formatDate = value => value ? new Intl.DateTimeFormat('pt-BR',{dateStyle:'short',timeStyle:'short',timeZone:'America/Sao_Paulo'}).format(new Date(value)) : '—';
+const route = () => location.hash.slice(1)||'inicio';
+let state, lessons, progress, team, currentLesson, busy = false, timer;
+let quiz = null, result = null;
+let filter = '', track = '', teamModule = '', teamPerson = '';
+async function api(path,body) {
+  const response = await fetch('/api/'+path,body===undefined?undefined:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.error||'Não foi possível concluir a operação.');
+  return data;
+}
+function flash(message) {
+  notice.textContent=message;
+  clearTimeout(timer);
+  timer=setTimeout(()=>{notice.textContent='';},4500);
+}
+async function load() {
+  state=await api('home');
+  lessons=state.catalog.flatMap(group=>group.lessons);
+  progress=new Map(state.progress.map(row=>[row.lesson_id,row]));
+  const initials=state.user.name.split(/\s+/).slice(0,2).map(part=>part[0]).join('').toUpperCase();
+  document.querySelector('#account').innerHTML='<span class="avatar">'+esc(initials)+'</span><span><strong>'+esc(state.user.name)+'</strong><small>'+(state.manager?'Gestão':'Colaborador')+'</small><form method="post" action="/logout"><button class="btn quiet">Sair</button></form></span>';
+}
+const completed = items => items.filter(item=>progress.get(item.id)?.completed_at).length;
+function stat(label,value,symbol) {
+  return '<div class="stat">'+tile(symbol)+'<div><strong>'+esc(value)+'</strong><small>'+esc(label)+'</small></div></div>';
+}
+function cards(groups, query='') {
+  return groups.map((group,index)=>{
+    const total=group.lessons.length, done=completed(group.lessons);
+    const href='#modulo/'+group.id+(query?'?q='+encodeURIComponent(query):'');
+    return '<a class="card" href="'+esc(href)+'">'+tile(['book','file','chart'][index%3])+'<h3>'+esc(group.title)+'</h3><small>'+total+' conteúdos · '+done+' concluídos</small><div class="progress" role="progressbar" aria-label="Progresso do módulo" aria-valuenow="'+done+'" aria-valuemax="'+total+'"><span style="width:'+Math.round(100*done/total)+'%"></span></div></a>';
+  }).join('');
+}
+function rows(items) {
+  return '<div class="rows">'+items.map(item=>'<button class="row" data-lesson="'+item.id+'">'+tile(item.type==='video'?'play':'file')+'<span><strong>'+esc(item.title)+'</strong><small>'+(item.type==='video'?'Vídeo':'Material de apoio')+'</small></span><span class="pill">'+status(progress.get(item.id))+'</span></button>').join('')+'</div>';
+}
+function filtered() {
+  const norm = value => value.normalize('NFD').replace(/\p{Diacritic}/gu,'').toLocaleLowerCase('pt-BR');
+  const q=norm(filter.trim());
+  return state.catalog.filter(group=>(!track || track===group.track) && (!q || norm(group.title).includes(q)||group.lessons.some(item=>norm(item.title+' '+item.description).includes(q))));
+}
+function catalogSection() {
+  return '<section class="section"><h2>Módulos de treinamento</h2><div class="toolbar"><input id="filter" class="search" type="search" aria-label="Buscar módulos e aulas" placeholder="Buscar módulos e aulas" value="'+esc(filter)+'"><select id="track" aria-label="Filtrar por trilha"><option value="">Todas as trilhas</option>'+['SAP Business One','Especializações'].map(value=>'<option '+(track===value?'selected':'')+'>'+value+'</option>').join('')+'</select></div><div class="grid" id="cards"></div></section>';
+}
+function updateCards() {
+  const grid=document.querySelector('#cards');
+  if (!grid) return;
+  const groups=filtered();
+  grid.innerHTML=groups.length?cards(groups,filter.trim()):blank('Nenhum módulo encontrado.');
+}
+function home() {
+  const latest=[...progress.values()].filter(row=>!row.completed_at).sort((a,b)=>b.opened_at.localeCompare(a.opened_at))[0];
+  const next=lessons.find(item=>item.id===latest?.lesson_id)||lessons.find(item=>!progress.get(item.id)?.completed_at);
+  return '<section class="hero"><div><span class="eyebrow">Desenvolvimento interno</span><h1>Controlla Academy</h1><p>Aprenda SAP Business One no seu ritmo e acompanhe seu progresso nas trilhas de treinamento.</p>'+(next?'<button class="btn" data-lesson="'+next.id+'">'+icon('play')+(progress.size?'Continuar treinamento':'Começar treinamento')+'</button>':'<a class="btn" href="#catalogo">Revisar módulos</a>')+'</div></section><div class="stats">'+stat('Módulos',state.catalog.length,'book')+stat('Vídeos',lessons.filter(item=>item.type==='video').length,'play')+stat('Conteúdos concluídos',completed(lessons),'check')+'</div>'+catalogSection();
+}
+function modulePage(id,query) {
+  const group=state.catalog.find(item=>item.id===id);
+  if (!group) return blank('Módulo indisponível.');
+  const normalize=value=>value.normalize('NFD').replace(/\p{Diacritic}/gu,'').toLowerCase();
+  const matches=query&&!normalize(group.title).includes(normalize(query))?group.lessons.filter(item=>normalize(item.title+' '+item.description).includes(normalize(query))):[];
+  return '<a class="btn quiet" href="#catalogo">Todos os módulos</a><section class="section"><h1 class="page-title">'+esc(group.title)+'</h1><p class="sub">'+completed(group.lessons)+' de '+group.lessons.length+' conteúdos concluídos</p>'+(matches.length?'<h2 class="section">Resultados de busca</h2>'+rows(matches)+'<h2 class="section">Todas as aulas</h2>':'')+rows(group.lessons)+'</section><section class="panel section"><h2>Avaliação do módulo</h2><p class="sub">Responda a cinco perguntas após concluir os vídeos. Com quatro acertos ou mais, você recebe o certificado.</p><div class="actions"><a class="btn" href="#avaliacao/'+group.id+'">Abrir avaliação</a></div></section>';
+}
+function quizPage(id) {
+  const group=state.catalog.find(item=>item.id===id);
+  if (!group) return blank('Módulo indisponível.');
+  const start='<a class="btn quiet" href="#modulo/'+id+'">Voltar ao módulo</a><section class="section"><h1 class="page-title">Avaliação do módulo</h1><p class="sub">'+esc(group.title)+'</p>';
+  if (!quiz) return start+'<p class="sub" role="status">Carregando avaliação…</p></section>';
+  const score=result?'<p class="assessment-result" role="status">'+(result.passed?'Aprovado':'Tente novamente')+' · '+result.score+' de 5 acertos ('+result.score*20+'%)</p>':'';
+  if (quiz.certified) return start+score+'<p class="sub">Seu certificado de aproveitamento está disponível.</p><div class="actions"><a class="btn" href="/api/certificados/'+id+'" target="_blank" rel="noopener">Abrir certificado</a></div></section>';
+  if (!quiz.ready) return start+'<p class="sub">Marque todos os vídeos do módulo como concluídos para liberar a avaliação.</p></section>';
+  return start+score+'<p class="sub">Selecione uma alternativa por pergunta. A aprovação exige pelo menos quatro acertos.</p><form class="quiz-form" id="quiz-form" data-module="'+id+'">'+quiz.questions.map((item,index)=>'<fieldset class="panel"><legend>'+esc((index+1)+'. '+item.question)+'</legend>'+item.options.map((option,value)=>'<label><input type="radio" name="q'+index+'" value="'+value+'" required> '+esc(option)+'</label>').join('')+'</fieldset>').join('')+'<button class="btn">Enviar respostas</button></form></section>';
+}
+function myProgress() {
+  const recent=[...progress.values()].sort((a,b)=>b.opened_at.localeCompare(a.opened_at)).map(row=>lessons.find(item=>item.id===row.lesson_id)).filter(Boolean);
+  return '<h1 class="page-title">Meu progresso</h1><div class="stats">'+stat('Conteúdos acessados',recent.length,'play')+stat('Conteúdos concluídos',completed(lessons),'check')+stat('Módulos concluídos',state.catalog.filter(group=>completed(group.lessons)===group.lessons.length).length,'book')+'</div><section class="section"><h2>Atividade recente</h2>'+(recent.length?rows(recent):blank('Suas aulas e materiais acessados aparecerão aqui.'))+'</section><section class="section"><h2>Progresso por módulo</h2><div class="grid section">'+cards(state.catalog)+'</div></section>';
+}
+function teamRows() {
+  const selection=state.catalog.find(group=>group.id===teamModule);
+  const relevant=selection?.lessons||lessons;
+  const query=teamPerson.trim().toLocaleLowerCase('pt-BR');
+  const users=team.learners.filter(user=>!query||(user.name+' '+user.email).toLocaleLowerCase('pt-BR').includes(query));
+  const byUser=Map.groupBy(team.progress,row=>row.user_id);
+  return users.map(user=>{
+    const valid=new Map((byUser.get(user.id)||[]).map(row=>[row.lesson_id,row]));
+    const accessed=relevant.filter(item=>valid.has(item.id));
+    const done=accessed.filter(item=>valid.get(item.id).completed_at).length;
+    const detail=accessed.length?'<details><summary>Ver conteúdos</summary><ul>'+accessed.map(item=>'<li>'+esc(item.title)+' · '+status(valid.get(item.id))+' · '+formatDate(valid.get(item.id).completed_at||valid.get(item.id).opened_at)+'</li>').join('')+'</ul></details>':'';
+    return '<tr><td><strong>'+esc(user.name)+'</strong><small>'+esc(user.email)+'</small>'+detail+'</td><td>'+formatDate(user.first_access)+'</td><td>'+formatDate(user.last_access)+'</td><td>'+accessed.length+'</td><td>'+done+' / '+relevant.length+'</td></tr>';
+  }).join('')||'<tr><td colspan="5">Nenhum colaborador encontrado.</td></tr>';
+}
+function teamPage() {
+  if (!state.manager) return blank('O painel está disponível para gestores.');
+  if (!team) return '<p role="status">Carregando acompanhamento…</p>';
+  return '<h1 class="page-title">Painel de gestores</h1><p class="sub">Acompanhe quem acessou o portal e quais conteúdos foram marcados como concluídos.</p><div class="stats">'+stat('Pessoas que acessaram',team.learners.length,'people')+stat('Pessoas com aulas acessadas',new Set(team.progress.map(row=>row.user_id)).size,'play')+stat('Conclusões registradas',team.progress.filter(row=>row.completed_at).length,'check')+'</div><section class="panel section"><h2>Atividade por colaborador</h2><div class="toolbar"><input id="person" type="search" aria-label="Buscar colaborador" placeholder="Buscar nome ou e-mail" value="'+esc(teamPerson)+'"><select id="team-module" aria-label="Filtrar por módulo"><option value="">Todos os módulos</option>'+state.catalog.map(group=>'<option value="'+group.id+'" '+(teamModule===group.id?'selected':'')+'>'+esc(group.title)+'</option>').join('')+'</select></div><div class="table-wrap"><table><thead><tr><th>Colaborador</th><th>Primeiro acesso</th><th>Último acesso</th><th>Conteúdos acessados</th><th>Concluídos</th></tr></thead><tbody id="team-rows">'+teamRows()+'</tbody></table></div></section>'+(state.isOwner?'<section class="panel section"><h2>Permissão de gestão</h2><p class="sub">Adicione o e-mail da conta do gestor. O acesso ao portal é liberado nas configurações de compartilhamento do site.</p><form id="managers"><input required type="email" name="email" aria-label="E-mail do gestor" placeholder="E-mail do gestor"><button class="btn">Adicionar gestor</button></form><div class="roles">'+team.managers.map(email=>'<button class="btn quiet" data-remove="'+esc(email)+'">Remover '+esc(email)+'</button>').join('')+'</div></section>':'');
+}
+function render() {
+  const [page,query]=route().split('?');
+  const active=(page.startsWith('modulo/')||page.startsWith('avaliacao/'))?'catalogo':page;
+  const links=[['inicio','Início','home'],['catalogo','Treinamentos','book'],['progresso','Meu progresso','chart']];
+  if (state.manager) links.push(['gestao','Painel de gestores','people']);
+  if (state.setup) links.push(['ativar','Ativar gestão','people']);
+  nav.innerHTML=links.map(([id,label,symbol])=>'<a href="#'+id+'" '+(id===active?'aria-current="page"':'')+'>'+icon(symbol)+esc(label)+'</a>').join('');
+  let body;
+  if(page==='catalogo') body='<h1 class="page-title">Treinamentos</h1><p class="sub">Encontre aulas e materiais do SAP Business One.</p>'+catalogSection();
+  else if(page.startsWith('modulo/')) body=modulePage(page.split('/')[1],new URLSearchParams(query).get('q'));
+  else if(page.startsWith('avaliacao/')) body=quizPage(page.split('/')[1]);
+  else if(page==='progresso') body=myProgress();
+  else if(page==='gestao') body=teamPage();
+  else if(page==='ativar' && state.setup) body='<h1 class="page-title">Ativar gestão</h1><section class="panel section"><p>Use o código de ativação para vincular a administração do portal à sua conta.</p><form id="setup"><input required type="password" name="code" autocomplete="off" aria-label="Código de ativação" placeholder="Código de ativação"><button class="btn">Ativar gestão</button></form></section>';
+  else body=home();
+  main.innerHTML='<p class="crumb">Controlla Group / Portal de treinamento</p>'+body;
+  updateCards();
+}
+async function go() {
+  if(!state)return;
+  if(dialog.open)dialog.close();
+  team=null;
+  quiz=null;
+  result=null;
+  render();
+  window.scrollTo({top:0});
+  const assessmentRoute = route();
+  const match = /^avaliacao\/([a-z0-9-]+)$/.exec(assessmentRoute);
+  if (match && state.catalog.some(group=>group.id===match[1])) {
+    try {
+      const data=await api('avaliacoes/'+match[1]);
+      if(route()===assessmentRoute){quiz=data;render();}
+    } catch(error) { if(route()===assessmentRoute) main.innerHTML=blank(error.message); }
+  }
+  if(route()==='gestao'&&state.manager) {
+    try { team=await api('team');if(route()==='gestao')render(); }
+    catch(error) { if(route()==='gestao')main.innerHTML=blank(error.message); }
+  }
+}
+function lessonActions(item) {
+  return '<a class="btn quiet" href="'+esc(item.url)+'" target="_blank" rel="noopener noreferrer">'+(item.type==='video'?'Abrir no YouTube':'Abrir material no Drive')+'</a><button class="btn" id="complete" '+(busy?'disabled':'')+'>'+icon('check')+(progress.get(item.id)?.completed_at?'Desmarcar conclusão':'Marcar como concluído')+'</button>';
+}
+async function openLesson(id) {
+  const item=lessons.find(lesson=>lesson.id===id);
+  if(!item||busy)return;
+  currentLesson=item;
+  busy=true;
+  dialog.innerHTML='<header class="dialog-head"><h2 id="lesson-title">'+esc(item.title)+'</h2><button class="btn quiet" id="close">Fechar</button></header>'+(item.description?'<p class="description">'+esc(item.description)+'</p>':'')+(item.video?'<iframe title="'+esc(item.title)+'" src="https://www.youtube-nocookie.com/embed/'+item.video+'" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>':'')+'<p class="sub" id="lesson-status" aria-live="polite">Registrando acesso…</p><div class="actions">'+lessonActions(item)+'</div>';
+  dialog.showModal();
+  try { progress.set(id,await api('progress',{id,action:'open'})); }
+  catch(error) { flash(error.message); }
+  finally { busy=false;refreshLesson(item); }
+}
+function refreshLesson(item) {
+  render();
+  if(!dialog.open||currentLesson!==item)return;
+  dialog.querySelector('#lesson-status').textContent=status(progress.get(item.id));
+  const complete=dialog.querySelector('#complete');
+  complete.disabled=busy;
+  complete.innerHTML=icon('check')+(progress.get(item.id)?.completed_at?'Desmarcar conclusão':'Marcar como concluído');
+}
+dialog.addEventListener('close',()=>{currentLesson=null;dialog.innerHTML='';});
+dialog.addEventListener('click',async event=>{
+  if(event.target.closest('#close'))dialog.close();
+  if(!event.target.closest('#complete')||busy||!currentLesson)return;
+  const item=currentLesson;
+  const action=progress.get(item.id)?.completed_at?'undo':'complete';
+  busy=true;
+  dialog.querySelector('#complete').disabled=true;
+  try { progress.set(item.id,await api('progress',{id:item.id,action}));flash(action==='undo'?'Conclusão removida.':'Conclusão registrada.'); }
+  catch(error) { flash(error.message); }
+  finally { busy=false;refreshLesson(item); }
+});
+main.addEventListener('input',event=>{
+  if(event.target.id==='filter'){filter=event.target.value;updateCards();}
+  if(event.target.id==='person'){teamPerson=event.target.value;document.querySelector('#team-rows').innerHTML=teamRows();}
+});
+main.addEventListener('change',event=>{
+  if(event.target.id==='track'){track=event.target.value;updateCards();}
+  if(event.target.id==='team-module'){teamModule=event.target.value;document.querySelector('#team-rows').innerHTML=teamRows();}
+});
+async function changeManager(email,action) {
+  await api('managers',{email,action});
+  team=await api('team');render();
+  flash(action==='add'?'Permissão de gestão registrada.':'Permissão de gestão removida.');
+}
+main.addEventListener('click',async event=>{
+  const lesson=event.target.closest('[data-lesson]');
+  const manager=event.target.closest('[data-remove]');
+  if(lesson)await openLesson(lesson.dataset.lesson);
+  if(manager){manager.disabled=true;try{await changeManager(manager.dataset.remove,'remove');}catch(error){manager.disabled=false;flash(error.message);}}
+});
+main.addEventListener('submit',async event=>{
+  event.preventDefault();
+  const form=event.target, fields=new FormData(form), submit=form.querySelector('button');
+  submit.disabled=true;
+  try {
+    if(form.id==='quiz-form'){
+      const id=form.dataset.module;
+      const response=await api('avaliacoes/'+id,{answers:Array.from({length:5},(_,i)=>fields.has('q'+i)?Number(fields.get('q'+i)):null)});
+      if(route()==='avaliacao/'+id){
+        result=response;
+        if(response.passed)quiz={...quiz,certified:true};
+        render();
+        main.querySelector('.assessment-result')?.scrollIntoView({block:'center'});
+      }
+    }
+    if(form.id==='setup'){await api('setup',{code:fields.get('code').trim()});await load();location.hash='gestao';}
+    if(form.id==='managers')await changeManager(fields.get('email'),'add');
+  } catch(error){flash(error.message);}
+  finally {submit.disabled=false;}
+});
+window.addEventListener('hashchange',go);
+try { await load();await go(); }
+catch(error) { main.innerHTML=blank(error.message)+'<div class="actions"><a class="btn quiet" href="/">Tentar novamente</a></div>'; }
