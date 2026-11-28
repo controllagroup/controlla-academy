@@ -355,13 +355,15 @@ function paintStars(value) {
 async function sendRating() {
   const item=currentLesson;
   if(!draftStars){flash('Escolha de 1 a 5 estrelas.','error');return;}
+  const send=dialog.querySelector('#send-rating');
+  if(send)send.disabled=true;
   try {
     const data=await api('nota',{lesson_id:item.id,stars:draftStars,comment:dialog.querySelector('#rating-comment')?.value??''});
     ratingMap.set(item.id,{stars:data.stars,comment:data.comment});
     flash('Obrigado! Sua nota foi registrada.');
-    const send=dialog.querySelector('#send-rating');
-    if(send)send.textContent='Atualizar nota';
+    if(currentLesson===item&&send)send.textContent='Atualizar nota';
   } catch(error) { flash(error.message,'error'); }
+  finally { if(send)send.disabled=false; }
 }
 async function openQuiz() {
   const item=currentLesson;

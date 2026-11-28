@@ -237,7 +237,14 @@ route('GET', '/api/admin/painel', async (ctx, body, url) => {
   });
 });
 
-route('GET', '/api/admin/qualidade', async (ctx, body, url) => json({ quality: (await reportData(ctx, url)).quality }));
+// Leve de propósito: a tela de edição chama a cada abertura, então não lê progresso, tempo assistido nem avaliações.
+route('GET', '/api/admin/qualidade', async (ctx, body, url) => {
+  const group = async name => (await ctx.db.collectionGroup(name).get()).docs.map(doc => ({ user_id: doc.ref.parent.parent.id, lesson_id: doc.id, ...doc.data() }));
+  const [accounts, tracks, modules, ratings, quizzes] = await Promise.all([
+    rows(ctx.db, 'accounts'), rows(ctx.db, 'tracks'), rows(ctx.db, 'modules'), group('ratings'), group('lessonquiz')
+  ]);
+  return json({ quality: buildQuality({ modules, tracks, accounts, ratings, quizzes, companyId: url.searchParams.get('empresa') ?? '', trackId: url.searchParams.get('trilha') ?? '' }) });
+});
 
 route('GET', '/api/admin/relatorio', async (ctx, body, url) => {
   const kind = url.searchParams.get('tipo');
