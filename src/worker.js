@@ -26,7 +26,8 @@ const pagePolicy = [
 ].join('; ');
 // O app carrega a API de player do YouTube (medição de tempo assistido); as demais páginas, não.
 const appPolicy = pagePolicy.replace("script-src 'self'", "script-src 'self' https://www.youtube.com https://s.ytimg.com")
-  .replace('frame-src https://www.youtube-nocookie.com', 'frame-src https://www.youtube-nocookie.com https://www.youtube.com');
+  .replace('frame-src https://www.youtube-nocookie.com', 'frame-src https://www.youtube-nocookie.com https://www.youtube.com')
+  .replace("img-src 'self'", "img-src 'self' data:"); // ícones SVG embutidos no CSS
 // Perguntas cadastradas só substituem o banco antigo a partir deste mínimo (evita liberar certificado com 1 pergunta).
 const MIN_QUESTIONS = 5;
 const questionsFor = (env, id) => { const own = env.access.questions?.get(id); return own?.length >= MIN_QUESTIONS ? own : bank[id]; };

@@ -40,7 +40,7 @@ const adminPages = ['empresas','usuarios','trilhas','cadastro','liberacoes'];
 async function adminHtml(page,query) {
   if (!adminModule) {
     adminModule = await import('/admin.js');
-    adminModule.initAdmin({main,api,esc,flash,refresh:async()=>{await load();await go();}});
+    adminModule.initAdmin({main,api,esc,flash,refresh:async()=>{await load();await go();},reloadState:()=>load()});
   }
   return adminModule.adminPage(page,query);
 }
@@ -51,10 +51,12 @@ async function api(path,body) {
   if (!response.ok) throw new Error(data.error||'Não foi possível concluir a operação.');
   return data;
 }
-function flash(message) {
+// kind 'error': fica mais tempo e em vermelho; as mensagens de sucesso somem em poucos segundos.
+function flash(message,kind) {
   notice.textContent=message;
+  notice.classList.toggle('error',kind==='error');
   clearTimeout(timer);
-  timer=setTimeout(()=>{notice.textContent='';},4500);
+  timer=setTimeout(()=>{notice.textContent='';notice.classList.remove('error');},kind==='error'?12000:5500);
 }
 function renderAccount() {
   const initials=state.user.name.split(/\s+/).slice(0,2).map(part=>part[0]).join('').toUpperCase();
@@ -250,7 +252,7 @@ async function openLesson(id) {
   dialog.innerHTML='<header class="dialog-head"><h2 id="lesson-title">'+esc(item.title)+'</h2><button class="btn quiet" id="close">Fechar</button></header>'+(item.description?'<p class="description">'+esc(item.description)+'</p>':'')+(item.video?'<div class="player"><div id="yt-mount-'+(item.mountId=++playerSeq)+'"></div></div><p class="sub" id="watch-info" aria-live="polite">'+watchText(item.id)+'</p>':'')+'<p class="sub" id="lesson-status" aria-live="polite">Registrando acesso…</p><div class="actions">'+lessonActions(item)+'</div>';
   dialog.showModal();
   try { progress.set(id,await api('progress',{id,action:'open'})); }
-  catch(error) { flash(error.message); }
+  catch(error) { flash(error.message,'error'); }
   finally { busy=false;refreshLesson(item); }
   if(item.video&&currentLesson===item)await startMeasuring(item);
 }
@@ -303,7 +305,7 @@ dialog.addEventListener('click',async event=>{
   busy=true;
   dialog.querySelector('#complete').disabled=true;
   try { progress.set(item.id,await api('progress',{id:item.id,action}));flash(action==='undo'?'Conclusão removida.':'Conclusão registrada.'); }
-  catch(error) { flash(error.message); }
+  catch(error) { flash(error.message,'error'); }
   finally { busy=false;refreshLesson(item); }
 });
 main.addEventListener('input',event=>{
@@ -314,7 +316,7 @@ main.addEventListener('change',event=>{
   if(event.target.id==='track'){track=event.target.value;updateCards();}
   if(event.target.id==='team-track'||event.target.id==='team-company'){
     if(event.target.id==='team-track')teamTrack=event.target.value;else teamCompany=event.target.value;
-    loadTeam().then(()=>{if(route()==='gestao')render();}).catch(error=>flash(error.message));
+    loadTeam().then(()=>{if(route()==='gestao')render();}).catch(error=>flash(error.message,'error'));
   }
 });
 main.addEventListener('click',async event=>{
@@ -351,7 +353,7 @@ main.addEventListener('submit',async event=>{
         main.querySelector('.assessment-result')?.scrollIntoView({block:'center'});
       }
     }
-  } catch(error){flash(error.message);}
+  } catch(error){flash(error.message,'error');}
   finally {submit.disabled=false;}
 });
 function labelTables() {

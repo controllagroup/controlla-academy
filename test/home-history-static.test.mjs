@@ -42,3 +42,13 @@ test('arquivos estáticos são servidos sem ler o Firestore', async () => {
   await dispatch(new Request('https://x.test/api/home'), ctx);
   assert.ok(db.reads > 0, 'rotas de dados continuam lendo o banco');
 });
+
+test('CSP do app permite imagens embutidas (ícones do visual) sem abrir script nem outros hosts', async () => {
+  const db = createFakeDb(seed());
+  const page = await call(db, user, 'GET', '/');
+  const csp = page.headers.get('content-security-policy');
+  assert.match(csp, /img-src 'self' data:/);
+  assert.match(csp, /script-src 'self' https:\/\/www\.youtube\.com/);
+  assert.match(csp, /default-src 'none'/);
+  assert.equal(/script-src[^;]*data:/.test(csp), false);
+});

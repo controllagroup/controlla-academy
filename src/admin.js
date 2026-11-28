@@ -80,7 +80,7 @@ function tracksPage(params) {
     field('Título', `<input name="title" required maxlength="120" value="${ctx.esc(track?.title ?? '')}">`) +
     field('Descrição', `<textarea name="description" maxlength="500" rows="2">${ctx.esc(track?.description ?? '')}</textarea>`) +
     field('Classificação', select('classification', [['interna', 'Interna (só equipe Controlla)'], ['externa', 'Externa (clientes)'], ['mista', 'Mista (interna e clientes)']], track?.classification ?? 'externa')) +
-    field('Ordem', `<input name="order" type="number" min="0" value="${track?.order ?? 0}">`) +
+    field('Ordem', `<input name="order" type="number" min="0" value="${track?.order ?? data.tracks.length}">`) +
     checkbox('active', 'Trilha ativa', track?.active !== false) +
     checkbox('require_watch', 'Exigir 90% do vídeo assistido para concluir a aula', track?.require_watch === true) +
     `<div class="actions"><button class="btn">${track ? 'Salvar trilha' : 'Criar trilha'}</button>${track ? '<a class="btn quiet" href="#trilhas">Cancelar</a>' : ''}</div></form>`);
@@ -329,8 +329,23 @@ function releasesPage() {
 
 const pages = { empresas: companiesPage, usuarios: usersPage, trilhas: tracksPage, cadastro: trainingsPage, liberacoes: releasesPage };
 
+let autoImportTried = false;
+
 export async function adminPage(section, query = '') {
   data = await ctx.api('admin/overview');
+  // Enquanto o catálogo antigo não foi importado, o cadastro ficaria vazio. A importação só acrescenta dados
+  // (não muda o que as pessoas veem) e pode ser repetida, então é feita automaticamente na primeira abertura.
+  if (!data.migrated && !autoImportTried) {
+    autoImportTried = true;
+    try {
+      const result = await ctx.api('admin/migrar', {});
+      data = await ctx.api('admin/overview');
+      await ctx.reloadState?.();
+      ctx.flash(`Seus treinamentos atuais foram importados automaticamente: ${result.tracks} trilhas e ${result.modules} treinamentos.`);
+    } catch (error) {
+      ctx.flash('Não foi possível importar o catálogo automaticamente. Use o botão "Importar catálogo atual" no topo da página.', 'error');
+    }
+  }
   return migrationBanner() + pages[section](new URLSearchParams(query));
 }
 
@@ -387,7 +402,7 @@ async function onSubmit(event) {
     if (element.dataset.admin === 'trilha' && !body.id && result.id) location.hash = `#trilhas?trilha=${result.id}`;
     await ctx.refresh();
   } catch (error) {
-    ctx.flash(error.message);
+    ctx.flash(error.message, 'error');
   } finally {
     button.disabled = false;
   }

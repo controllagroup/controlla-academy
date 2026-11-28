@@ -1416,3 +1416,4 @@ form {
     transition-duration: 0.01ms !important;
   }
 }
+.notice.error{background:#9a1c1c}

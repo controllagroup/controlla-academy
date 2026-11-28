@@ -77,7 +77,7 @@ A implantação usa Node.js 24, roda `npm ci`, compila os arquivos do site e enc
 
 ## Primeiro uso após a publicação: importar o catálogo atual
 
-Enquanto o catálogo não for importado, o portal continua funcionando como antes (todos veem as mesmas trilhas). Para ativar o novo modelo:
+Enquanto o catálogo não for importado, o portal continua funcionando como antes (todos veem as mesmas trilhas). **A importação é feita automaticamente na primeira vez que um administrador abre uma tela de administração** (com aviso na tela); se falhar, aparece o botão manual. Para fazer manualmente:
 
 1. Entre no portal com uma conta administradora (papel `admin` ou `gestor`).
 2. Abra **Empresas** (ou **Liberações**) e use **Importar catálogo atual**. Há também **Simular**, que mostra o que seria feito sem gravar nada.
