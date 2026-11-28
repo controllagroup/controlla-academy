@@ -117,9 +117,9 @@ function cardItem(group, query = '') {
   const barColor = isDone ? 'var(--brand-mint, #2fd39a)' : isStarted ? 'var(--brand-royal, #04155d)' : '#e2e8f0';
 
   return `
-    <a class="card course-card" href="${esc(href)}" style="display:flex;flex-direction:column;justify-content:space-between;min-height:190px;text-decoration:none;">
+    <a class="card course-card" href="${esc(href)}" style="display:flex;flex-direction:column;justify-content:space-between;min-height:190px;text-decoration:none;box-sizing:border-box;">
       <div>
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;margin-bottom:0.75rem;">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:0.4rem;margin-bottom:0.75rem;">
           <span style="font-size:0.72rem;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;color:var(--brand-royal,#04155d);max-width:180px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(group.track || 'Geral')}</span>
           ${statusChip}
         </div>
@@ -136,7 +136,7 @@ function cardItem(group, query = '') {
         <div class="progress" style="height:6px;border-radius:99px;background:#f1f5f9;overflow:hidden;" role="progressbar" aria-label="Progresso do módulo" aria-valuenow="${done}" aria-valuemax="${total}">
           <span style="display:block;height:100%;background:${barColor};width:${pct}%;border-radius:99px;transition:width 0.3s ease;"></span>
         </div>
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:0.6rem;font-size:0.8rem;">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.4rem;margin-top:0.6rem;font-size:0.8rem;">
           ${group.has_assessment ? '<span style="font-size:0.72rem;color:var(--brand-royal,#04155d);font-weight:600;">Avaliação inclusa</span>' : '<span></span>'}
           <span style="color:var(--brand-royal,#04155d);font-weight:600;font-size:0.8rem;">${isDone ? 'Revisar aulas →' : isStarted ? 'Continuar aula →' : 'Começar curso →'}</span>
         </div>
@@ -276,15 +276,15 @@ function home() {
   const tracksList = [...new Set(state.catalog.map(g => g.track).filter(Boolean))];
 
   const continueCard = next && activeModule ? `
-    <div class="panel continue-card" style="background:linear-gradient(135deg, rgba(4,11,45,0.04) 0%, rgba(4,21,93,0.08) 100%);border-left:4px solid var(--brand-mint,#2fd39a);padding:1.25rem 1.5rem;margin-top:1.25rem;border-radius:12px;">
+    <div class="panel continue-card" style="background:#ffffff;border:1px solid rgba(255,255,255,0.4);border-left:5px solid var(--brand-mint,#2fd39a);box-shadow:0 12px 30px -8px rgba(0,0,0,0.25);padding:1.35rem 1.6rem;margin-top:1.25rem;border-radius:14px;">
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;">
         <div>
-          <span style="font-size:0.75rem;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;color:var(--brand-royal,#04155d);">Continue seu treinamento · ${esc(activeModule.title)}</span>
-          <h2 style="margin:0.25rem 0 0.25rem 0;font-size:1.2rem;color:var(--brand-navy,#040b2d);">${esc(next.title)}</h2>
-          <small style="color:var(--text-muted,#64748b);">${activeModule.track ? `Trilha: ${esc(activeModule.track)} · ` : ''}${completed(activeModule.lessons)} de ${activeModule.lessons.length} aulas concluídas</small>
+          <span style="display:inline-block;font-size:0.75rem;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;color:var(--brand-royal,#04155d);background:#e0e7ff;padding:0.2rem 0.6rem;border-radius:6px;margin-bottom:0.35rem;">Continue seu treinamento · ${esc(activeModule.title)}</span>
+          <h2 style="margin:0.25rem 0 0.35rem 0;font-size:1.25rem;color:var(--brand-navy,#040b2d);font-weight:700;">${esc(next.title)}</h2>
+          <small style="color:var(--text-muted,#64748b);font-size:0.85rem;">${activeModule.track ? `Trilha: ${esc(activeModule.track)} · ` : ''}${completed(activeModule.lessons)} de ${activeModule.lessons.length} aulas concluídas</small>
         </div>
         <div>
-          <button class="btn" data-lesson="${esc(next.id)}">${icon('play')}Assistir agora</button>
+          <button class="btn" data-lesson="${esc(next.id)}" style="box-shadow:0 4px 14px rgba(4,21,93,0.3);">${icon('play')}Assistir agora</button>
         </div>
       </div>
     </div>
@@ -344,18 +344,18 @@ function home() {
           const tDoneLessons = tModules.reduce((s, g) => s + completed(g.lessons), 0);
           const tPct = tTotalLessons ? Math.round(100 * tDoneLessons / tTotalLessons) : 0;
           return `
-            <a href="#catalogo" data-track-card="${esc(tName)}" class="card" style="text-decoration:none;padding:1.25rem;border-radius:12px;display:flex;flex-direction:column;justify-content:space-between;min-height:140px;">
+            <a href="#catalogo" data-track-card="${esc(tName)}" class="card" style="text-decoration:none;padding:1.35rem;border-radius:14px;display:flex;flex-direction:column;justify-content:space-between;min-height:140px;background:#ffffff;border:1px solid var(--line);box-shadow:var(--shadow-sm);">
               <div>
                 <span class="pill" style="background:#e0f2fe;color:#0369a1;font-size:0.75rem;font-weight:600;margin-bottom:0.5rem;">Trilha</span>
-                <h3 style="margin:0.4rem 0 0.25rem 0;font-size:1.1rem;color:var(--brand-navy,#040b2d);">${esc(tName)}</h3>
-                <small style="color:var(--text-muted,#64748b);">${tModules.length} cursos · ${tTotalLessons} aulas</small>
+                <h3 style="margin:0.4rem 0 0.25rem 0;font-size:1.15rem;color:var(--brand-navy,#040b2d);font-weight:700;">${esc(tName)}</h3>
+                <small style="color:var(--text-muted,#64748b);">${tModules.length} ${tModules.length === 1 ? 'curso' : 'cursos'} · ${tTotalLessons} aulas</small>
               </div>
-              <div style="margin-top:0.75rem;">
-                <div style="display:flex;justify-content:space-between;align-items:center;font-size:0.75rem;margin-bottom:0.25rem;">
-                  <span>${tDoneLessons}/${tTotalLessons} concluídas</span>
-                  <strong>${tPct}%</strong>
+              <div style="margin-top:0.85rem;">
+                <div style="display:flex;justify-content:space-between;align-items:center;font-size:0.8rem;margin-bottom:0.35rem;">
+                  <span style="color:var(--text-muted,#64748b);">${tDoneLessons}/${tTotalLessons} concluídas</span>
+                  <strong style="color:var(--brand-navy,#040b2d);">${tPct}%</strong>
                 </div>
-                <div class="progress" style="height:5px;"><span style="width:${tPct}%;"></span></div>
+                <div class="progress" style="height:6px;border-radius:99px;"><span style="width:${tPct}%;"></span></div>
               </div>
             </a>
           `;
@@ -366,9 +366,9 @@ function home() {
 
   // Banner compacto de atalho para o catálogo completo
   const catalogTeaser = `
-    <section class="panel section" style="background:linear-gradient(135deg, rgba(4,11,45,0.02) 0%, rgba(4,21,93,0.05) 100%);padding:1.5rem;border-radius:12px;text-align:center;">
-      <h2 style="margin:0 0 0.5rem 0;">Catálogo completo de treinamentos</h2>
-      <p class="sub" style="margin:0 0 1.25rem 0;max-width:600px;margin-left:auto;margin-right:auto;">
+    <section class="panel section" style="background:#ffffff;border:1px solid var(--line);box-shadow:var(--shadow-sm);padding:1.75rem 1.5rem;border-radius:14px;text-align:center;">
+      <h2 style="margin:0 0 0.5rem 0;color:var(--brand-navy,#040b2d);">Catálogo completo de treinamentos</h2>
+      <p class="sub" style="margin:0 0 1.25rem 0;max-width:600px;margin-left:auto;margin-right:auto;color:var(--text-muted,#64748b);">
         Acesse todos os ${state.catalog.length} módulos liberados, filtre por trilha e explore materiais complementares.
       </p>
       <div style="display:flex;justify-content:center;gap:0.75rem;flex-wrap:wrap;">
@@ -480,7 +480,7 @@ function quizResultsSection() {
   return rows.length ? '<section class="section"><h2>Meus resultados nos quizzes dos vídeos</h2><div class="rows">' + rows.join('') + '</div></section>' : '';
 }
 function myProgress() {
-  const recent=[...progress.values()].sort((a,b)=>b.opened_at.localeCompare(a.opened_at)).map(row=>lessons.find(item=>item.id===row.lesson_id)).filter(Boolean);
+  const recent = [...progress.values()].sort((a, b) => b.opened_at.localeCompare(a.opened_at)).map(row => lessons.find(item => item.id === row.lesson_id)).filter(Boolean);
   const totalLessons = lessons.length;
   const doneLessons = completed(lessons);
   const totalModules = state.catalog.length;
@@ -494,7 +494,7 @@ function myProgress() {
     <div class="panel module-hero" style="background:linear-gradient(135deg, rgba(4,11,45,0.03) 0%, rgba(4,21,93,0.07) 100%);border-left:4px solid var(--brand-mint,#2fd39a);padding:1.5rem;margin-bottom:1.5rem;">
       <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:1.25rem;">
         <div style="display:flex;align-items:center;gap:1rem;">
-          <span class="avatar" style="width:54px;height:54px;font-size:1.25rem;flex-shrink:0;">${esc(state.user.name.split(/\s+/).slice(0,2).map(p=>p[0]).join('').toUpperCase())}</span>
+          <span class="avatar" style="width:54px;height:54px;font-size:1.25rem;flex-shrink:0;">${esc(state.user.name.split(/\s+/).slice(0, 2).map(p => p[0]).join('').toUpperCase())}</span>
           <div>
             <span class="eyebrow" style="color:var(--brand-royal,#04155d);font-weight:700;font-size:0.8rem;text-transform:uppercase;">Trilhas de Aprendizagem</span>
             <h1 class="page-title" style="margin:0.25rem 0 0.35rem 0;font-size:1.65rem;">Olá, ${esc(firstName)}!</h1>
@@ -503,9 +503,9 @@ function myProgress() {
         </div>
         <div>
           ${nextLesson
-            ? `<button class="btn" data-lesson="${esc(nextLesson.id)}">${icon('play')}Continuar de onde parou</button>`
-            : '<span class="pill done" style="font-size:0.9rem;padding:0.4rem 0.8rem;">Parabéns! Todos os cursos concluídos</span>'
-          }
+      ? `<button class="btn" data-lesson="${esc(nextLesson.id)}">${icon('play')}Continuar de onde parou</button>`
+      : '<span class="pill done" style="font-size:0.9rem;padding:0.4rem 0.8rem;">Parabéns! Todos os cursos concluídos</span>'
+    }
         </div>
       </div>
       <div style="margin-top:1.25rem;">
@@ -533,7 +533,7 @@ function myProgress() {
         <span class="pill done">${state.certificates.length} conquistado(s)</span>
       </div>
       ${state.certificates.length
-        ? `<div class="rows">
+      ? `<div class="rows">
             ${state.certificates.map(item => `
               <a class="row" href="/api/certificados/${esc(item.module_id)}" target="_blank" rel="noopener">
                 ${tile('check')}
@@ -545,8 +545,8 @@ function myProgress() {
               </a>
             `).join('')}
           </div>`
-        : blank('Seus certificados aparecerão aqui assim que você for aprovado em uma avaliação de módulo (mínimo de 80% de acertos).')
-      }
+      : blank('Seus certificados aparecerão aqui assim que você for aprovado em uma avaliação de módulo (mínimo de 80% de acertos).')
+    }
     </section>
   `;
 
@@ -902,7 +902,7 @@ async function go() {
   }
 }
 function lessonActions(item) {
-  return (item.type === 'video' ? '' : '<a class="btn quiet" href="' + esc(item.url) + '" target="_blank" rel="noopener noreferrer">Abrir material no Drive</a>') + '<button class="btn" id="complete" ' + (busy ? 'disabled' : '') + '>' + icon('check') + (progress.get(item.id)?.completed_at ? 'Desmarcar conclusão' : 'Marcar como concluído') + '</button>';
+  return '<a class="btn quiet" href="' + esc(item.url) + '" target="_blank" rel="noopener noreferrer">' + (item.type === 'video' ? 'Abrir no YouTube' : 'Abrir material no Drive') + '</a><button class="btn" id="complete" ' + (busy ? 'disabled' : '') + '>' + icon('check') + (progress.get(item.id)?.completed_at ? 'Desmarcar conclusão' : 'Marcar como concluído') + '</button>';
 }
 function updateWatchBar(id) {
   const row = watchByLesson.get(id), total = lessons.find(lesson => lesson.id === id)?.duration || row?.duration;
