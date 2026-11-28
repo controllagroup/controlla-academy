@@ -53,3 +53,45 @@ test('canDemoteOrDeactivate: protege o último admin ativo', () => {
   assert.equal(canDemoteOrDeactivate([{ id: 'a', role: 'admin' }, { id: 'b', role: 'admin', active: false }], 'a'), false);
   assert.equal(canDemoteOrDeactivate([{ id: 'a', role: 'admin' }, { id: 'u', role: 'usuario' }], 'u'), true);
 });
+
+import { visibleContent } from '../server/access.mjs';
+
+const mods = [
+  { id: 'm1', track_id: 't1', active: true, lessons: [{ id: 'l1' }, { id: 'l2' }] },
+  { id: 'm2', track_id: 't1', active: true, lessons: [{ id: 'l3' }] },
+  { id: 'm3', track_id: 't1', active: false, lessons: [] }
+];
+const t1 = [{ id: 't1', active: true, classification: 'mista' }];
+
+test('visibleContent: módulo escondido pela empresa não aparece; inativo também não', () => {
+  const companies = [{ id: 'a', name: 'Alfa', type: 'externa', active: true, track_ids: ['t1'], hidden_modules: ['m2'] }];
+  const result = visibleContent(companies, t1, mods);
+  assert.deepEqual([...result.keys()], ['m1']);
+  assert.deepEqual(result.get('m1').companies, ['Alfa']);
+});
+
+test('visibleContent: com duas empresas, só quem não escondeu o módulo é listado', () => {
+  const companies = [
+    { id: 'a', name: 'Alfa', type: 'externa', active: true, track_ids: ['t1'], hidden_modules: ['m2'] },
+    { id: 'b', name: 'Beta', type: 'externa', active: true, track_ids: ['t1'] }
+  ];
+  const result = visibleContent(companies, t1, mods);
+  assert.deepEqual(result.get('m2').companies, ['Beta']);
+  assert.deepEqual(result.get('m1').companies, ['Alfa', 'Beta']);
+});
+
+test('visibleContent: aula escondida por todas as empresas elegíveis some; por só uma, continua visível', () => {
+  const only = [{ id: 'a', name: 'Alfa', type: 'externa', active: true, track_ids: ['t1'], hidden_lessons: ['l2'] }];
+  assert.equal(visibleContent(only, t1, mods).get('m1').lessonVisible('l2'), false);
+  assert.equal(visibleContent(only, t1, mods).get('m1').lessonVisible('l1'), true);
+  const two = [...only, { id: 'b', name: 'Beta', type: 'externa', active: true, track_ids: ['t1'] }];
+  assert.equal(visibleContent(two, t1, mods).get('m1').lessonVisible('l2'), true);
+});
+
+test('visibleContent: respeita empresa inativa, trilha inativa e regra de classificação', () => {
+  const inactive = [{ id: 'a', name: 'Alfa', type: 'externa', active: false, track_ids: ['t1'] }];
+  assert.equal(visibleContent(inactive, t1, mods).size, 0);
+  const internal = [{ id: 'a', name: 'Alfa', type: 'externa', active: true, track_ids: ['t1'] }];
+  assert.equal(visibleContent(internal, [{ id: 't1', active: true, classification: 'interna' }], mods).size, 0);
+  assert.equal(visibleContent(internal, [{ id: 't1', active: false, classification: 'mista' }], mods).size, 0);
+});

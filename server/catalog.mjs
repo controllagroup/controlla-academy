@@ -1,4 +1,4 @@
-import { visibleTracks } from './access.mjs';
+import { visibleContent } from './access.mjs';
 
 // Armazém de conteúdo (trilhas e módulos) com cache curto.
 // Contas e empresas NÃO passam por aqui: são lidas ao vivo em loadAccess.
@@ -38,16 +38,16 @@ export async function loadAccess(db, store, user, legacyCatalog) {
     Promise.all((user.companyIds ?? []).map(id => db.collection('companies').doc(id).get()))
   ]);
   const companies = companySnapshots.filter(s => s.exists).map(s => ({ id: s.id, ...s.data() }));
-  const visible = visibleTracks(companies, tracks);
+  const visible = visibleContent(companies, tracks, modules);
   const trackById = new Map(tracks.map(track => [track.id, track]));
   const catalog = modules
-    .filter(module => module.active && visible.has(module.track_id))
+    .filter(module => visible.has(module.id))
     .sort((a, b) => byOrder(trackById.get(a.track_id), trackById.get(b.track_id)) || byOrder(a, b))
     .map(module => ({
       id: module.id, title: module.title,
       track: trackById.get(module.track_id).title, track_id: module.track_id,
-      companies: visible.get(module.track_id),
-      lessons: [...(module.lessons ?? [])].filter(lesson => lesson.active !== false).sort(byOrder)
+      companies: visible.get(module.id).companies,
+      lessons: [...(module.lessons ?? [])].filter(lesson => lesson.active !== false && visible.get(module.id).lessonVisible(lesson.id)).sort(byOrder)
     }));
   const fullCatalog = [...modules]
     .sort((a, b) => byOrder(trackById.get(a.track_id) ?? {}, trackById.get(b.track_id) ?? {}) || byOrder(a, b))

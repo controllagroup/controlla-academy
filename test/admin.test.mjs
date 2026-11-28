@@ -231,3 +231,23 @@ test('POST de administração exige Content-Type application/json (415)', async 
   const form = await call('POST', '/api/admin/empresas', { name: 'X', type: 'externa' }, { 'content-type': 'application/x-www-form-urlencoded' });
   assert.equal(form.status, 415);
 });
+
+// ---- liberação por módulo e aula ----
+const withContent = () => make({
+  modules: { mod1: { track_id: 'tmix', title: 'M1', active: true, order: 0, lessons: [{ id: 'a1', title: 'A1', active: true }, { id: 'a2', title: 'A2', active: true }] } }
+});
+
+test('liberação grava módulos e aulas escondidos', async () => {
+  const { call, db } = withContent();
+  const r = await call('POST', '/api/admin/liberacoes', { company_id: 'ext', track_ids: ['tmix'], hidden_modules: [], hidden_lessons: ['a2'] });
+  assert.equal(r.status, 200);
+  assert.deepEqual(db.dump()['companies/ext'].hidden_lessons, ['a2']);
+  assert.deepEqual(db.dump()['companies/ext'].hidden_modules, []);
+});
+
+test('liberação recusa módulo ou aula que não existe nas trilhas liberadas', async () => {
+  const { call } = withContent();
+  assert.equal((await call('POST', '/api/admin/liberacoes', { company_id: 'ext', track_ids: ['tmix'], hidden_modules: ['zzz'] })).status, 400);
+  assert.equal((await call('POST', '/api/admin/liberacoes', { company_id: 'ext', track_ids: ['tmix'], hidden_lessons: ['zzz'] })).status, 400);
+  assert.equal((await call('POST', '/api/admin/liberacoes', { company_id: 'ext', track_ids: [], hidden_modules: ['mod1'] })).status, 400);
+});

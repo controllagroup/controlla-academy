@@ -65,9 +65,18 @@ route('POST', '/api/admin/liberacoes', async (ctx, body) => {
       return deny(`A trilha "${track.title}" é interna e não pode ser liberada a uma empresa externa.`);
     }
   }
-  await companyRef.set({ track_ids: ids, ...stamp(ctx) }, { merge: true });
+  // Esconder módulos e aulas dentro das trilhas liberadas (a empresa só vê o que não foi escondido).
+  const list = value => [...new Set(Array.isArray(value) ? value.map(String) : [])];
+  const hiddenModules = list(body.hidden_modules), hiddenLessons = list(body.hidden_lessons);
+  const modules = (await rows(ctx.db, 'modules')).filter(module => ids.includes(module.track_id));
+  const moduleIds = new Set(modules.map(module => module.id));
+  const lessonIds = new Set(modules.flatMap(module => (module.lessons ?? []).map(lesson => lesson.id)));
+  if (hiddenModules.some(id => !moduleIds.has(id)) || hiddenLessons.some(id => !lessonIds.has(id))) {
+    return deny('Módulo ou aula inexistente nas trilhas liberadas.');
+  }
+  await companyRef.set({ track_ids: ids, hidden_modules: hiddenModules, hidden_lessons: hiddenLessons, ...stamp(ctx) }, { merge: true });
   ctx.store.invalidate();
-  return json({ company_id: company.id, track_ids: ids });
+  return json({ company_id: company.id, track_ids: ids, hidden_modules: hiddenModules, hidden_lessons: hiddenLessons });
 });
 
 route('POST', '/api/admin/usuarios', async (ctx, body) => {

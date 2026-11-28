@@ -120,3 +120,15 @@ test('fullCatalog no modo legado é o catálogo antigo', async () => {
   const result = await access(createFakeDb(data), []);
   assert.deepEqual(result.fullCatalog.map(m => m.id), ['old']);
 });
+
+test('empresa pode esconder módulo e aula dentro de uma trilha liberada', async () => {
+  const data = seed();
+  data.modules.m3 = { track_id: 't1', title: 'Módulo 3', active: true, order: 2, lessons: [lesson('c1'), lesson('c2')] };
+  data.companies.alfa.hidden_modules = ['m3'];
+  data.companies.alfa.hidden_lessons = ['a0'];
+  const result = await access(createFakeDb(data), ['alfa']);
+  assert.deepEqual(result.catalog.map(m => m.id), ['m1']);
+  assert.deepEqual(result.catalog[0].lessons.map(l => l.id), ['a1']);
+  assert.equal(result.lessonIds.has('a0'), false);
+  assert.equal(result.moduleById.has('m3'), false);
+});

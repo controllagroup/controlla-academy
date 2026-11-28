@@ -100,15 +100,24 @@ function tracksPage(params) {
 }
 
 function releasesPage() {
+  const byOrder = (x, y) => (x.order ?? 0) - (y.order ?? 0);
+  const tag = item => (item.active === false ? ' <small>(inativo)</small>' : '');
   const cards = data.companies.map(company => {
-    const boxes = data.tracks.map(track => {
+    const hiddenModules = new Set(company.hidden_modules ?? []), hiddenLessons = new Set(company.hidden_lessons ?? []);
+    const tree = [...data.tracks].sort(byOrder).map(track => {
       const blocked = track.classification === 'interna' && company.type !== 'interna';
-      return checkbox('track', `${ctx.esc(track.title)} <small>(${classLabel(track.classification)}${track.active ? '' : ', inativa'})</small>`,
-        (company.track_ids ?? []).includes(track.id) && !blocked, `value="${ctx.esc(track.id)}" ${blocked ? 'disabled title="Trilha interna não pode ser liberada a empresa externa"' : ''}`);
+      const released = (company.track_ids ?? []).includes(track.id) && !blocked;
+      const modules = data.modules.filter(module => module.track_id === track.id).sort(byOrder).map(module => {
+        const moduleOn = !hiddenModules.has(module.id);
+        const lessons = [...(module.lessons ?? [])].sort(byOrder).map(lesson =>
+          `<label class="check"><input type="checkbox" name="lesson" value="${ctx.esc(lesson.id)}" data-module="${ctx.esc(module.id)}" ${moduleOn && !hiddenLessons.has(lesson.id) ? 'checked' : ''} ${released && moduleOn ? '' : 'disabled'}> ${ctx.esc(lesson.title)}${tag(lesson)}</label>`).join('');
+        return `<details class="tree-module"><summary><label class="check"><input type="checkbox" name="module" value="${ctx.esc(module.id)}" data-track="${ctx.esc(track.id)}" ${moduleOn ? 'checked' : ''} ${released ? '' : 'disabled'}> ${ctx.esc(module.title)}${tag(module)} <small>(${(module.lessons ?? []).length} aulas)</small></label></summary><div class="tree-lessons">${lessons || '<span class="sub">Sem aulas.</span>'}</div></details>`;
+      }).join('');
+      return `<details class="tree-track" ${released ? 'open' : ''}><summary><label class="check"><input type="checkbox" name="track" value="${ctx.esc(track.id)}" ${released ? 'checked' : ''} ${blocked ? 'disabled title="Trilha interna não pode ser liberada a empresa externa"' : ''}> <strong>${ctx.esc(track.title)}</strong> <small>(${classLabel(track.classification)}${track.active ? '' : ', inativa'})</small></label></summary><div class="tree-body">${modules || '<span class="sub">Sem módulos.</span>'}</div></details>`;
     }).join('');
-    return `<form class="panel admin-form" data-admin="liberacao" data-company="${ctx.esc(company.id)}"><h3>${ctx.esc(company.name)} <small>${typeLabel(company.type)}${company.active ? '' : ' · inativa'}</small></h3><div class="checks">${boxes || '<span class="sub">Cadastre uma trilha primeiro.</span>'}</div><div class="actions"><button class="btn">Salvar liberações</button></div></form>`;
+    return `<form class="panel admin-form" data-admin="liberacao" data-company="${ctx.esc(company.id)}"><h3>${ctx.esc(company.name)} <small>${typeLabel(company.type)}${company.active ? '' : ' · inativa'}</small></h3><div class="tree">${tree || '<span class="sub">Cadastre uma trilha primeiro.</span>'}</div><p class="sub">Marque a trilha para liberar; desmarque módulos ou aulas que esta empresa não deve ver.</p><div class="actions"><button class="btn">Salvar liberações</button></div></form>`;
   }).join('');
-  return '<h1 class="page-title">Liberações</h1><p class="sub">Escolha quais trilhas cada empresa pode ver. Trilhas internas só podem ser liberadas a empresas internas.</p>' + migrationBanner() +
+  return '<h1 class="page-title">Liberações</h1><p class="sub">Escolha o que cada empresa pode ver: trilhas inteiras ou só alguns módulos e aulas. Trilhas internas só podem ser liberadas a empresas internas.</p>' + migrationBanner() +
     (cards || '<p class="empty">Cadastre uma empresa primeiro.</p>');
 }
 
@@ -131,7 +140,13 @@ function request(kind, form, element) {
     case 'trilha': return ['admin/trilhas', { ...optional(form, 'id'), title: text('title'), description: text('description'), classification: text('classification'), order: number(form.get('order')), active: on('active') }, 'Trilha salva.'];
     case 'modulo': return ['admin/modulos', { ...optional(form, 'id'), track_id: text('track_id'), title: text('title'), order: number(form.get('order')), active: on('active') }, 'Módulo salvo.'];
     case 'aula': return ['admin/aulas', { module_id: text('module_id'), lesson: { ...optional(form, 'id'), title: text('title'), description: text('description'), type: text('type'), url: text('url'), order: number(form.get('order')), active: on('active') } }, 'Aula salva.'];
-    case 'liberacao': return ['admin/liberacoes', { company_id: element.dataset.company, track_ids: form.getAll('track') }, 'Liberações salvas.'];
+    case 'liberacao': {
+      const trackIds = form.getAll('track'), keepModules = new Set(form.getAll('module')), keepLessons = new Set(form.getAll('lesson'));
+      const modules = data.modules.filter(module => trackIds.includes(module.track_id));
+      const hiddenModules = modules.filter(module => !keepModules.has(module.id)).map(module => module.id);
+      const hiddenLessons = modules.filter(module => keepModules.has(module.id)).flatMap(module => (module.lessons ?? []).filter(lesson => !keepLessons.has(lesson.id)).map(lesson => lesson.id));
+      return ['admin/liberacoes', { company_id: element.dataset.company, track_ids: trackIds, hidden_modules: hiddenModules, hidden_lessons: hiddenLessons }, 'Liberações salvas.'];
+    }
     case 'migrar': return ['admin/migrar', { simular: element.dataset.simular === '1' }, null];
     default: return null;
   }
@@ -156,7 +171,23 @@ async function onSubmit(event) {
   }
 }
 
+// Árvore de liberações: marcar/desmarcar um nível propaga para os níveis abaixo.
+function onTreeChange(event) {
+  const input = event.target;
+  if (!(input instanceof HTMLInputElement) || !input.closest('.tree')) return;
+  if (input.name === 'track') {
+    const scope = input.closest('.tree-track');
+    scope.querySelectorAll('input[name=module]').forEach(box => { box.disabled = !input.checked; if (input.checked) box.checked = true; });
+    scope.querySelectorAll('input[name=lesson]').forEach(box => { box.disabled = !input.checked; if (input.checked) box.checked = true; });
+    if (input.checked) scope.open = true;
+  }
+  if (input.name === 'module') {
+    input.closest('.tree-module').querySelectorAll('input[name=lesson]').forEach(box => { box.checked = input.checked; box.disabled = !input.checked; });
+  }
+}
+
 export function initAdmin(context) {
   ctx = context;
   ctx.main.addEventListener('submit', onSubmit);
+  ctx.main.addEventListener('change', onTreeChange);
 }
