@@ -1478,3 +1478,53 @@ form {
 .module-hero {
   border-left: 4px solid var(--brand-mint, #2fd39a);
 }
+
+/* Filtros de status de cursos e cards modernizados */
+.course-status-filters {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-bottom: 16px;
+}
+.pill-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border-radius: 99px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  border: 1px solid var(--line, #e2e8f0);
+  background: #ffffff;
+  color: var(--text, #1e293b);
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+.pill-filter:hover {
+  border-color: var(--brand-royal, #04155d);
+  background: #f8fafc;
+}
+.pill-filter.active {
+  border-color: var(--brand-royal, #04155d);
+  background: var(--brand-royal, #04155d);
+  color: #ffffff;
+}
+.pill-filter span {
+  background: #f1f5f9;
+  color: #475569;
+  padding: 1px 7px;
+  border-radius: 99px;
+  font-size: 0.74rem;
+  transition: all 0.18s ease;
+}
+.pill-filter.active span {
+  background: rgba(255, 255, 255, 0.22) !important;
+  color: #ffffff !important;
+}
+.track-catalog-section {
+  margin-bottom: 24px;
+}
+.track-catalog-section:last-child {
+  margin-bottom: 0;
+}

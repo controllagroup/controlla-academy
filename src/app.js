@@ -76,13 +76,113 @@ const completed = items => items.filter(item => progress.get(item.id)?.completed
 function stat(label, value, symbol) {
   return '<div class="stat">' + tile(symbol) + '<div><strong>' + esc(value) + '</strong><small>' + esc(label) + '</small></div></div>';
 }
-function cards(groups, query = '') {
-  return groups.map((group, index) => {
-    const total = group.lessons.length, done = completed(group.lessons);
-    const href = '#modulo/' + group.id + (query ? '?q=' + encodeURIComponent(query) : '');
-    return '<a class="card" href="' + esc(href) + '">' + tile(['book', 'file', 'chart'][index % 3]) + '<h3>' + esc(group.title) + '</h3>' + (group.companies?.length ? '<span class="chips">' + group.companies.map(name => '<em>' + esc(name) + '</em>').join('') + '</span>' : '') + '<small>' + total + ' conteúdos · ' + done + ' concluídos</small><div class="progress" role="progressbar" aria-label="Progresso do módulo" aria-valuenow="' + done + '" aria-valuemax="' + total + '"><span style="width:' + (total ? Math.round(100 * done / total) : 0) + '%"></span></div></a>';
-  }).join('');
+function cardItem(group, query = '') {
+  const total = group.lessons.length, done = completed(group.lessons);
+  const pct = total ? Math.round(100 * done / total) : 0;
+  const isDone = total > 0 && done === total;
+  const isStarted = done > 0 && !isDone;
+  const isCertified = state.certificates.some(c => c.module_id === group.id);
+  const href = '#modulo/' + group.id + (query ? '?q=' + encodeURIComponent(query) : '');
+
+  const statusChip = isDone
+    ? (isCertified
+        ? '<span class="pill done" style="font-weight:600;font-size:0.75rem;">Certificado conquistado</span>'
+        : '<span class="pill done" style="font-weight:600;font-size:0.75rem;">✓ 100% Concluído</span>')
+    : isStarted
+      ? `<span class="pill doing" style="font-weight:600;font-size:0.75rem;">${pct}% em andamento</span>`
+      : total === 0
+        ? '<span class="pill todo" style="font-size:0.75rem;">Em breve</span>'
+        : '<span class="pill todo" style="font-size:0.75rem;">Não iniciado</span>';
+
+  const barColor = isDone ? 'var(--brand-mint, #2fd39a)' : isStarted ? 'var(--brand-royal, #04155d)' : '#e2e8f0';
+
+  return `
+    <a class="card course-card" href="${esc(href)}" style="display:flex;flex-direction:column;justify-content:space-between;min-height:190px;text-decoration:none;">
+      <div>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;margin-bottom:0.75rem;">
+          <span style="font-size:0.72rem;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;color:var(--brand-royal,#04155d);max-width:180px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(group.track || 'Geral')}</span>
+          ${statusChip}
+        </div>
+        <h3 style="margin:0 0 0.4rem 0;font-size:1.05rem;line-height:1.35;color:var(--brand-navy,#040b2d);font-weight:700;">${esc(group.title)}</h3>
+        ${group.companies?.length ? `<span class="chips" style="margin-bottom:0.4rem;">${group.companies.map(name => '<em>' + esc(name) + '</em>').join('')}</span>` : ''}
+      </div>
+
+      <div style="margin-top:1rem;padding-top:0.75rem;border-top:1px solid #f1f5f9;">
+        <div style="display:flex;justify-content:space-between;align-items:center;font-size:0.8rem;margin-bottom:0.4rem;">
+          <span style="color:var(--text-muted,#64748b);">${done} de ${total} aulas</span>
+          <strong style="color:${isDone ? '#059669' : 'var(--brand-navy,#040b2d)'};">${pct}%</strong>
+        </div>
+        <div class="progress" style="height:6px;border-radius:99px;background:#f1f5f9;overflow:hidden;" role="progressbar" aria-label="Progresso do módulo" aria-valuenow="${done}" aria-valuemax="${total}">
+          <span style="display:block;height:100%;background:${barColor};width:${pct}%;border-radius:99px;transition:width 0.3s ease;"></span>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:0.6rem;font-size:0.8rem;">
+          ${group.has_assessment ? '<span style="font-size:0.72rem;color:var(--brand-royal,#04155d);font-weight:600;">Avaliação inclusa</span>' : '<span></span>'}
+          <span style="color:var(--brand-royal,#04155d);font-weight:600;font-size:0.8rem;">${isDone ? 'Revisar aulas →' : isStarted ? 'Continuar aula →' : 'Começar curso →'}</span>
+        </div>
+      </div>
+    </a>
+  `;
 }
+
+function cards(groups, query = '') {
+  if (!groups.length) return blank('Nenhum treinamento encontrado com os filtros selecionados.');
+  const tracksInGroups = [...new Set(groups.map(g => g.track || 'Outros'))];
+
+  if (tracksInGroups.length > 1 && !track) {
+    return tracksInGroups.map(trackName => {
+      const trackGroups = groups.filter(g => (g.track || 'Outros') === trackName);
+      if (!trackGroups.length) return '';
+      const totalLessons = trackGroups.reduce((sum, g) => sum + g.lessons.length, 0);
+      const doneLessons = trackGroups.reduce((sum, g) => sum + completed(g.lessons), 0);
+      const trackPct = totalLessons ? Math.round(100 * doneLessons / totalLessons) : 0;
+
+      return `
+        <div class="track-catalog-section" style="margin-bottom:2rem;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.75rem;padding:0.75rem 1rem;background:rgba(4,21,93,0.03);border-radius:10px;border-left:4px solid var(--brand-royal,#04155d);margin-bottom:1rem;">
+            <div style="display:flex;align-items:center;gap:0.75rem;">
+              <span class="tile" style="width:32px;height:32px;font-size:0.9rem;">${icon('book')}</span>
+              <div>
+                <h3 style="margin:0;font-size:1.1rem;color:var(--brand-navy,#040b2d);">${esc(trackName)}</h3>
+                <small style="color:var(--text-muted,#64748b);">${trackGroups.length} ${trackGroups.length === 1 ? 'curso' : 'cursos'} · ${doneLessons} de ${totalLessons} aulas concluídas</small>
+              </div>
+            </div>
+            <div style="display:flex;align-items:center;gap:0.6rem;">
+              <div class="progress" style="width:90px;height:6px;" role="progressbar" aria-valuenow="${doneLessons}" aria-valuemax="${totalLessons}"><span style="width:${trackPct}%;"></span></div>
+              <span style="font-weight:700;font-size:0.85rem;color:var(--brand-navy,#040b2d);">${trackPct}%</span>
+            </div>
+          </div>
+          <div class="grid">${trackGroups.map(g => cardItem(g, query)).join('')}</div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  return `<div class="grid">${groups.map(g => cardItem(g, query)).join('')}</div>`;
+}
+
+function statusFiltersHtml(activeStatus) {
+  const allGroups = state.catalog;
+  const total = allGroups.length;
+  const inProgress = allGroups.filter(g => { const d = completed(g.lessons); return d > 0 && d < g.lessons.length; }).length;
+  const done = allGroups.filter(g => g.lessons.length > 0 && completed(g.lessons) === g.lessons.length).length;
+  const todo = allGroups.filter(g => completed(g.lessons) === 0).length;
+
+  const btn = (key, label, count) => `
+    <button type="button" class="pill-filter ${activeStatus === key ? 'active' : ''}" data-course-status="${key}">
+      ${label} <span>${count}</span>
+    </button>
+  `;
+
+  return `
+    <div class="course-status-filters">
+      ${btn('', 'Todos os cursos', total)}
+      ${btn('andamento', 'Em andamento', inProgress)}
+      ${btn('nao_iniciado', 'Não iniciados', todo)}
+      ${btn('concluido', 'Concluídos', done)}
+    </div>
+  `;
+}
+
 function rowWatch(item) {
   const row = watchByLesson.get(item.id), total = item.duration || row?.duration;
   if (!row || !total) return total ? ' · ' + formatDuration(total) : '';
@@ -94,22 +194,170 @@ function rows(items) {
 function filtered() {
   const norm = value => value.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLocaleLowerCase('pt-BR');
   const q = norm(filter.trim());
-  return state.catalog.filter(group => (!track || track === group.track) && (!q || norm(group.title).includes(q) || group.lessons.some(item => norm(item.title + ' ' + item.description).includes(q))));
+  return state.catalog.filter(group => {
+    const matchTrack = !track || track === group.track;
+    const matchText = !q || norm(group.title).includes(q) || group.lessons.some(item => norm(item.title + ' ' + item.description).includes(q));
+    if (!matchTrack || !matchText) return false;
+    if (!courseStatus) return true;
+    const total = group.lessons.length, done = completed(group.lessons);
+    if (courseStatus === 'concluido') return total > 0 && done === total;
+    if (courseStatus === 'andamento') return done > 0 && done < total;
+    if (courseStatus === 'nao_iniciado') return done === 0;
+    return true;
+  });
 }
 function catalogSection() {
   if (!state.catalog.length) return '<section class="section"><h2>Módulos de treinamento</h2>' + blank('Você ainda não tem trilhas liberadas. Fale com a Controlla.') + '</section>';
-  return '<section class="section"><h2>Módulos de treinamento</h2><div class="toolbar"><input id="filter" class="search" type="search" aria-label="Buscar módulos e aulas" placeholder="Buscar módulos e aulas" value="' + esc(filter) + '"><select id="track" aria-label="Filtrar por trilha"><option value="">Todas as trilhas</option>' + [...new Set(state.catalog.map(group => group.track))].map(value => '<option value="' + esc(value) + '" ' + (track === value ? 'selected' : '') + '>' + esc(value) + '</option>').join('') + '</select></div><div class="grid" id="cards"></div></section>';
+  return `
+    <section class="section">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;margin-bottom:1rem;">
+        <div>
+          <h2 style="margin:0;">Módulos de treinamento</h2>
+          <p class="sub" style="margin:0.25rem 0 0 0;">Cursos e conteúdos disponíveis nas suas trilhas de conhecimento.</p>
+        </div>
+      </div>
+      <div id="course-status-filters">${statusFiltersHtml(courseStatus)}</div>
+      <div class="toolbar" style="margin-bottom:1.5rem;">
+        <input id="filter" class="search" type="search" aria-label="Buscar módulos e aulas" placeholder="Buscar por título ou conteúdo..." value="${esc(filter)}">
+        <select id="track" aria-label="Filtrar por trilha">
+          <option value="">Todas as trilhas</option>
+          ${[...new Set(state.catalog.map(group => group.track))].map(value => '<option value="' + esc(value) + '" ' + (track === value ? 'selected' : '') + '>' + esc(value) + '</option>').join('')}
+        </select>
+      </div>
+      <div id="cards">${cards(filtered(), filter.trim())}</div>
+    </section>
+  `;
 }
 function updateCards() {
   const grid = document.querySelector('#cards');
   if (!grid) return;
   const groups = filtered();
-  grid.innerHTML = groups.length ? cards(groups, filter.trim()) : blank('Nenhum módulo encontrado.');
+  grid.innerHTML = groups.length ? cards(groups, filter.trim()) : blank('Nenhum módulo encontrado com os filtros selecionados.');
+  const filterWrap = document.querySelector('#course-status-filters');
+  if (filterWrap) filterWrap.innerHTML = statusFiltersHtml(courseStatus);
 }
 function home() {
   const latest = [...progress.values()].filter(row => !row.completed_at).sort((a, b) => b.opened_at.localeCompare(a.opened_at))[0];
   const next = lessons.find(item => item.id === latest?.lesson_id) || lessons.find(item => !progress.get(item.id)?.completed_at);
-  return '<section class="hero"><div><span class="eyebrow">Treinamento</span><h1>Controlla Academy</h1><p>Aprenda no seu ritmo e acompanhe seu progresso nas trilhas liberadas para você.</p>' + (next ? '<button class="btn" data-lesson="' + esc(next.id) + '">' + icon('play') + (progress.size ? 'Continuar treinamento' : 'Começar treinamento') + '</button>' : '<a class="btn" href="#catalogo">Revisar módulos</a>') + '</div></section><div class="stats">' + stat('Módulos', state.catalog.length, 'book') + stat('Vídeos', lessons.filter(item => item.type === 'video').length, 'play') + stat('Conteúdos concluídos', completed(lessons), 'check') + '</div>' + catalogSection();
+  const activeModule = state.catalog.find(g => g.lessons.some(l => l.id === next?.id));
+
+  const totalLessons = lessons.length;
+  const doneLessons = completed(lessons);
+  const globalPct = totalLessons ? Math.round(100 * doneLessons / totalLessons) : 0;
+
+  // Cursos em andamento (que o aluno começou mas não terminou)
+  const inProgressModules = state.catalog.filter(g => {
+    const d = completed(g.lessons);
+    return d > 0 && d < g.lessons.length;
+  });
+
+  // Trilhas liberadas para o aluno
+  const tracksList = [...new Set(state.catalog.map(g => g.track).filter(Boolean))];
+
+  const continueCard = next && activeModule ? `
+    <div class="panel continue-card" style="background:linear-gradient(135deg, rgba(4,11,45,0.04) 0%, rgba(4,21,93,0.08) 100%);border-left:4px solid var(--brand-mint,#2fd39a);padding:1.25rem 1.5rem;margin-top:1.25rem;border-radius:12px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;">
+        <div>
+          <span style="font-size:0.75rem;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;color:var(--brand-royal,#04155d);">Continue seu treinamento · ${esc(activeModule.title)}</span>
+          <h2 style="margin:0.25rem 0 0.25rem 0;font-size:1.2rem;color:var(--brand-navy,#040b2d);">${esc(next.title)}</h2>
+          <small style="color:var(--text-muted,#64748b);">${activeModule.track ? `Trilha: ${esc(activeModule.track)} · ` : ''}${completed(activeModule.lessons)} de ${activeModule.lessons.length} aulas concluídas</small>
+        </div>
+        <div>
+          <button class="btn" data-lesson="${esc(next.id)}">${icon('play')}Assistir agora</button>
+        </div>
+      </div>
+    </div>
+  ` : '';
+
+  const heroSection = `
+    <section class="hero">
+      <div>
+        <span class="eyebrow">Treinamento Corporativo</span>
+        <h1>Controlla Academy</h1>
+        <p>Aprenda no seu ritmo e acompanhe seu progresso nas trilhas liberadas para você.</p>
+        ${!next && doneLessons === totalLessons && totalLessons > 0
+          ? '<span class="pill done" style="font-size:0.95rem;padding:0.4rem 0.9rem;">Todos os treinamentos foram concluídos! Parabéns!</span>'
+          : ''}
+        ${continueCard}
+      </div>
+    </section>
+  `;
+
+  const statsSection = `
+    <div class="stats">
+      ${stat('Trilhas liberadas', tracksList.length, 'book')}
+      ${stat('Treinamentos', state.catalog.length, 'file')}
+      ${stat('Vídeos disponíveis', lessons.filter(item => item.type === 'video').length, 'play')}
+      ${stat('Aulas concluídas', `${doneLessons} de ${totalLessons} (${globalPct}%)`, 'check')}
+    </div>
+  `;
+
+  // Seção de cursos em andamento (se houver)
+  const inProgressSection = inProgressModules.length ? `
+    <section class="panel section" style="margin-bottom:2rem;">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;margin-bottom:1rem;">
+        <div>
+          <h2 style="margin:0;">Cursos em andamento</h2>
+          <p class="sub" style="margin:0.25rem 0 0 0;">Treinamentos que você já iniciou e estão prontos para continuar.</p>
+        </div>
+        <span class="pill doing" style="font-weight:600;">${inProgressModules.length} em andamento</span>
+      </div>
+      <div class="grid">${inProgressModules.map(g => cardItem(g)).join('')}</div>
+    </section>
+  ` : '';
+
+  // Visão geral das Trilhas na tela inicial
+  const tracksOverviewSection = tracksList.length > 1 ? `
+    <section class="panel section" style="margin-bottom:2rem;">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;margin-bottom:1rem;">
+        <div>
+          <h2 style="margin:0;">Suas trilhas de aprendizagem</h2>
+          <p class="sub" style="margin:0.25rem 0 0 0;">Caminhos temáticos estruturados para a sua evolução.</p>
+        </div>
+        <a class="btn quiet" href="#catalogo">Ver todas as aulas →</a>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(280px, 1fr));gap:1rem;">
+        ${tracksList.map(tName => {
+          const tModules = state.catalog.filter(g => g.track === tName);
+          const tTotalLessons = tModules.reduce((s, g) => s + g.lessons.length, 0);
+          const tDoneLessons = tModules.reduce((s, g) => s + completed(g.lessons), 0);
+          const tPct = tTotalLessons ? Math.round(100 * tDoneLessons / tTotalLessons) : 0;
+          return `
+            <a href="#catalogo" onclick="track='${esc(tName)}';render();return false;" class="card" style="text-decoration:none;padding:1.25rem;border-radius:12px;display:flex;flex-direction:column;justify-content:space-between;min-height:140px;">
+              <div>
+                <span class="pill" style="background:#e0f2fe;color:#0369a1;font-size:0.75rem;font-weight:600;margin-bottom:0.5rem;">Trilha</span>
+                <h3 style="margin:0.4rem 0 0.25rem 0;font-size:1.1rem;color:var(--brand-navy,#040b2d);">${esc(tName)}</h3>
+                <small style="color:var(--text-muted,#64748b);">${tModules.length} cursos · ${tTotalLessons} aulas</small>
+              </div>
+              <div style="margin-top:0.75rem;">
+                <div style="display:flex;justify-content:space-between;align-items:center;font-size:0.75rem;margin-bottom:0.25rem;">
+                  <span>${tDoneLessons}/${tTotalLessons} concluídas</span>
+                  <strong>${tPct}%</strong>
+                </div>
+                <div class="progress" style="height:5px;"><span style="width:${tPct}%;"></span></div>
+              </div>
+            </a>
+          `;
+        }).join('')}
+      </div>
+    </section>
+  ` : '';
+
+  // Banner compacto de atalho para o catálogo completo
+  const catalogTeaser = `
+    <section class="panel section" style="background:linear-gradient(135deg, rgba(4,11,45,0.02) 0%, rgba(4,21,93,0.05) 100%);padding:1.5rem;border-radius:12px;text-align:center;">
+      <h2 style="margin:0 0 0.5rem 0;">Catálogo completo de treinamentos</h2>
+      <p class="sub" style="margin:0 0 1.25rem 0;max-width:600px;margin-left:auto;margin-right:auto;">
+        Acesse todos os ${state.catalog.length} módulos liberados, filtre por trilha e explore materiais complementares.
+      </p>
+      <div style="display:flex;justify-content:center;gap:0.75rem;flex-wrap:wrap;">
+        <a class="btn" href="#catalogo">Abrir catálogo completo (${state.catalog.length} cursos)</a>
+        <a class="btn quiet" href="#progresso">Ver meu progresso detalhado</a>
+      </div>
+    </section>
+  `;
+
+  return heroSection + statsSection + inProgressSection + tracksOverviewSection + catalogTeaser;
 }
 function modulePage(id, query) {
   const group = state.catalog.find(item => item.id === id);
@@ -805,6 +1053,12 @@ main.addEventListener('change', event => {
   }
 });
 main.addEventListener('click', async event => {
+  const statusBtn = event.target.closest('[data-course-status]');
+  if (statusBtn) {
+    courseStatus = statusBtn.dataset.courseStatus;
+    updateCards();
+    return;
+  }
   const lesson = event.target.closest('[data-lesson]');
   if (lesson) await openLesson(lesson.dataset.lesson);
 });
