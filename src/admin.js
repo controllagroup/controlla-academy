@@ -158,6 +158,7 @@ function lessonsPanels(module, lesson, base, quizEditId) {
       field('Link (URL https)', `<input name="url" type="url" required value="${ctx.esc(lesson?.url ?? '')}" placeholder="https://youtu.be/... ou https://drive.google.com/...">`) +
       field('Ordem da aula', `<input name="order" type="number" min="0" value="${lesson?.order ?? (module.lessons ?? []).length}">`) +
       field('Duração em segundos (opcional; informe para trilhas que exigem 90% assistido)', `<input name="duration" type="number" min="1" max="21600" placeholder="Ex: 300 para 5 minutos" value="${ctx.esc(lesson?.duration ?? '')}">`) +
+      field('Tempo para responder o quiz deste vídeo, em minutos (opcional; vazio = sem limite)', `<input name="quiz_minutes" type="number" min="0" max="180" placeholder="Ex: 5" value="${ctx.esc(lesson?.quiz_minutes || '')}">`) +
       checkbox('active', 'Aula ativa (visível para os alunos)', lesson?.active !== false) +
       `<div class="actions"><button class="btn">${lesson ? 'Salvar aula' : 'Adicionar aula'}</button>${lesson ? `<a class="btn quiet" href="${base}">Cancelar edição</a>` : ''}</div></form>`) + (lesson ? lessonQuizPanel(module, lesson, quizEditId, base) : '');
 }
@@ -199,6 +200,7 @@ function trainingsPage(params) {
       field('Título do treinamento', `<input name="title" required maxlength="120" value="${ctx.esc(module.title)}">`) +
       field('Trilha', select('track_id', trackOptions, module.track_id ?? '')) +
       field('Ordem dentro da trilha', `<input name="order" type="number" min="0" value="${module.order ?? 0}">`) +
+      field('Tempo para responder a avaliação final, em minutos (opcional; vazio = sem limite)', `<input name="assessment_minutes" type="number" min="0" max="180" placeholder="Ex: 30" value="${ctx.esc(module.assessment_minutes || '')}">`) +
       checkbox('active', 'Treinamento ativo (visível para quem tem acesso à trilha)', module.active !== false) +
       `<div class="actions"><button class="btn">Salvar alterações do treinamento</button><a class="btn quiet" href="#cadastro">Voltar</a></div></form>`);
 
@@ -222,6 +224,7 @@ function trainingsPage(params) {
         ${field('Título do treinamento', '<input name="title" required maxlength="120" placeholder="Ex: Contabilidade e Finanças">')}
         ${field('Trilha', select('track_id', trackOptions, preset))}
         ${field('Ordem dentro da trilha', `<input name="order" type="number" min="0" value="${data.modules.filter(item => item.track_id === preset).length}">`)}
+        ${field('Tempo para responder a avaliação final, em minutos (opcional)', '<input name="assessment_minutes" type="number" min="0" max="180" placeholder="Ex: 30">')}
         ${checkbox('active', 'Treinamento ativo (visível para as empresas que tiverem a trilha liberada)', true)}
         <div class="actions">
           <button class="btn">Cadastrar e adicionar aulas</button>
@@ -291,6 +294,7 @@ function trainingsPage(params) {
         ${field('Título do treinamento', '<input name="title" required maxlength="120" placeholder="Ex: Contabilidade e Finanças">')}
         ${field('Trilha', select('track_id', trackOptions, ''))}
         ${field('Ordem dentro da trilha', `<input name="order" type="number" min="0" value="${data.modules.length}">`)}
+        ${field('Tempo para responder a avaliação final, em minutos (opcional)', '<input name="assessment_minutes" type="number" min="0" max="180" placeholder="Ex: 30">')}
         ${checkbox('active', 'Treinamento ativo', true)}
         <div class="actions">
           <button class="btn">Cadastrar treinamento</button>
@@ -390,8 +394,8 @@ function request(kind, form, element) {
     case 'empresa': return ['admin/empresas', { ...optional(form, 'id'), name: text('name'), type: text('type'), active: on('active') }, 'Empresa salva.'];
     case 'usuario': return ['admin/usuarios', { email: text('email'), name: text('name'), role: text('role'), company_ids: form.getAll('company'), active: on('active'), merge: on('merge') }, 'Usuário salvo.'];
     case 'trilha': return ['admin/trilhas', { ...optional(form, 'id'), title: text('title'), description: text('description'), classification: text('classification'), order: number(form.get('order')), active: on('active'), require_watch: on('require_watch') }, 'Trilha salva.'];
-    case 'modulo': return ['admin/modulos', { ...optional(form, 'id'), track_id: text('track_id'), title: text('title'), order: number(form.get('order')), active: on('active') }, 'Treinamento salvo.'];
-    case 'aula': return ['admin/aulas', { module_id: text('module_id'), lesson: { ...optional(form, 'id'), title: text('title'), description: text('description'), type: text('type'), url: text('url'), duration: text('duration'), order: number(form.get('order')), active: on('active') } }, 'Aula salva.'];
+    case 'modulo': return ['admin/modulos', { ...optional(form, 'id'), track_id: text('track_id'), title: text('title'), order: number(form.get('order')), active: on('active'), assessment_minutes: text('assessment_minutes') }, 'Treinamento salvo.'];
+    case 'aula': return ['admin/aulas', { module_id: text('module_id'), lesson: { ...optional(form, 'id'), title: text('title'), description: text('description'), type: text('type'), url: text('url'), duration: text('duration'), quiz_minutes: text('quiz_minutes'), order: number(form.get('order')), active: on('active') } }, 'Aula salva.'];
     case 'liberacao': {
       const trackIds = form.getAll('track'), keepModules = new Set(form.getAll('module')), keepLessons = new Set(form.getAll('lesson'));
       const modules = data.modules.filter(module => trackIds.includes(module.track_id));
