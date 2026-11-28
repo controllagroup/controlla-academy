@@ -1,5 +1,5 @@
 import { formatDuration, watchSummary, resumeAt, pickResume } from '/watch-core.js';
-import { ratingHtml, quizBlockHtml, quizFormHtml, quizResultHtml, clockText, timerHtml, minutesLabel, STAR_LABELS } from '/feedback.js';
+import { ratingHtml, quizBlockHtml, quizFormHtml, quizResultHtml, clockText, timerHtml, minutesLabel, dueInfo, STAR_LABELS } from '/feedback.js';
 const main = document.querySelector('#main');
 const nav = document.querySelector('#nav');
 const dialog = document.querySelector('#lesson');
@@ -85,6 +85,13 @@ async function load() {
   quizMap = new Map(Object.entries(state.lesson_quiz ?? {}));
   renderAccount();
 }
+// Hoje no fuso de Brasília (AAAA-MM-DD), para comparar com os prazos.
+const todayBr = () => new Date(Date.now() - 3 * 3600 * 1000).toISOString().slice(0, 10);
+const moduleDone = group => group.lessons.length > 0 && group.lessons.every(item => progress.get(item.id)?.completed_at);
+const dueBadge = group => {
+  const info = dueInfo(group.due_date, todayBr(), moduleDone(group));
+  return info?.text ? '<span class="due due-' + info.kind + '">' + esc(info.text) + '</span>' : '';
+};
 const completed = items => items.filter(item => progress.get(item.id)?.completed_at).length;
 function stat(label, value, symbol) {
   return '<div class="stat">' + tile(symbol) + '<div><strong>' + esc(value) + '</strong><small>' + esc(label) + '</small></div></div>';
@@ -118,6 +125,7 @@ function cardItem(group, query = '') {
         </div>
         <h3 style="margin:0 0 0.4rem 0;font-size:1.05rem;line-height:1.35;color:var(--brand-navy,#040b2d);font-weight:700;">${esc(group.title)}</h3>
         ${group.companies?.length ? `<span class="chips" style="margin-bottom:0.4rem;">${group.companies.map(name => '<em>' + esc(name) + '</em>').join('')}</span>` : ''}
+        ${dueBadge(group)}
       </div>
 
       <div style="margin-top:1rem;padding-top:0.75rem;border-top:1px solid #f1f5f9;">
@@ -370,7 +378,11 @@ function home() {
     </section>
   `;
 
-  return heroSection + statsSection + inProgressSection + tracksOverviewSection + catalogTeaser;
+  const pendingDue = state.catalog.filter(group => group.due_date && !moduleDone(group))
+    .map(group => ({ group, info: dueInfo(group.due_date, todayBr(), false) })).sort((a, b) => a.group.due_date.localeCompare(b.group.due_date));
+  const lateCount = pendingDue.filter(item => item.info.kind === 'late').length;
+  const dueBanner = pendingDue.length ? `<section class="panel section ${lateCount ? 'alert' : ''}"><h2>${lateCount ? `Você tem ${lateCount} ${lateCount === 1 ? 'treinamento atrasado' : 'treinamentos atrasados'}` : 'Prazos dos seus treinamentos'}</h2><div class="rows">${pendingDue.slice(0, 5).map(({ group, info }) => `<a class="row" href="#modulo/${esc(group.id)}"><span><strong>${esc(group.title)}</strong><small>${esc(info.text)}</small></span><span class="pill ${info.kind === 'late' ? 'off' : 'doing'}">${info.kind === 'late' ? 'Atrasado' : 'No prazo'}</span></a>`).join('')}</div></section>` : '';
+  return heroSection + dueBanner + statsSection + inProgressSection + tracksOverviewSection + catalogTeaser;
 }
 function allVideosDone(group) {
   const videos = group.lessons.filter(item => item.type === 'video');
@@ -391,7 +403,8 @@ function modulePage(id, query) {
         <div>
           <span class="eyebrow" style="color:var(--brand-royal,#04155d);font-weight:700;font-size:0.8rem;text-transform:uppercase;">Trilha: ${esc(group.track || 'Geral')}</span>
           <h1 class="page-title" style="margin:0.25rem 0 0.5rem 0;font-size:1.75rem;">${esc(group.title)}</h1>
-          <p class="sub" style="margin:0 0 1rem 0;">${done} de ${total} conteúdos concluídos (${pct}%)</p>
+          <p class="sub" style="margin:0 0 0.5rem 0;">${done} de ${total} conteúdos concluídos (${pct}%)</p>
+          ${dueBadge(group)}
           <div class="progress" style="height:8px;max-width:320px;margin-bottom:1rem;" role="progressbar" aria-valuenow="${done}" aria-valuemax="${total}"><span style="width:${pct}%"></span></div>
         </div>
         <div>
@@ -650,6 +663,13 @@ function qualitySection() {
   const rows = (team.quality || []).map(row => '<tr><td><strong>' + esc(row.lesson) + '</strong><small>' + esc(row.module) + ' · ' + esc(row.track) + '</small>' + (row.comments.length ? '<details><summary>Comentários (' + row.comments.length + ')</summary><ul>' + row.comments.map(item => '<li>' + esc(item.user) + ' (' + item.stars + '★): ' + esc(item.comment) + '</li>').join('') + '</ul></details>' : '') + '</td><td>' + (row.average !== null ? row.average + ' ★ <small>(' + row.ratings + ' ' + (row.ratings === 1 ? 'avaliação' : 'avaliações') + ')</small>' : '—') + '</td><td>' + (row.quizTakers ? row.quizFirstAverage + '% <small>na 1ª tentativa · melhor ' + row.quizBestAverage + '% · ' + row.quizTakers + ' ' + (row.quizTakers === 1 ? 'pessoa' : 'pessoas') + '</small>' : '—') + '</td></tr>').join('') || '<tr><td colspan="3">Ainda não há notas nem quizzes respondidos.</td></tr>';
   return '<section class="panel section"><h2>Qualidade dos vídeos</h2><p class="sub">Notas de 1 a 5 estrelas e acerto nos quizzes. Os vídeos com menor nota aparecem primeiro, para você saber o que melhorar.</p><div class="table-wrap"><table><thead><tr><th>Vídeo</th><th>Nota média</th><th>Acerto no quiz</th></tr></thead><tbody>' + rows + '</tbody></table></div></section>';
 }
+function overdueSection() {
+  const rows = team.overdue || [];
+  const late = rows.filter(row => row.status === 'atrasado');
+  const label = row => row.status === 'atrasado' ? 'Atrasado há ' + row.daysLate + (row.daysLate === 1 ? ' dia' : ' dias') : row.status === 'concluido' ? 'Concluído' : row.daysLeft === 0 ? 'Vence hoje' : 'Em dia (faltam ' + row.daysLeft + (row.daysLeft === 1 ? ' dia)' : ' dias)');
+  const body = rows.slice(0, 200).map(row => '<tr><td><strong>' + esc(row.user) + '</strong><small>' + esc(row.email) + ' · ' + esc(row.companies) + '</small></td><td>' + esc(row.track) + '</td><td>' + esc(row.due.split('-').reverse().join('/')) + '</td><td><span class="pill ' + (row.status === 'atrasado' ? 'off' : row.status === 'concluido' ? 'done' : 'doing') + '">' + esc(label(row)) + '</span></td><td>' + row.done + ' de ' + row.total + ' (' + row.percent + '%)</td></tr>').join('') || '<tr><td colspan="5">Nenhuma trilha com prazo. Defina o prazo em Liberações.</td></tr>';
+  return '<section class="panel section' + (late.length ? ' alert' : '') + '"><h2>Prazos e atrasos</h2><p class="sub">' + (rows.length ? late.length + ' de ' + rows.length + ' acompanhamentos estão atrasados. Os atrasados vêm primeiro.' : 'Defina um prazo por empresa e trilha em Liberações para acompanhar quem está atrasado.') + '</p><div class="table-wrap"><table><thead><tr><th>Usuário</th><th>Trilha</th><th>Prazo</th><th>Situação</th><th>Progresso</th></tr></thead><tbody>' + body + '</tbody></table></div></section>';
+}
 function teamRows() {
   const query = teamPerson.trim().toLocaleLowerCase('pt-BR');
   const users = team.users.filter(user => !query || (user.name + ' ' + user.email).toLocaleLowerCase('pt-BR').includes(query));
@@ -753,6 +773,7 @@ function teamPage() {
         <a class="btn quiet" href="${esc(exportLink('resumo'))}">Exportar resumo (CSV)</a>
         <a class="btn quiet" href="${esc(exportLink('detalhe'))}">Exportar aulas (CSV)</a>
         <a class="btn quiet" href="${esc(exportLink('qualidade'))}">Exportar qualidade (CSV)</a>
+        <a class="btn quiet" href="${esc(exportLink('prazos'))}">Exportar prazos (CSV)</a>
       </div>
     </div>
 
@@ -795,6 +816,8 @@ function teamPage() {
         </div>
       </section>
     </div>
+
+    ${overdueSection()}
 
     ${qualitySection()}
 

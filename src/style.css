@@ -1528,3 +1528,10 @@ form {
 .track-catalog-section:last-child {
   margin-bottom: 0;
 }
+
+/* Prazos */
+.due{display:inline-block;margin:0 0 .4rem;padding:3px 10px;border-radius:999px;font-size:.78rem;font-weight:600;background:#eef6ff;color:#04155d}
+.due-soon{background:#fff4d6;color:#8a5a00}
+.due-late{background:#fdecec;color:#9a1c1c}
+.deadline{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;margin:.25rem 0 .75rem;font-weight:600}
+.deadline input{width:auto}

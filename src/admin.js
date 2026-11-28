@@ -645,7 +645,7 @@ function releasesPage() {
           `<label class="check"><input type="checkbox" name="lesson" value="${ctx.esc(lesson.id)}" data-module="${ctx.esc(module.id)}" ${moduleOn && !hiddenLessons.has(lesson.id) ? 'checked' : ''} ${released && moduleOn ? '' : 'disabled'}> ${ctx.esc(lesson.title)}${tag(lesson)}</label>`).join('');
         return `<details class="tree-module"><summary><label class="check"><input type="checkbox" name="module" value="${ctx.esc(module.id)}" data-track="${ctx.esc(track.id)}" ${moduleOn ? 'checked' : ''} ${released ? '' : 'disabled'}> ${ctx.esc(module.title)}${tag(module)} <small>(${(module.lessons ?? []).length} aulas)</small></label></summary><div class="tree-lessons">${lessons || '<span class="sub">Sem aulas.</span>'}</div></details>`;
       }).join('');
-      return `<details class="tree-track" ${released ? 'open' : ''}><summary><label class="check"><input type="checkbox" name="track" value="${ctx.esc(track.id)}" ${released ? 'checked' : ''} ${blocked ? 'disabled title="Trilha interna não pode ser liberada a empresa externa"' : ''}> <strong>${ctx.esc(track.title)}</strong> <small>(${classLabel(track.classification)}${track.active ? '' : ', inativa'})</small></label></summary><div class="tree-body">${modules || '<span class="sub">Sem módulos.</span>'}</div></details>`;
+      return `<details class="tree-track" ${released ? 'open' : ''}><summary><label class="check"><input type="checkbox" name="track" value="${ctx.esc(track.id)}" ${released ? 'checked' : ''} ${blocked ? 'disabled title="Trilha interna não pode ser liberada a empresa externa"' : ''}> <strong>${ctx.esc(track.title)}</strong> <small>(${classLabel(track.classification)}${track.active ? '' : ', inativa'})</small></label></summary><div class="tree-body"><label class="deadline">Prazo para concluir esta trilha (opcional)<input type="date" name="deadline_${ctx.esc(track.id)}" value="${ctx.esc(company.deadlines?.[track.id] ?? '')}" ${released ? '' : 'disabled'}></label>${modules || '<span class="sub">Sem módulos.</span>'}</div></details>`;
     }).join('');
     return `<form class="panel admin-form" data-admin="liberacao" data-company="${ctx.esc(company.id)}"><h3>${ctx.esc(company.name)} <small>${typeLabel(company.type)}${company.active ? '' : ' · inativa'}</small></h3><div class="tree">${tree || '<span class="sub">Cadastre uma trilha primeiro.</span>'}</div><p class="sub">Marque a trilha para liberar; desmarque treinamentos ou aulas que esta empresa não deve ver.</p><div class="actions"><button class="btn">Salvar liberações</button></div></form>`;
   }).join('');
@@ -697,7 +697,8 @@ function request(kind, form, element) {
       const modules = data.modules.filter(module => trackIds.includes(module.track_id));
       const hiddenModules = modules.filter(module => !keepModules.has(module.id)).map(module => module.id);
       const hiddenLessons = modules.filter(module => keepModules.has(module.id)).flatMap(module => (module.lessons ?? []).filter(lesson => !keepLessons.has(lesson.id)).map(lesson => lesson.id));
-      return ['admin/liberacoes', { company_id: element.dataset.company, track_ids: trackIds, hidden_modules: hiddenModules, hidden_lessons: hiddenLessons }, 'Liberações salvas.'];
+      const deadlines = Object.fromEntries(trackIds.map(id => [id, String(form.get('deadline_' + id) ?? '')]));
+      return ['admin/liberacoes', { company_id: element.dataset.company, track_ids: trackIds, hidden_modules: hiddenModules, hidden_lessons: hiddenLessons, deadlines }, 'Liberações salvas.'];
     }
     case 'pergunta': return ['admin/perguntas', { module_id: text('module_id'), question: { ...optional(form, 'id'), question: text('question'), correct: text('correct'), wrong: String(form.get('wrong') ?? '').split('\n').map(line => line.trim()).filter(Boolean) } }, 'Pergunta salva.'];
     case 'pergunta-video': return ['admin/perguntas-video', { module_id: text('module_id'), lesson_id: text('lesson_id'), question: { ...optional(form, 'id'), question: text('question'), correct: text('correct'), wrong: String(form.get('wrong') ?? '').split('\n').map(line => line.trim()).filter(Boolean) } }, 'Pergunta do vídeo salva.'];
@@ -752,6 +753,7 @@ function onTreeChange(event) {
   if (!(input instanceof HTMLInputElement) || !input.closest('.tree')) return;
   if (input.name === 'track') {
     const scope = input.closest('.tree-track');
+    scope.querySelectorAll('input[type=date]').forEach(box => { box.disabled = !input.checked; if (!input.checked) box.value = ''; });
     scope.querySelectorAll('input[name=module]').forEach(box => { box.disabled = !input.checked; if (input.checked) box.checked = true; });
     scope.querySelectorAll('input[name=lesson]').forEach(box => { box.disabled = !input.checked; if (input.checked) box.checked = true; });
     if (input.checked) scope.open = true;
