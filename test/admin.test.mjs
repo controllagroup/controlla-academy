@@ -128,3 +128,79 @@ test('corpo acima de 16 KB é 400', async () => {
   const r = await make().call('POST', '/api/admin/empresas', { name: 'x'.repeat(20000), type: 'externa' });
   assert.equal(r.status, 400);
 });
+
+// ---- Tarefa 7: trilhas, módulos e aulas ----
+const lessonInput = (over = {}) => ({ title: 'Aula nova', description: '', url: 'https://youtu.be/UrP9RoujCHY', type: 'video', ...over });
+const withModule = () => make({ modules: { mod1: { track_id: 'tmix', title: 'Módulo', active: true, order: 0, lessons: [] } } });
+
+test('cria trilha mista com id gerado', async () => {
+  const r = await make().call('POST', '/api/admin/trilhas', { title: 'Nova Trilha', description: 'd', classification: 'mista' });
+  assert.equal(r.status, 200);
+  assert.match(r.body.id, /^nova-trilha-[a-z0-9]{4}$/);
+  assert.equal(r.body.classification, 'mista');
+});
+
+test('reclassificar para interna trilha liberada a empresa externa é 400', async () => {
+  const { call } = make({ companies: { ext: { name: 'Externa', type: 'externa', active: true, track_ids: ['tmix'] } } });
+  const r = await call('POST', '/api/admin/trilhas', { id: 'tmix', title: 'Mista', classification: 'interna' });
+  assert.equal(r.status, 400);
+  assert.match(r.body.error, /empresas externas/);
+});
+
+test('trilha inexistente ao editar é 404', async () => {
+  assert.equal((await make().call('POST', '/api/admin/trilhas', { id: 'zzz', title: 'T', classification: 'mista' })).status, 404);
+});
+
+test('módulo em trilha inexistente é 404; em trilha válida nasce sem aulas', async () => {
+  const { call, db } = make();
+  assert.equal((await call('POST', '/api/admin/modulos', { track_id: 'zzz', title: 'M' })).status, 404);
+  const r = await call('POST', '/api/admin/modulos', { track_id: 'tmix', title: 'Módulo X' });
+  assert.equal(r.status, 200);
+  assert.deepEqual(db.dump()[`modules/${r.body.id}`].lessons, []);
+});
+
+test('adiciona aula válida com id gerado e ela aparece no overview', async () => {
+  const { call } = withModule();
+  const r = await call('POST', '/api/admin/aulas', { module_id: 'mod1', lesson: lessonInput() });
+  assert.equal(r.status, 200);
+  assert.match(r.body.id, /^aula-nova-[a-z0-9]{4}$/);
+  const overview = await call('GET', '/api/admin/overview');
+  assert.deepEqual(overview.body.modules.find(m => m.id === 'mod1').lessons.map(l => l.id), [r.body.id]);
+});
+
+test('atualizar aula mantém o id; id inexistente é 404', async () => {
+  const { call, db } = withModule();
+  const created = (await call('POST', '/api/admin/aulas', { module_id: 'mod1', lesson: lessonInput() })).body;
+  const updated = await call('POST', '/api/admin/aulas', { module_id: 'mod1', lesson: lessonInput({ id: created.id, title: 'Outro título' }) });
+  assert.equal(updated.status, 200);
+  const lessons = db.dump()['modules/mod1'].lessons;
+  assert.equal(lessons.length, 1);
+  assert.deepEqual([lessons[0].id, lessons[0].title], [created.id, 'Outro título']);
+  assert.equal((await call('POST', '/api/admin/aulas', { module_id: 'mod1', lesson: lessonInput({ id: 'nao-existe' }) })).status, 404);
+});
+
+test('aula com http ou host fora da lista é 400', async () => {
+  const { call } = withModule();
+  assert.equal((await call('POST', '/api/admin/aulas', { module_id: 'mod1', lesson: lessonInput({ url: 'http://youtu.be/UrP9RoujCHY' }) })).status, 400);
+  assert.equal((await call('POST', '/api/admin/aulas', { module_id: 'mod1', lesson: lessonInput({ url: 'https://evil.com/UrP9RoujCHY' }) })).status, 400);
+});
+
+test('desativar aula a mantém no módulo', async () => {
+  const { call, db } = withModule();
+  const { body } = await call('POST', '/api/admin/aulas', { module_id: 'mod1', lesson: lessonInput() });
+  await call('POST', '/api/admin/aulas', { module_id: 'mod1', lesson: lessonInput({ id: body.id, active: false }) });
+  const lessons = db.dump()['modules/mod1'].lessons;
+  assert.equal(lessons.length, 1);
+  assert.equal(lessons[0].active, false);
+});
+
+test('duas adições seguidas geram ids distintos', async () => {
+  const { call } = withModule();
+  const a = (await call('POST', '/api/admin/aulas', { module_id: 'mod1', lesson: lessonInput() })).body.id;
+  const b = (await call('POST', '/api/admin/aulas', { module_id: 'mod1', lesson: lessonInput() })).body.id;
+  assert.notEqual(a, b);
+});
+
+test('aula em módulo inexistente é 404', async () => {
+  assert.equal((await make().call('POST', '/api/admin/aulas', { module_id: 'zzz', lesson: lessonInput() })).status, 404);
+});

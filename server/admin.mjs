@@ -1,7 +1,7 @@
 import { canRelease } from './access.mjs';
 import { importLegacy } from './migrate.mjs';
 import { upsertUser } from './users.mjs';
-import { makeId, validateCompany, validateUser } from './validate.mjs';
+import { makeId, validateCompany, validateLesson, validateModule, validateTrack, validateUser } from './validate.mjs';
 
 const MAX_BODY = 16384;
 const json = (data, status = 200) => Response.json(data, { status, headers: { 'Cache-Control': 'private, no-store' } });
@@ -89,6 +89,76 @@ route('POST', '/api/admin/migrar', async (ctx, body) => {
   return json(result);
 });
 
+route('POST', '/api/admin/trilhas', async (ctx, body) => {
+  const parsed = validateTrack(body);
+  if (!parsed.ok) return deny(parsed.error);
+  const tracks = await rows(ctx.db, 'tracks');
+  if (body.id !== undefined) {
+    const current = tracks.find(track => track.id === body.id);
+    if (!current) return deny('Trilha não encontrada.', 404);
+    if (parsed.value.classification === 'interna') {
+      const companies = await rows(ctx.db, 'companies');
+      const exposed = companies.some(company => company.type === 'externa' && (company.track_ids ?? []).includes(body.id));
+      if (exposed) return deny('Remova primeiro a liberação desta trilha para empresas externas.');
+    }
+    await ctx.db.collection('tracks').doc(body.id).set({ ...parsed.value, ...stamp(ctx) }, { merge: true });
+    ctx.store.invalidate();
+    return json({ ...current, ...parsed.value, id: body.id });
+  }
+  const id = makeId(parsed.value.title, new Set(tracks.map(track => track.id)));
+  const data = { ...parsed.value, created_at: new Date().toISOString(), ...stamp(ctx) };
+  await ctx.db.collection('tracks').doc(id).set(data);
+  ctx.store.invalidate();
+  return json({ id, ...data });
+});
+
+route('POST', '/api/admin/modulos', async (ctx, body) => {
+  const parsed = validateModule(body);
+  if (!parsed.ok) return deny(parsed.error);
+  if (!(await ctx.db.collection('tracks').doc(parsed.value.track_id).get()).exists) return deny('Trilha não encontrada.', 404);
+  const modules = await rows(ctx.db, 'modules');
+  if (body.id !== undefined) {
+    const current = modules.find(module => module.id === body.id);
+    if (!current) return deny('Módulo não encontrado.', 404);
+    await ctx.db.collection('modules').doc(body.id).set({ ...parsed.value, ...stamp(ctx) }, { merge: true });
+    ctx.store.invalidate();
+    return json({ ...current, ...parsed.value, id: body.id });
+  }
+  const id = makeId(parsed.value.title, new Set(modules.map(module => module.id)));
+  const data = { ...parsed.value, lessons: [], created_at: new Date().toISOString(), ...stamp(ctx) };
+  await ctx.db.collection('modules').doc(id).set(data);
+  ctx.store.invalidate();
+  return json({ id, ...data });
+});
+
+// Aulas ficam dentro do documento do módulo; nunca são removidas, só desativadas.
+route('POST', '/api/admin/aulas', async (ctx, body) => {
+  const parsed = validateLesson(body.lesson);
+  if (!parsed.ok) return deny(parsed.error);
+  const ref = ctx.db.collection('modules').doc(String(body.module_id ?? ''));
+  const taken = new Set((await rows(ctx.db, 'modules')).flatMap(module => (module.lessons ?? []).map(lesson => lesson.id)));
+  let outcome;
+  await ctx.db.runTransaction(async transaction => {
+    const snapshot = await transaction.get(ref);
+    if (!snapshot.exists) { outcome = deny('Módulo não encontrado.', 404); return; }
+    const lessons = [...(snapshot.data().lessons ?? [])];
+    const id = body.lesson.id;
+    if (id !== undefined) {
+      const index = lessons.findIndex(lesson => lesson.id === id);
+      if (index < 0) { outcome = deny('Aula não encontrada.', 404); return; }
+      lessons[index] = { ...lessons[index], ...parsed.value, id };
+      outcome = json(lessons[index]);
+    } else {
+      const lesson = { id: makeId(parsed.value.title, taken), ...parsed.value, order: parsed.value.order || lessons.length };
+      lessons.push(lesson);
+      outcome = json(lesson);
+    }
+    transaction.set(ref, { lessons, ...stamp(ctx) }, { merge: true });
+  });
+  if (outcome.status === 200) ctx.store.invalidate();
+  return outcome;
+});
+
 // ctx = { db, auth, store, user, legacyCatalog, validOrigin }
 export async function handleAdmin(request, url, ctx) {
   if (!ctx.user?.manager) return deny('Disponível para administradores.', 403);
@@ -103,4 +173,3 @@ export async function handleAdmin(request, url, ctx) {
   return handler(ctx, body);
 }
 
-export { route, rows, stamp, json, deny };
