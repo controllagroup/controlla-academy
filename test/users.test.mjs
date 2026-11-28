@@ -96,3 +96,15 @@ test('merge com e-mail novo cria normalmente', async () => {
   assert.equal(r.created, true);
   assert.deepEqual(db.dump()[`accounts/${r.uid}`].company_ids, ['alfa']);
 });
+
+test('rebaixar admin: a verificação do último administrador roda dentro de uma transação', async () => {
+  const { db, auth, deps } = setup();
+  await db.collection('accounts').doc('u2').set({ email: 'b@x.com', role: 'admin', active: true });
+  auth.users.set('u2', { uid: 'u2', email: 'b@x.com' });
+  let transactions = 0;
+  const original = db.runTransaction.bind(db);
+  db.runTransaction = async fn => { transactions++; return original(fn); };
+  await upsertUser(deps, { email: 'b@x.com', name: 'B', role: 'usuario', company_ids: [] }, 'u1');
+  assert.ok(transactions >= 1, 'sem transação');
+  assert.equal(db.dump()['accounts/u2'].role, 'usuario');
+});

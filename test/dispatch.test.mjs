@@ -32,6 +32,7 @@ test('usuário comum: env tem access e certificateHtml', async () => {
   const { seen, run } = setup({ id: 'u', manager: false, companyIds: [] });
   await run('/api/home');
   assert.equal(typeof seen[0].env.certificateHtml, 'function');
+  assert.equal(typeof seen[0].env.rateLimit, 'function');
   assert.ok(seen[0].env.access.catalog);
   assert.ok(seen[0].env.firestore);
 });
@@ -62,4 +63,23 @@ test('/api/senha sem sessão não chega ao perfil', async () => {
   await run('/api/senha', { method: 'POST', body: '{}' });
   assert.equal(seen.length, 1);
   assert.equal(seen[0].who, null);
+});
+
+test('falha inesperada em rota de administração vira JSON 500 sem vazar detalhes', async () => {
+  const { run, db } = setup({ id: 'u', manager: true, companyIds: [] });
+  db.collection = () => { throw new Error('segredo-interno-do-banco'); };
+  const r = await run('/api/admin/overview');
+  assert.equal(r.status, 500);
+  assert.match(r.headers.get('content-type'), /application\/json/);
+  const text = await r.text();
+  assert.equal(text.includes('segredo-interno'), false);
+  assert.match(JSON.parse(text).error, /Não foi possível/);
+});
+
+test('falha inesperada no perfil também vira JSON 500', async () => {
+  const { run, db } = setup({ id: 'u', email: 'u@x.com', name: 'N', manager: false, companyIds: [] });
+  db.collection = () => { throw new Error('boom'); };
+  const r = await run('/api/perfil', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: 'Novo Nome' }) });
+  assert.equal(r.status, 500);
+  assert.match(r.headers.get('content-type'), /application\/json/);
 });

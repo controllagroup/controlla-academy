@@ -214,3 +214,12 @@ test('POST usuarios com merge:true soma empresas sem trocar o papel', async () =
   assert.deepEqual(account.company_ids, ['ext', 'int']);
   assert.equal(account.role, 'admin');
 });
+
+test('erro do Firebase ao cadastrar usuário não vaza a mensagem interna', async () => {
+  const { call, auth } = make();
+  auth.createUser = async () => { throw Object.assign(new Error('The email address is already in use by another account. (project 12345)'), { code: 'auth/email-already-exists' }); };
+  const r = await call('POST', '/api/admin/usuarios', { email: 'novo@x.com', name: 'Novo', role: 'usuario', company_ids: ['ext'] });
+  assert.equal(r.status, 502);
+  assert.equal(JSON.stringify(r.body).includes('project 12345'), false);
+  assert.match(r.body.error, /Firebase/);
+});

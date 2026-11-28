@@ -23,13 +23,13 @@ const seed = () => ({
 const user = { id: 'u1', email: 'u1@x.com', name: 'Maria Souza', manager: false, companyIds: ['alfa'] };
 const admin = { id: 'u9', email: 'adm@x.com', name: 'Admin', manager: true, companyIds: [] };
 
-async function call(db, who, method, path, body) {
+async function call(db, who, method, path, body, extraEnv = {}) {
   const access = await loadAccess(db, createCatalogStore(db), who, legacyCatalog);
   const request = new Request('https://x.test' + path, {
     method, headers: { origin: 'https://x.test', 'content-type': 'application/json' },
     body: body === undefined ? undefined : JSON.stringify(body)
   });
-  return app.fetch(request, { firestore: db, access, certificateHtml }, who);
+  return app.fetch(request, { firestore: db, access, certificateHtml, rateLimit: async () => true, ...extraEnv }, who);
 }
 async function withCertificate() {
   const db = createFakeDb(seed());
@@ -105,4 +105,41 @@ test('certificado mostra o nome ATUAL do perfil, não o nome de quando foi emiti
   const html = await (await call(db, { ...user, name: 'Maria Silva Souza' }, 'GET', '/api/certificados/b1-3')).text();
   assert.ok(html.includes('Maria Silva Souza'));
   assert.equal(html.includes('>Maria Souza<'), false);
+});
+
+test('respostas da API e das páginas trazem cabeçalhos de segurança', async () => {
+  const db = createFakeDb(seed());
+  for (const path of ['/api/home', '/', '/app.js']) {
+    const r = await call(db, user, 'GET', path);
+    assert.match(r.headers.get('strict-transport-security'), /max-age=\d{7,}/, path);
+    assert.equal(r.headers.get('x-content-type-options'), 'nosniff', path);
+    assert.match(r.headers.get('permissions-policy'), /camera=\(\)/, path);
+    assert.equal(r.headers.get('cross-origin-opener-policy'), 'same-origin', path);
+    assert.equal(r.headers.get('cross-origin-resource-policy'), 'same-origin', path);
+  }
+  const page = await call(db, user, 'GET', '/');
+  assert.match(page.headers.get('content-security-policy'), /frame-ancestors 'none'/);
+  assert.match(page.headers.get('content-security-policy'), /script-src 'self'/);
+});
+
+async function readyForQuiz(db) {
+  for (const id of ['s0-r3', 's0-r4', 's0-r7']) await call(db, user, 'POST', '/api/progress', { id, action: 'complete' });
+}
+
+test('avaliação: tentativas limitadas por usuário e módulo (429) para impedir chute em massa', async () => {
+  const db = createFakeDb(seed());
+  await readyForQuiz(db);
+  const calls = [];
+  const limited = async (key, limit, windowMs) => { calls.push([key, limit, windowMs]); return false; };
+  const r = await call(db, user, 'POST', '/api/avaliacoes/b1-2', { answers: [0, 0, 0, 0, 0] }, { rateLimit: limited });
+  assert.equal(r.status, 429);
+  assert.deepEqual(calls, [['quiz:u1:b1-2', 6, 3600000]]);
+});
+
+test('avaliação: dentro do limite a resposta é corrigida normalmente', async () => {
+  const db = createFakeDb(seed());
+  await readyForQuiz(db);
+  const r = await call(db, user, 'POST', '/api/avaliacoes/b1-2', { answers: [0, 0, 0, 0, 0] });
+  assert.equal(r.status, 200);
+  assert.equal(typeof (await r.json()).score, 'number');
 });
