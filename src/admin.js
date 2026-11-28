@@ -52,20 +52,110 @@ function companiesPage(params) {
 function usersPage(params) {
   const edit = data.users.find(user => user.id === params.get('editar')) ?? null;
   const names = new Map(data.companies.map(company => [company.id, company.name]));
-  const rows = [...data.users].sort((a, b) => String(a.name).localeCompare(String(b.name), 'pt-BR')).map(user =>
-    `<tr><td><strong>${ctx.esc(user.name)}</strong><small>${ctx.esc(user.email)}</small></td><td>${roleLabel(user.role)}</td><td>${ctx.esc((user.company_ids ?? []).map(id => names.get(id) ?? id).join(', ') || '—')}</td><td>${statusPill(user.active)}</td><td><a class="btn quiet" href="#usuarios?editar=${ctx.esc(user.id)}">Editar</a> <form class="inline" data-admin="convite">${hidden('email', user.email)}<button class="btn quiet" title="Envia o e-mail para a pessoa definir a senha">Reenviar convite</button></form> <form class="inline" data-admin="certificado-nome">${hidden('user_id', user.id)}<button class="btn quiet" title="Usa o nome atual do cadastro nos certificados já emitidos desta pessoa">Atualizar nome nos certificados</button></form></td></tr>`).join('');
+  const activeCount = data.users.filter(u => u.active !== false).length;
+  const adminCount = data.users.filter(u => roleLabel(u.role) === 'Administrador').length;
+  const linkedCompaniesCount = new Set(data.users.flatMap(u => u.company_ids ?? [])).size;
+
+  const statsHeader = `
+    <div class="stats" style="margin-bottom: 1.5rem;">
+      ${statCard('Total de usuários', data.users.length, 'people')}
+      ${statCard('Usuários ativos', activeCount, 'check')}
+      ${statCard('Administradores', adminCount, 'play')}
+      ${statCard('Empresas associadas', linkedCompaniesCount, 'book')}
+    </div>
+  `;
+
+  const rows = [...data.users].sort((a, b) => String(a.name).localeCompare(String(b.name), 'pt-BR')).map(user => {
+    const userCompanies = (user.company_ids ?? []).map(id => names.get(id) ?? id);
+    const searchData = `${user.name} ${user.email} ${roleLabel(user.role)} ${userCompanies.join(' ')}`.toLowerCase();
+    const initials = (user.name || '').split(/\s+/).slice(0, 2).map(p => p[0]).join('').toUpperCase() || 'U';
+    const isAdmin = roleLabel(user.role) === 'Administrador';
+    const roleChip = isAdmin
+      ? '<span class="pill doing" style="background:#04155d;color:#fff;">Administrador</span>'
+      : '<span class="pill" style="background:#e0f2fe;color:#0369a1;">Aluno</span>';
+
+    const companiesChips = userCompanies.length
+      ? userCompanies.map(c => `<span class="pill" style="background:#f1f5f9;color:#334155;font-size:0.75rem;">${ctx.esc(c)}</span>`).join(' ')
+      : '<span style="color:var(--text-muted);font-size:0.85rem;">—</span>';
+
+    return `<tr data-search="${ctx.esc(searchData)}">
+      <td>
+        <div style="display:flex;align-items:center;gap:0.75rem;">
+          <span class="avatar" style="width:34px;height:34px;font-size:0.8rem;flex-shrink:0;">${ctx.esc(initials)}</span>
+          <div>
+            <strong>${ctx.esc(user.name)}</strong>
+            <small style="display:block;color:var(--text-muted,#64748b);">${ctx.esc(user.email)}</small>
+          </div>
+        </div>
+      </td>
+      <td>${roleChip}</td>
+      <td><div style="display:flex;flex-wrap:wrap;gap:0.25rem;">${companiesChips}</div></td>
+      <td>${statusPill(user.active)}</td>
+      <td>
+        <div style="display:flex;flex-wrap:wrap;gap:0.4rem;align-items:center;">
+          <a class="btn quiet" style="padding:0.35rem 0.65rem;font-size:0.8rem;" href="#usuarios?editar=${ctx.esc(user.id)}">Editar</a>
+          <form class="inline" data-admin="convite" style="margin:0;">
+            ${hidden('email', user.email)}
+            <button class="btn quiet" style="padding:0.35rem 0.65rem;font-size:0.8rem;" title="Envia o e-mail para a pessoa definir a senha">Reenviar convite</button>
+          </form>
+          <form class="inline" data-admin="certificado-nome" style="margin:0;">
+            ${hidden('user_id', user.id)}
+            <button class="btn quiet" style="padding:0.35rem 0.65rem;font-size:0.8rem;" title="Usa o nome atual do cadastro nos certificados já emitidos desta pessoa">Sincronizar certificados</button>
+          </form>
+        </div>
+      </td>
+    </tr>`;
+  }).join('');
+
   const checks = data.companies.map(company => checkbox('company', ctx.esc(company.name) + (company.active ? '' : ' (inativa)'), (edit?.company_ids ?? []).includes(company.id), `value="${ctx.esc(company.id)}"`)).join('');
-  return '<h1 class="page-title">Usuários</h1><p class="sub">Cadastre quem pode entrar e a quais empresas a pessoa pertence. Não há cadastro público.</p>' +
-    panel('Usuários cadastrados', table(['Usuário', 'Papel', 'Empresas', 'Situação', ''], rows, 'Nenhum usuário cadastrado.')) +
-    panel(edit ? 'Editar usuário' : 'Novo usuário',
-      `<form class="admin-form" data-admin="usuario">${edit ? '' : hidden('merge', '1')}` +
-      field('E-mail', `<input name="email" type="email" required maxlength="254" ${edit ? 'readonly' : ''} value="${ctx.esc(edit?.email ?? '')}">`) +
-      field('Nome completo', `<input name="name" required maxlength="200" value="${ctx.esc(edit?.name ?? '')}">`) +
-      field('Papel', select('role', [['usuario', 'Usuário'], ['admin', 'Administrador (Controlla)']], edit && roleLabel(edit.role) === 'Administrador' ? 'admin' : 'usuario')) +
-      `<fieldset><legend>Empresas</legend><div class="checks">${checks || '<span class="sub">Cadastre uma empresa primeiro.</span>'}</div></fieldset>` +
-      checkbox('active', 'Usuário ativo (pode entrar)', edit?.active !== false) +
-      '<p class="sub">Depois de cadastrar, a pessoa usa "Criar ou redefinir senha" na tela de login para definir a própria senha.</p>' +
-      `<div class="actions"><button class="btn">${edit ? 'Salvar alterações' : 'Cadastrar usuário'}</button>${edit ? '<a class="btn quiet" href="#usuarios">Cancelar</a>' : ''}</div></form>`);
+
+  const form = panel(edit ? `Editar usuário: ${ctx.esc(edit.name)}` : 'Cadastrar novo usuário',
+    `<form class="admin-form" data-admin="usuario">${edit ? '' : hidden('merge', '1')}` +
+    field('E-mail institucional / de acesso', `<input name="email" type="email" required maxlength="254" ${edit ? 'readonly' : ''} placeholder="usuario@empresa.com.br" value="${ctx.esc(edit?.email ?? '')}">`) +
+    field('Nome completo (como sairá nos certificados)', `<input name="name" required maxlength="200" placeholder="Ex: Ana Maria da Silva" value="${ctx.esc(edit?.name ?? '')}">`) +
+    field('Papel de acesso no sistema', select('role', [['usuario', 'Aluno (Usuário padrão do portal)'], ['admin', 'Administrador (Gestão e Painéis Controlla)']], edit && roleLabel(edit.role) === 'Administrador' ? 'admin' : 'usuario')) +
+    `<fieldset class="panel" style="margin:1rem 0;padding:1rem;"><legend style="font-weight:600;padding:0 0.5rem;">Empresas autorizadas</legend><div class="checks" style="display:grid;grid-template-columns:repeat(auto-fit, minmax(220px, 1fr));gap:0.75rem;">${checks || '<span class="sub">Cadastre uma empresa primeiro.</span>'}</div></fieldset>` +
+    checkbox('active', 'Usuário ativo (acesso permitido ao sistema)', edit?.active !== false) +
+    '<p class="sub" style="margin-top:0.5rem;">Após o cadastro, a pessoa recebe um link de primeiro acesso por e-mail ou pode utilizar a opção "Criar ou redefinir senha" diretamente na tela de login.</p>' +
+    `<div class="actions" style="margin-top:1.25rem;"><button class="btn">${edit ? 'Salvar alterações' : 'Cadastrar usuário'}</button>${edit ? '<a class="btn quiet" href="#usuarios">Cancelar edição</a>' : ''}</div></form>`);
+
+  return `
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:1rem;margin-bottom:1.5rem;">
+      <div>
+        <span class="eyebrow" style="color:var(--brand-mint, #2fd39a);font-weight:700;text-transform:uppercase;font-size:0.8rem;letter-spacing:0.05em;">Administração & Acessos</span>
+        <h1 class="page-title" style="margin:0.25rem 0 0.5rem 0;">Gestão de Usuários</h1>
+        <p class="sub" style="margin:0;">Cadastre quem pode acessar a plataforma, atribua os níveis de permissão e vincule cada profissional às suas empresas.</p>
+      </div>
+      <div>
+        <a class="btn" href="#novo-usuario-painel" onclick="document.querySelector('#novo-usuario-painel')?.scrollIntoView({behavior:'smooth'});return false;">+ Novo usuário</a>
+      </div>
+    </div>
+    ${statsHeader}
+    <section class="panel section">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;margin-bottom:1.25rem;">
+        <h2 style="margin:0;">Usuários cadastrados</h2>
+        <span id="admin-users-count" class="sub" style="margin:0;">${data.users.length} usuário(s) cadastrado(s)</span>
+      </div>
+      <div class="toolbar" style="margin-bottom:1rem;">
+        <input id="admin-users-search" class="search" type="search" aria-label="Buscar usuários" placeholder="Buscar por nome, e-mail, papel ou empresa..." style="max-width:400px;width:100%;">
+      </div>
+      <div class="table-wrap">
+        <table id="admin-users-table">
+          <thead>
+            <tr>
+              <th>Usuário</th>
+              <th>Papel</th>
+              <th>Empresas</th>
+              <th>Situação</th>
+              <th>Ações</th>
+            </tr>
+          </thead>
+          <tbody>${rows || '<tr><td colspan="5">Nenhum usuário cadastrado.</td></tr>'}</tbody>
+        </table>
+      </div>
+    </section>
+    <div id="novo-usuario-painel">${form}</div>
+  `;
 }
 
 const byOrder = (a, b) => (a.order ?? 0) - (b.order ?? 0);
@@ -698,6 +788,18 @@ function onAdminInput(event) {
     });
     const countEl = ctx.main.querySelector('#admin-tracks-count');
     if (countEl) countEl.textContent = `${count} trilha(s) encontrada(s)`;
+  }
+  if (event.target.id === 'admin-users-search') {
+    const q = event.target.value.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().trim();
+    const rows = ctx.main.querySelectorAll('#admin-users-table tbody tr[data-search]');
+    let count = 0;
+    rows.forEach(row => {
+      const match = !q || (row.dataset.search || '').includes(q);
+      row.style.display = match ? '' : 'none';
+      if (match) count++;
+    });
+    const countEl = ctx.main.querySelector('#admin-users-count');
+    if (countEl) countEl.textContent = `${count} usuário(s) encontrado(s)`;
   }
 }
 

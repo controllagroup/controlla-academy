@@ -220,24 +220,174 @@ function quizResultsSection() {
 }
 function myProgress() {
   const recent=[...progress.values()].sort((a,b)=>b.opened_at.localeCompare(a.opened_at)).map(row=>lessons.find(item=>item.id===row.lesson_id)).filter(Boolean);
-  return '<h1 class="page-title">Meu progresso</h1><div class="stats">'+stat('Conteúdos acessados',recent.length,'play')+stat('Conteúdos concluídos',completed(lessons),'check')+stat('Módulos concluídos',state.catalog.filter(group=>completed(group.lessons)===group.lessons.length).length,'book')+'</div>'+watchStats()+'<section class="section"><h2>Atividade recente</h2>'+(recent.length?rows(recent):blank('Suas aulas e materiais acessados aparecerão aqui.'))+'</section><section class="section"><h2>Meus certificados</h2>'+(state.certificates.length?'<div class="rows">'+state.certificates.map(item=>'<a class="row" href="/api/certificados/'+esc(item.module_id)+'" target="_blank" rel="noopener">'+tile('check')+'<span><strong>'+esc(item.title)+'</strong><small>'+esc(item.track)+' · '+item.certified_percent+'% · '+formatDate(item.certified_at)+'</small></span><span class="pill done">Abrir certificado</span></a>').join('')+'</div>':blank('Seus certificados aparecerão aqui quando você for aprovado em uma avaliação.'))+'</section>'+quizResultsSection()+historySection()+'<section class="section"><h2>Progresso por módulo</h2><div class="grid section">'+cards(state.catalog)+'</div></section>';
+  const totalLessons = lessons.length;
+  const doneLessons = completed(lessons);
+  const totalModules = state.catalog.length;
+  const doneModules = state.catalog.filter(group => completed(group.lessons) === group.lessons.length).length;
+  const globalPct = totalLessons ? Math.round(100 * doneLessons / totalLessons) : 0;
+  const nextLesson = lessons.find(item => !progress.get(item.id)?.completed_at);
+  const firstName = (state.user.name || 'Aluno').split(/\s+/)[0];
+  const summary = watchSummary(lessons, state.watch);
+
+  const heroCard = `
+    <div class="panel module-hero" style="background:linear-gradient(135deg, rgba(4,11,45,0.03) 0%, rgba(4,21,93,0.07) 100%);border-left:4px solid var(--brand-mint,#2fd39a);padding:1.5rem;margin-bottom:1.5rem;">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:1.25rem;">
+        <div style="display:flex;align-items:center;gap:1rem;">
+          <span class="avatar" style="width:54px;height:54px;font-size:1.25rem;flex-shrink:0;">${esc(state.user.name.split(/\s+/).slice(0,2).map(p=>p[0]).join('').toUpperCase())}</span>
+          <div>
+            <span class="eyebrow" style="color:var(--brand-royal,#04155d);font-weight:700;font-size:0.8rem;text-transform:uppercase;">Trilhas de Aprendizagem</span>
+            <h1 class="page-title" style="margin:0.25rem 0 0.35rem 0;font-size:1.65rem;">Olá, ${esc(firstName)}!</h1>
+            <p class="sub" style="margin:0;">Você já concluiu <strong>${doneLessons} de ${totalLessons}</strong> conteúdos disponíveis (${globalPct}% de aproveitamento geral).</p>
+          </div>
+        </div>
+        <div>
+          ${nextLesson
+            ? `<button class="btn" data-lesson="${esc(nextLesson.id)}">${icon('play')}Continuar de onde parou</button>`
+            : '<span class="pill done" style="font-size:0.9rem;padding:0.4rem 0.8rem;">Parabéns! Todos os cursos concluídos</span>'
+          }
+        </div>
+      </div>
+      <div style="margin-top:1.25rem;">
+        <div class="progress" style="height:8px;max-width:100%;margin-bottom:0.5rem;" role="progressbar" aria-valuenow="${doneLessons}" aria-valuemax="${totalLessons}">
+          <span style="width:${globalPct}%"></span>
+        </div>
+      </div>
+      <div class="stats" style="margin-top:1.25rem;margin-bottom:0;">
+        ${stat('Conteúdos concluídos', `${doneLessons} de ${totalLessons}`, 'check')}
+        ${stat('Horas de estudo', summary.wall ? formatDuration(summary.wall) : '—', 'play')}
+        ${stat('Módulos finalizados', `${doneModules} de ${totalModules}`, 'book')}
+        ${stat('Certificados conquistados', state.certificates.length, 'file')}
+        ${stat('Velocidade média', `${summary.averageRate}x`, 'chart')}
+      </div>
+    </div>
+  `;
+
+  const certificatesSection = `
+    <section class="panel section">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;margin-bottom:1rem;">
+        <div>
+          <h2 style="margin:0;">Meus certificados</h2>
+          <p class="sub" style="margin:0.25rem 0 0 0;">Comprovações oficiais de conclusão emitidas pela Controlla Academy.</p>
+        </div>
+        <span class="pill done">${state.certificates.length} conquistado(s)</span>
+      </div>
+      ${state.certificates.length
+        ? `<div class="rows">
+            ${state.certificates.map(item => `
+              <a class="row" href="/api/certificados/${esc(item.module_id)}" target="_blank" rel="noopener">
+                ${tile('check')}
+                <span>
+                  <strong>${esc(item.title)}</strong>
+                  <small>${esc(item.track)} · Aproveitamento ${item.certified_percent}% · Emitido em ${formatDate(item.certified_at)}</small>
+                </span>
+                <span class="pill done">Abrir certificado oficial</span>
+              </a>
+            `).join('')}
+          </div>`
+        : blank('Seus certificados aparecerão aqui assim que você for aprovado em uma avaliação de módulo (mínimo de 80% de acertos).')
+      }
+    </section>
+  `;
+
+  return `
+    ${heroCard}
+    <section class="panel section">
+      <h2 style="margin:0 0 0.5rem 0;">Atividade recente</h2>
+      <p class="sub" style="margin:0 0 1rem 0;">Aulas e conteúdos acessados recentemente no seu portal.</p>
+      ${recent.length ? rows(recent) : blank('Suas aulas e materiais acessados aparecerão aqui conforme você avança nos treinamentos.')}
+    </section>
+    ${certificatesSection}
+    ${quizResultsSection()}
+    ${historySection()}
+    <section class="panel section">
+      <h2 style="margin:0 0 0.5rem 0;">Progresso detalhado por módulo</h2>
+      <p class="sub" style="margin:0 0 1rem 0;">Selecione um módulo para revisar as aulas ou realizar a avaliação.</p>
+      <div class="grid section">${cards(state.catalog)}</div>
+    </section>
+  `;
 }
 function profilePage() {
-  const companyNames=state.companies.map(company=>company.name).join(', ');
-  return '<h1 class="page-title">Meu perfil</h1><p class="sub">Seus dados aparecem nos certificados.</p>'+
-    '<section class="panel section"><h2>Dados pessoais</h2><form class="admin-form" id="profile-form">'+
-    '<label>Nome completo (como deve aparecer no certificado)<input name="name" required minlength="2" maxlength="200" autocomplete="name" value="'+esc(state.user.name)+'"></label>'+
-    '<label>E-mail<input value="'+esc(state.user.email)+'" readonly></label>'+
-    (companyNames?'<label>Empresas<input value="'+esc(companyNames)+'" readonly></label>':'')+
-    '<p class="sub">O e-mail e as empresas são definidos pela Controlla. O certificado traz o nome da data da aprovação: corrija o nome antes de fazer a avaliação. Para atualizar um certificado já emitido, peça à Controlla.</p>'+
-    '<div class="actions"><button class="btn">Salvar dados</button></div></form></section>'+
-    '<section class="panel section"><h2>Alterar senha</h2><form class="admin-form" id="password-form">'+
-    '<input class="vh" type="text" name="username" autocomplete="username" tabindex="-1" aria-hidden="true" value="'+esc(state.user.email)+'">'+
-    '<label>Senha atual<input type="password" name="current_password" autocomplete="current-password" required maxlength="256"></label>'+
-    '<label>Nova senha (mínimo de 8 caracteres)<input type="password" name="new_password" autocomplete="new-password" required minlength="8" maxlength="128"></label>'+
-    '<label>Confirmar nova senha<input type="password" name="confirm_password" autocomplete="new-password" required minlength="8" maxlength="128"></label>'+
-    '<p class="sub">Ao alterar a senha, as outras sessões abertas são encerradas.</p>'+
-    '<div class="actions"><button class="btn">Alterar senha</button></div></form></section>';
+  const companyNames = state.companies.map(company => company.name).join(', ');
+  const initials = (state.user.name || '').split(/\s+/).slice(0, 2).map(p => p[0]).join('').toUpperCase() || 'U';
+  const roleLabelText = state.manager ? 'Administrador' : 'Aluno';
+  const certifiedCount = state.certificates.length;
+  const modulesCount = state.catalog.filter(group => completed(group.lessons) === group.lessons.length).length;
+
+  const profileHero = `
+    <div class="panel module-hero" style="background:linear-gradient(135deg, rgba(4,11,45,0.03) 0%, rgba(4,21,93,0.07) 100%);border-left:4px solid var(--brand-mint,#2fd39a);padding:1.5rem;margin-bottom:1.5rem;">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:1.25rem;">
+        <div style="display:flex;align-items:center;gap:1rem;">
+          <span class="avatar" style="width:60px;height:60px;font-size:1.4rem;flex-shrink:0;">${esc(initials)}</span>
+          <div>
+            <span class="eyebrow" style="color:var(--brand-royal,#04155d);font-weight:700;font-size:0.8rem;text-transform:uppercase;">Configurações do Aluno</span>
+            <h1 class="page-title" style="margin:0.25rem 0 0.35rem 0;font-size:1.75rem;">${esc(state.user.name)}</h1>
+            <div style="display:flex;gap:0.5rem;flex-wrap:wrap;align-items:center;margin-top:0.4rem;">
+              <span class="pill ${state.manager ? 'doing' : 'done'}" style="${state.manager ? 'background:#04155d;color:#fff;' : ''}">${roleLabelText}</span>
+              ${companyNames ? `<span class="pill" style="background:#f1f5f9;color:#334155;">${esc(companyNames)}</span>` : ''}
+              <span class="pill done">Conta ativa</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="stats" style="margin-top:1.25rem;margin-bottom:0;">
+        ${stat('Certificados emitidos', certifiedCount, 'file')}
+        ${stat('Módulos concluídos', modulesCount, 'book')}
+        ${stat('Aulas completadas', completed(lessons), 'check')}
+      </div>
+    </div>
+  `;
+
+  return `
+    ${profileHero}
+    <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(340px, 1fr));gap:1.5rem;align-items:start;">
+      <section class="panel section" style="margin:0;">
+        <h2 style="margin:0 0 0.5rem 0;">Dados pessoais</h2>
+        <p class="sub" style="margin:0 0 1.25rem 0;">Mantenha seu nome atualizado para emissão correta dos seus certificados oficiais.</p>
+        <form class="admin-form" id="profile-form">
+          <label>Nome completo (como sairá nos certificados)
+            <input name="name" required minlength="2" maxlength="200" autocomplete="name" placeholder="Seu nome completo" value="${esc(state.user.name)}">
+          </label>
+          <label>E-mail de acesso (definido pela administração)
+            <input value="${esc(state.user.email)}" readonly style="background:#f8fafc;cursor:not-allowed;">
+          </label>
+          ${companyNames ? `<label>Empresas vinculadas<input value="${esc(companyNames)}" readonly style="background:#f8fafc;cursor:not-allowed;"></label>` : ''}
+          <div style="background:rgba(4,21,93,0.04);border-radius:8px;padding:0.75rem 1rem;border-left:3px solid var(--brand-royal,#04155d);margin:0.5rem 0 1rem 0;">
+            <p class="sub" style="margin:0;font-size:0.8rem;line-height:1.45;color:var(--text-muted,#475569);">
+              <strong>Importante:</strong> Os certificados são emitidos com o nome cadastrado no momento da aprovação. Atualize seu nome antes de realizar as avaliações.
+            </p>
+          </div>
+          <div class="actions">
+            <button class="btn">Salvar dados pessoais</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="panel section" style="margin:0;">
+        <h2 style="margin:0 0 0.5rem 0;">Segurança e senha</h2>
+        <p class="sub" style="margin:0 0 1.25rem 0;">Altere sua senha de acesso ao portal para manter sua conta protegida.</p>
+        <form class="admin-form" id="password-form">
+          <input class="vh" type="text" name="username" autocomplete="username" tabindex="-1" aria-hidden="true" value="${esc(state.user.email)}">
+          <label>Senha atual
+            <input type="password" name="current_password" autocomplete="current-password" required maxlength="256" placeholder="Digite sua senha atual">
+          </label>
+          <label>Nova senha (mínimo de 8 caracteres)
+            <input type="password" name="new_password" autocomplete="new-password" required minlength="8" maxlength="128" placeholder="Digite a nova senha segura">
+          </label>
+          <label>Confirmar nova senha
+            <input type="password" name="confirm_password" autocomplete="new-password" required minlength="8" maxlength="128" placeholder="Repita a nova senha">
+          </label>
+          <div style="background:#fef2f2;border-radius:8px;padding:0.75rem 1rem;border-left:3px solid #ef4444;margin:0.5rem 0 1rem 0;">
+            <p class="sub" style="margin:0;font-size:0.8rem;line-height:1.45;color:#991b1b;">
+              Ao alterar sua senha, todas as outras sessões ativas serão encerradas imediatamente por motivos de segurança.
+            </p>
+          </div>
+          <div class="actions">
+            <button class="btn">Alterar senha com segurança</button>
+          </div>
+        </form>
+      </section>
+    </div>
+  `;
 }
 const panelQuery = (extra = {}) => {
   const query = new URLSearchParams(extra);
