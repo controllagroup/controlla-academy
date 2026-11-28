@@ -116,7 +116,60 @@ function modulePage(id,query) {
   if (!group) return blank('Módulo indisponível.');
   const normalize=value=>value.normalize('NFD').replace(/\p{Diacritic}/gu,'').toLowerCase();
   const matches=query&&!normalize(group.title).includes(normalize(query))?group.lessons.filter(item=>normalize(item.title+' '+item.description).includes(normalize(query))):[];
-  return '<a class="btn quiet" href="#catalogo">Todos os módulos</a><section class="section"><h1 class="page-title">'+esc(group.title)+'</h1><p class="sub">'+completed(group.lessons)+' de '+group.lessons.length+' conteúdos concluídos</p>'+(matches.length?'<h2 class="section">Resultados de busca</h2>'+rows(matches)+'<h2 class="section">Todas as aulas</h2>':'')+rows(group.lessons)+'</section>'+(group.has_assessment?'<section class="panel section"><h2>Avaliação do módulo</h2><p class="sub">Responda às '+group.question_count+' perguntas após concluir os vídeos. Com 80% de acertos ou mais, você recebe o certificado.</p><div class="actions"><a class="btn" href="#avaliacao/'+esc(group.id)+'">Abrir avaliação</a></div></section>':'')+'';
+  const total=group.lessons.length, done=completed(group.lessons), pct=total?Math.round(100*done/total):0;
+  const next=group.lessons.find(item=>!progress.get(item.id)?.completed_at);
+  const isCertified=state.certificates.some(c=>c.module_id===id);
+
+  const heroCard = `
+    <div class="panel module-hero" style="background:linear-gradient(135deg, rgba(4,11,45,0.03) 0%, rgba(4,21,93,0.06) 100%);border-left:4px solid var(--brand-mint,#2fd39a);padding:1.5rem;margin:1rem 0 1.5rem 0;">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:1rem;">
+        <div>
+          <span class="eyebrow" style="color:var(--brand-royal,#04155d);font-weight:700;font-size:0.8rem;text-transform:uppercase;">Trilha: ${esc(group.track || 'Geral')}</span>
+          <h1 class="page-title" style="margin:0.25rem 0 0.5rem 0;font-size:1.75rem;">${esc(group.title)}</h1>
+          <p class="sub" style="margin:0 0 1rem 0;">${done} de ${total} conteúdos concluídos (${pct}%)</p>
+          <div class="progress" style="height:8px;max-width:320px;margin-bottom:1rem;" role="progressbar" aria-valuenow="${done}" aria-valuemax="${total}"><span style="width:${pct}%"></span></div>
+        </div>
+        <div>
+          ${isCertified
+            ? `<a class="btn" href="/api/certificados/${esc(id)}" target="_blank" rel="noopener">${icon('check')}Abrir certificado</a>`
+            : next
+              ? `<button class="btn" data-lesson="${esc(next.id)}">${icon('play')}${done ? 'Continuar treinamento' : 'Começar treinamento'}</button>`
+              : group.has_assessment
+                ? `<a class="btn" href="#avaliacao/${esc(group.id)}">${icon('check')}Fazer avaliação</a>`
+                : '<span class="pill done">Módulo concluído</span>'
+          }
+        </div>
+      </div>
+      <div class="stats" style="margin-top:1.25rem;margin-bottom:0;">
+        ${stat('Vídeos concluídos', `${group.lessons.filter(l => l.type === 'video' && progress.get(l.id)?.completed_at).length} de ${group.lessons.filter(l => l.type === 'video').length}`, 'play')}
+        ${stat('Materiais de apoio', group.lessons.filter(l => l.type !== 'video').length, 'file')}
+        ${stat('Aproveitamento', pct + '%', 'chart')}
+      </div>
+    </div>
+  `;
+
+  return '<a class="btn quiet" href="#catalogo">← Todos os módulos</a>' +
+    heroCard +
+    '<section class="section">' +
+    (matches.length ? '<h2 class="section">Resultados da busca</h2>' + rows(matches) + '<h2 class="section">Todas as aulas do módulo</h2>' : '<h2 class="section">Aulas e conteúdos</h2>') +
+    rows(group.lessons) +
+    '</section>' +
+    (group.has_assessment
+      ? `<section class="panel section" style="margin-top:2rem;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;">
+            <div>
+              <h2 style="margin:0 0 0.5rem 0;">Avaliação de aproveitamento</h2>
+              <p class="sub" style="margin:0;">Responda às ${group.question_count} perguntas após concluir os vídeos. Com 80% de acertos você recebe seu certificado oficial.</p>
+            </div>
+            <div>
+              ${isCertified
+                ? `<a class="btn" href="/api/certificados/${esc(id)}" target="_blank" rel="noopener">${icon('check')}Ver certificado</a>`
+                : `<a class="btn" href="#avaliacao/${esc(group.id)}">Abrir avaliação</a>`
+              }
+            </div>
+          </div>
+        </section>`
+      : '');
 }
 function quizPage(id) {
   const group=state.catalog.find(item=>item.id===id);
@@ -185,25 +238,174 @@ function teamRows() {
   const byUser=Map.groupBy(team.details,row=>row.userId);
   return users.map(user=>{
     const items=byUser.get(user.id)||[];
-    const detail=items.length?'<details><summary>Ver aulas</summary><ul>'+items.map(row=>'<li>'+esc(row.lesson)+' · '+esc(row.status)+(row.watchedPercent!==null?' · '+row.watchedPercent+'% assistido':'')+(row.wallSeconds?' · '+hours(row.wallSeconds)+(row.maxRate?' (até '+row.maxRate+'x)':''):'')+(row.stars?' · nota '+row.stars+'★':'')+(row.quizFirstPercent!==null&&row.quizFirstPercent!==undefined?' · quiz: '+row.quizFirstPercent+'% na 1ª tentativa (melhor '+row.quizBestPercent+'%, '+row.quizAttempts+' '+(row.quizAttempts===1?'tentativa':'tentativas')+')':'')+'</li>').join('')+'</ul></details>':'';
-    return '<tr><td><strong>'+esc(user.name)+'</strong>'+(user.active?'':' <span class="pill off">Inativo</span>')+'<small>'+esc(user.email)+'</small>'+detail+'</td><td>'+esc(user.companies||'—')+'</td><td>'+formatDate(user.lastAccess)+'</td><td>'+user.lessonsCompleted+' / '+user.lessonsTotal+' ('+user.completedPercent+'%)</td><td>'+hours(user.wallSeconds)+'</td><td>'+(user.totalSeconds?user.coveredPercent+'%':'—')+'</td><td>'+(user.wallSeconds?user.averageRate+'x':'—')+'</td><td>'+(user.quizzesTaken?user.quizFirstAverage+'% <small>('+user.quizzesTaken+' '+(user.quizzesTaken===1?'quiz':'quizzes')+')</small>':'—')+'</td></tr>';
+    const initials=user.name.split(/\s+/).slice(0,2).map(p=>p[0]).join('').toUpperCase() || 'U';
+    const detail=items.length?'<details style="margin-top:0.4rem;"><summary style="cursor:pointer;color:var(--brand-royal,#04155d);font-size:0.8rem;font-weight:600;">Ver aulas acompanhadas ('+items.length+')</summary><ul style="font-size:0.8rem;margin:0.4rem 0 0.5rem 1rem;padding:0;">'+items.map(row=>'<li>'+esc(row.lesson)+' · <span class="pill '+(row.status==='Concluído'?'done':'doing')+'" style="font-size:0.75rem;">'+esc(row.status)+'</span>'+(row.watchedPercent!==null?' · '+row.watchedPercent+'% assistido':'')+(row.wallSeconds?' · '+hours(row.wallSeconds)+(row.maxRate?' ('+row.maxRate+'x)':'') : '')+(row.stars?' · nota '+row.stars+'★':'')+(row.quizFirstPercent!==null&&row.quizFirstPercent!==undefined?' · quiz: '+row.quizFirstPercent+'%':'')+'</li>').join('')+'</ul></details>':'';
+
+    const completionRate = user.lessonsTotal ? Math.round(100 * user.lessonsCompleted / user.lessonsTotal) : 0;
+    const coveredRate = user.coveredPercent || 0;
+
+    return `<tr>
+      <td>
+        <div style="display:flex;align-items:center;gap:0.75rem;">
+          <span class="avatar" style="width:34px;height:34px;font-size:0.8rem;flex-shrink:0;">${esc(initials)}</span>
+          <div>
+            <strong>${esc(user.name)}</strong>${user.active ? '' : ' <span class="pill off">Inativo</span>'}
+            <small style="display:block;color:var(--text-muted,#64748b);">${esc(user.email)}</small>
+            ${detail}
+          </div>
+        </div>
+      </td>
+      <td><span class="pill" style="background:#f1f5f9;color:#334155;">${esc(user.companies || '—')}</span></td>
+      <td><span style="font-size:0.85rem;">${formatDate(user.lastAccess)}</span></td>
+      <td>
+        <div style="display:flex;align-items:center;gap:0.5rem;">
+          <div class="progress" style="width:60px;height:6px;" role="progressbar" aria-valuenow="${user.lessonsCompleted}" aria-valuemax="${user.lessonsTotal}"><span style="width:${completionRate}%"></span></div>
+          <span style="font-size:0.85rem;font-weight:600;">${user.lessonsCompleted}/${user.lessonsTotal}</span>
+          <small style="color:var(--text-muted);font-size:0.75rem;">(${user.completedPercent}%)</small>
+        </div>
+      </td>
+      <td><strong>${hours(user.wallSeconds)}</strong></td>
+      <td>
+        ${user.totalSeconds
+          ? `<div style="display:flex;align-items:center;gap:0.5rem;"><div class="progress" style="width:50px;height:6px;"><span style="width:${coveredRate}%"></span></div><span style="font-size:0.85rem;">${coveredRate}%</span></div>`
+          : '—'
+        }
+      </td>
+      <td>${user.wallSeconds ? `<span class="pill" style="background:#e0f2fe;color:#0369a1;font-weight:600;">${user.averageRate}x</span>` : '—'}</td>
+      <td>${user.quizzesTaken ? `<span style="font-weight:600;">${user.quizFirstAverage}%</span> <small style="color:var(--text-muted);">(${user.quizzesTaken})</small>` : '—'}</td>
+    </tr>`;
   }).join('')||'<tr><td colspan="8">Nenhum usuário encontrado.</td></tr>';
 }
 function teamPage() {
   if (!state.manager) return blank('O painel está disponível para administradores.');
   if (!team) return '<p role="status">Carregando acompanhamento…</p>';
   const active=team.users.filter(user=>user.active);
+  const activeWithActivity=active.filter(user=>user.lessonsAccessed>0).length;
+  const engagementPercent=active.length?Math.round(100*activeWithActivity/active.length):0;
+  const totalWall=team.users.reduce((sum,user)=>sum+(user.wallSeconds||0),0);
+  const totalCertificates=team.byCompany.reduce((sum,c)=>sum+(c.certificates||0),0);
+  const totalLessonsDone=active.reduce((sum,user)=>sum+user.lessonsCompleted,0);
+  const activeWithRate=team.users.filter(u=>u.wallSeconds>0);
+  const avgRate=activeWithRate.length?(activeWithRate.reduce((s,u)=>s+(u.averageRate||1),0)/activeWithRate.length).toFixed(1):'1.0';
+
   const options=(items,key,label,selected)=>items.map(item=>'<option value="'+esc(item[key])+'" '+(selected===item[key]?'selected':'')+'>'+esc(item[label])+'</option>').join('');
   const exportLink=kind=>'/api/admin/relatorio'+panelQuery({tipo:kind});
-  const companyRows=team.byCompany.map(row=>'<tr><td><strong>'+esc(row.name)+'</strong><small>'+(row.type==='interna'?'Interna':'Externa')+'</small></td><td>'+row.users+'</td><td>'+row.withActivity+'</td><td>'+row.averageCompletedPercent+'%</td><td>'+hours(row.wallSeconds)+'</td><td>'+row.certificates+'</td></tr>').join('')||'<tr><td colspan="6">Nenhuma empresa.</td></tr>';
-  const trackRows=team.byTrack.map(row=>'<tr><td><strong>'+esc(row.title)+'</strong></td><td>'+row.withAccess+'</td><td>'+row.started+'</td><td>'+row.completed+'</td><td>'+hours(row.wallSeconds)+'</td></tr>').join('')||'<tr><td colspan="5">Nenhuma trilha.</td></tr>';
-  return '<h1 class="page-title">Painel de acompanhamento</h1><p class="sub">Progresso, tempo assistido e velocidade por empresa, trilha e usuário. Use os filtros e exporte em CSV para planilha.</p>'+
-    '<div class="stats">'+stat('Usuários ativos',active.length,'people')+stat('Com atividade',active.filter(user=>user.lessonsAccessed>0).length,'play')+stat('Aulas concluídas',active.reduce((sum,user)=>sum+user.lessonsCompleted,0),'check')+'</div>'+
-    '<section class="panel section"><div class="toolbar"><select id="team-company" aria-label="Filtrar por empresa"><option value="">Todas as empresas</option>'+options(team.companies,'id','name',teamCompany)+'</select><select id="team-track" aria-label="Filtrar por trilha"><option value="">Todas as trilhas</option>'+options(team.tracks,'id','title',teamTrack)+'</select><span class="actions"><a class="btn quiet" href="'+esc(exportLink('resumo'))+'">Exportar resumo (CSV)</a><a class="btn quiet" href="'+esc(exportLink('detalhe'))+'">Exportar detalhe por aula (CSV)</a><a class="btn quiet" href="'+esc(exportLink('qualidade'))+'">Exportar qualidade dos vídeos (CSV)</a></span></div></section>'+
-    '<section class="panel section"><h2>Por empresa</h2><div class="table-wrap"><table><thead><tr><th>Empresa</th><th>Usuários</th><th>Com atividade</th><th>% concluído (média)</th><th>Tempo assistido</th><th>Certificados</th></tr></thead><tbody>'+companyRows+'</tbody></table></div></section>'+
-    '<section class="panel section"><h2>Por trilha</h2><div class="table-wrap"><table><thead><tr><th>Trilha</th><th>Usuários com acesso</th><th>Iniciaram</th><th>Concluíram</th><th>Tempo assistido</th></tr></thead><tbody>'+trackRows+'</tbody></table></div></section>'+
-    qualitySection()+
-    '<section class="panel section"><h2>Por usuário</h2><div class="toolbar"><input id="person" type="search" aria-label="Buscar usuário" placeholder="Buscar nome ou e-mail" value="'+esc(teamPerson)+'"></div><div class="table-wrap"><table><thead><tr><th>Usuário</th><th>Empresas</th><th>Último acesso</th><th>Aulas concluídas</th><th>Tempo assistido</th><th>Vídeo coberto</th><th>Velocidade média</th><th>Quizzes dos vídeos</th></tr></thead><tbody id="team-rows">'+teamRows()+'</tbody></table></div></section>';
+
+  const companyRows=team.byCompany.map(row=>{
+    const avgPct=row.averageCompletedPercent||0;
+    return `<tr>
+      <td><strong>${esc(row.name)}</strong></td>
+      <td><span class="pill ${row.type==='interna'?'doing':'done'}">${row.type==='interna'?'Interna':'Externa'}</span></td>
+      <td><strong>${row.users}</strong> <small style="color:var(--text-muted);">${row.withActivity} ativos</small></td>
+      <td>
+        <div style="display:flex;align-items:center;gap:0.5rem;">
+          <div class="progress" style="width:70px;height:6px;"><span style="width:${avgPct}%"></span></div>
+          <span style="font-weight:600;font-size:0.85rem;">${avgPct}%</span>
+        </div>
+      </td>
+      <td><strong>${hours(row.wallSeconds)}</strong></td>
+      <td><span class="pill done" style="font-weight:600;">${row.certificates}</span></td>
+    </tr>`;
+  }).join('')||'<tr><td colspan="6">Nenhuma empresa.</td></tr>';
+
+  const trackRows=team.byTrack.map(row=>{
+    const rate=row.started?Math.min(100,Math.round(100*row.completed/row.started)):0;
+    return `<tr>
+      <td><strong>${esc(row.title)}</strong></td>
+      <td>${row.withAccess}</td>
+      <td>${row.started}</td>
+      <td>
+        <div style="display:flex;align-items:center;gap:0.5rem;">
+          <div class="progress" style="width:60px;height:6px;"><span style="width:${rate}%"></span></div>
+          <span style="font-weight:600;font-size:0.85rem;">${row.completed}</span>
+        </div>
+      </td>
+      <td><strong>${hours(row.wallSeconds)}</strong></td>
+    </tr>`;
+  }).join('')||'<tr><td colspan="5">Nenhuma trilha.</td></tr>';
+
+  return `
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:1rem;margin-bottom:1.5rem;">
+      <div>
+        <span class="eyebrow" style="color:var(--brand-mint,#2fd39a);font-weight:700;text-transform:uppercase;font-size:0.8rem;letter-spacing:0.05em;">Inteligência & Gestão</span>
+        <h1 class="page-title" style="margin:0.25rem 0 0.5rem 0;">Painel de Acompanhamento</h1>
+        <p class="sub" style="margin:0;">Progresso, tempo assistido e velocidade por empresa, trilha e usuário. Use os filtros e exporte em CSV para planilha.</p>
+      </div>
+      <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+        <a class="btn quiet" href="${esc(exportLink('resumo'))}">Exportar resumo (CSV)</a>
+        <a class="btn quiet" href="${esc(exportLink('detalhe'))}">Exportar aulas (CSV)</a>
+        <a class="btn quiet" href="${esc(exportLink('qualidade'))}">Exportar qualidade (CSV)</a>
+      </div>
+    </div>
+
+    <div class="stats" style="margin-bottom:1.5rem;">
+      ${stat('Usuários ativos', `${active.length} (${engagementPercent}% engajados)`, 'people')}
+      ${stat('Tempo assistido', hours(totalWall), 'play')}
+      ${stat('Aulas concluídas', totalLessonsDone, 'check')}
+      ${stat('Certificados emitidos', totalCertificates, 'book')}
+      ${stat('Velocidade média', `${avgRate}x`, 'chart')}
+    </div>
+
+    <section class="panel section">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;">
+        <h2 style="margin:0;font-size:1.15rem;">Filtros de visualização</h2>
+        <div class="toolbar" style="margin:0;">
+          <select id="team-company" aria-label="Filtrar por empresa"><option value="">Todas as empresas</option>${options(team.companies,'id','name',teamCompany)}</select>
+          <select id="team-track" aria-label="Filtrar por trilha"><option value="">Todas as trilhas</option>${options(team.tracks,'id','title',teamTrack)}</select>
+        </div>
+      </div>
+    </section>
+
+    <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(360px, 1fr));gap:1.5rem;margin-bottom:1.5rem;">
+      <section class="panel section" style="margin:0;">
+        <h2>Desempenho por empresa</h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Empresa</th><th>Tipo</th><th>Usuários</th><th>% Concluído</th><th>Tempo</th><th>Certificados</th></tr></thead>
+            <tbody>${companyRows}</tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="panel section" style="margin:0;">
+        <h2>Adesão por trilha</h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Trilha</th><th>Com acesso</th><th>Iniciaram</th><th>Concluíram</th><th>Tempo</th></tr></thead>
+            <tbody>${trackRows}</tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    ${qualitySection()}
+
+    <section class="panel section">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;margin-bottom:1rem;">
+        <h2 style="margin:0;">Acompanhamento individual por usuário</h2>
+        <div class="toolbar" style="margin:0;">
+          <input id="person" type="search" aria-label="Buscar usuário" placeholder="Buscar por nome ou e-mail..." value="${esc(teamPerson)}" style="max-width:320px;">
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Usuário</th>
+              <th>Empresas</th>
+              <th>Último acesso</th>
+              <th>Aulas concluídas</th>
+              <th>Tempo assistido</th>
+              <th>Vídeo coberto</th>
+              <th>Velocidade</th>
+              <th>Quiz</th>
+            </tr>
+          </thead>
+          <tbody id="team-rows">${teamRows()}</tbody>
+        </table>
+      </div>
+    </section>
+  `;
 }
 function render() {
   const [page,query]=route().split('?');
@@ -259,14 +461,69 @@ async function go() {
 function lessonActions(item) {
   return '<a class="btn quiet" href="'+esc(item.url)+'" target="_blank" rel="noopener noreferrer">'+(item.type==='video'?'Abrir no YouTube':'Abrir material no Drive')+'</a><button class="btn" id="complete" '+(busy?'disabled':'')+'>'+icon('check')+(progress.get(item.id)?.completed_at?'Desmarcar conclusão':'Marcar como concluído')+'</button>';
 }
+function updateWatchBar(id) {
+  const row=watchByLesson.get(id), total=lessons.find(lesson=>lesson.id===id)?.duration||row?.duration;
+  const fill=dialog.querySelector('#watch-bar-fill');
+  if(!fill) return;
+  const percent=row&&total?Math.min(100,Math.round(100*row.unique_seconds/total)):0;
+  fill.style.width=percent+'%';
+}
 async function openLesson(id) {
   const item=lessons.find(lesson=>lesson.id===id);
   if(!item||busy)return;
+  if(watcher){watcher.stop();watcher=null;}
   currentLesson=item;
   busy=true;
-  dialog.innerHTML='<header class="dialog-head"><h2 id="lesson-title">'+esc(item.title)+'</h2><button class="btn quiet" id="close">Fechar</button></header>'+(item.description?'<p class="description">'+esc(item.description)+'</p>':'')+(item.video?'<div class="player"><div id="yt-mount-'+(item.mountId=++playerSeq)+'"></div></div><p class="sub" id="watch-info" aria-live="polite">'+watchText(item.id)+'</p>':'')+'<div id="rating-block">'+ratingHtml(ratingMap.get(item.id))+'</div><div id="quiz-block">'+quizBlockFor(item)+'</div><p class="sub" id="lesson-status" aria-live="polite">Registrando acesso…</p><div class="actions">'+lessonActions(item)+'</div>';
+
+  const parentGroup=state.catalog.find(g=>g.lessons.some(l=>l.id===id));
+  const groupLessons=parentGroup?.lessons||[];
+  const currentIndex=groupLessons.findIndex(l=>l.id===id);
+  const prevLesson=currentIndex>0?groupLessons[currentIndex-1]:null;
+  const nextLesson=currentIndex>=0&&currentIndex<groupLessons.length-1?groupLessons[currentIndex+1]:null;
+
+  const navBar = `
+    <div class="dialog-nav-bar" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;padding:0.75rem 0;border-bottom:1px solid var(--border-color,#e2e8f0);margin-bottom:1rem;">
+      <span style="font-size:0.8rem;font-weight:600;color:var(--brand-royal,#04155d);">
+        ${parentGroup ? `${esc(parentGroup.title)} · Aula ${currentIndex+1} de ${groupLessons.length}` : 'Aula'}
+      </span>
+      <div style="display:flex;gap:0.5rem;align-items:center;">
+        ${prevLesson ? `<button class="btn quiet" data-nav-lesson="${esc(prevLesson.id)}" style="padding:0.35rem 0.75rem;font-size:0.85rem;">← Aula anterior</button>` : ''}
+        ${nextLesson
+          ? `<button class="btn quiet" data-nav-lesson="${esc(nextLesson.id)}" style="padding:0.35rem 0.75rem;font-size:0.85rem;">Próxima aula →</button>`
+          : parentGroup?.has_assessment
+            ? `<a class="btn quiet" href="#avaliacao/${esc(parentGroup.id)}" id="dialog-to-quiz" style="padding:0.35rem 0.75rem;font-size:0.85rem;">Fazer avaliação →</a>`
+            : ''
+        }
+      </div>
+    </div>
+  `;
+
+  const videoArea = item.video
+    ? `<div class="player"><div id="yt-mount-${(item.mountId=++playerSeq)}"></div></div>
+       <div class="watch-meta" style="margin-top:0.75rem;">
+         <div class="watch-progress-bar" style="background:#e2e8f0;border-radius:99px;height:6px;overflow:hidden;margin-bottom:0.4rem;">
+           <div id="watch-bar-fill" style="background:var(--brand-mint,#2fd39a);height:100%;width:0%;transition:width 0.3s ease;"></div>
+         </div>
+         <p class="sub" id="watch-info" aria-live="polite" style="margin:0;font-size:0.85rem;">${watchText(item.id)}</p>
+       </div>`
+    : `<div class="material-card" style="padding:1.5rem;background:rgba(4,21,93,0.03);border-radius:8px;border:1px dashed var(--border-color,#cbd5e1);text-align:center;margin:1rem 0;">
+         <p style="margin:0 0 1rem 0;font-weight:600;color:var(--brand-navy,#040b2d);">Material complementar e documentação de apoio</p>
+         <a class="btn" href="${esc(item.url)}" target="_blank" rel="noopener noreferrer">Abrir documento no Google Drive</a>
+       </div>`;
+
+  dialog.innerHTML=
+    '<header class="dialog-head"><h2 id="lesson-title">'+esc(item.title)+'</h2><button class="btn quiet" id="close">Fechar</button></header>'+
+    navBar+
+    (item.description?'<p class="description" style="color:var(--text-muted,#475569);margin-bottom:1rem;">'+esc(item.description)+'</p>':'')+
+    videoArea+
+    '<div id="rating-block">'+ratingHtml(ratingMap.get(item.id))+'</div>'+
+    '<div id="quiz-block">'+quizBlockFor(item)+'</div>'+
+    '<p class="sub" id="lesson-status" aria-live="polite">Registrando acesso…</p>'+
+    '<div class="actions">'+lessonActions(item)+'</div>';
+
   draftStars=ratingMap.get(item.id)?.stars??0;
   dialog.showModal();
+  updateWatchBar(item.id);
   try { progress.set(id,await api('progress',{id,action:'open'})); }
   catch(error) { flash(error.message,'error'); }
   finally { busy=false;refreshLesson(item); }
@@ -291,7 +548,7 @@ async function startMeasuring(item) {
       if(data.completed&&!progress.get(item.id)?.completed_at){progress.set(item.id,{...progress.get(item.id),completed_at:new Date().toISOString()});flash('Aula concluída automaticamente.');}
       const label=dialog.querySelector('#watch-info');
       if(currentLesson===item&&label)label.textContent=watchText(item.id);
-      if(currentLesson===item)refreshLesson(item);
+      if(currentLesson===item){updateWatchBar(item.id);refreshLesson(item);}
     } catch { /* sem rede: o próximo envio tenta de novo */ }
   };
   const { startWatching }=await import('/watch.js');
@@ -315,6 +572,7 @@ function refreshLesson(item) {
     if(block)block.innerHTML=quizBlockFor(item);
   }
   dialog.querySelector('#lesson-status').textContent=status(progress.get(item.id));
+  updateWatchBar(item.id);
   const complete=dialog.querySelector('#complete');
   complete.disabled=busy;
   complete.innerHTML=icon('check')+(progress.get(item.id)?.completed_at?'Desmarcar conclusão':'Marcar como concluído');
@@ -369,12 +627,19 @@ dialog.addEventListener('click',async event=>{
   if(event.target.closest('#send-rating')&&currentLesson){await sendRating();return;}
   if((event.target.closest('#open-quiz')||event.target.closest('#retry-quiz'))&&currentLesson){await openQuiz();return;}
   if(event.target.closest('#close'))dialog.close();
+  const navBtn=event.target.closest('[data-nav-lesson]');
+  if(navBtn){
+    if(watcher){watcher.stop();watcher=null;}
+    await openLesson(navBtn.dataset.navLesson);
+    return;
+  }
+  if(event.target.closest('#dialog-to-quiz')){dialog.close();return;}
   if(!event.target.closest('#complete')||busy||!currentLesson)return;
   const item=currentLesson;
   const action=progress.get(item.id)?.completed_at?'undo':'complete';
   busy=true;
   dialog.querySelector('#complete').disabled=true;
-  try { progress.set(item.id,await api('progress',{id:item.id,action}));flash(action==='undo'?'Conclusão removida.':'Conclusão registrada.'); }
+  try { progress.set(item.id,await api('progress',{id,action}));flash(action==='undo'?'Conclusão removida.':'Conclusão registrada.'); }
   catch(error) { flash(error.message,'error'); }
   finally { busy=false;refreshLesson(item); }
 });
