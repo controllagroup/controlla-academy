@@ -18,6 +18,18 @@ const status = row => row?.completed_at ? 'Concluído' : row ? 'Em andamento' : 
 const blank = message => '<p class="empty">'+esc(message)+'</p>';
 const formatDate = value => value ? new Intl.DateTimeFormat('pt-BR',{dateStyle:'short',timeStyle:'short',timeZone:'America/Sao_Paulo'}).format(new Date(value)) : '—';
 const route = () => location.hash.slice(1)||'inicio';
+const menuToggle = document.querySelector('#menu-toggle');
+const scrim = document.querySelector('#scrim');
+const setMenu = open => {
+  document.body.classList.toggle('menu-open',open);
+  menuToggle.setAttribute('aria-expanded',String(open));
+  menuToggle.setAttribute('aria-label',open?'Fechar menu':'Abrir menu');
+};
+menuToggle.addEventListener('click',()=>setMenu(!document.body.classList.contains('menu-open')));
+scrim.addEventListener('click',()=>setMenu(false));
+nav.addEventListener('click',event=>{if(event.target.closest('a'))setMenu(false);});
+addEventListener('keydown',event=>{if(event.key==='Escape')setMenu(false);});
+matchMedia('(min-width:901px)').addEventListener('change',event=>{if(event.matches)setMenu(false);});
 let state, lessons, progress, team, currentLesson, busy = false, timer;
 let quiz = null, result = null;
 let adminBody = null, adminModule = null;
@@ -234,6 +246,13 @@ main.addEventListener('submit',async event=>{
   } catch(error){flash(error.message);}
   finally {submit.disabled=false;}
 });
+function labelTables() {
+  for (const table of main.querySelectorAll('table')) {
+    const heads=[...table.querySelectorAll('thead th')].map(cell=>cell.textContent.trim());
+    for (const row of table.querySelectorAll('tbody tr')) [...row.children].forEach((cell,index)=>{if(heads[index]&&cell.dataset.label!==heads[index])cell.dataset.label=heads[index];});
+  }
+}
+new MutationObserver(labelTables).observe(main,{childList:true,subtree:true});
 window.addEventListener('hashchange',go);
 try { await load();await go(); }
 catch(error) { main.innerHTML=blank(error.message)+'<div class="actions"><a class="btn quiet" href="/">Tentar novamente</a></div>'; }

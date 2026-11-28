@@ -34,7 +34,19 @@ const styles = `
 *{box-sizing:border-box}
 html,body{margin:0;padding:0}
 body{background:#e9ecf3;color:#040b2d;font-family:"Ubuntu",system-ui,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-.sheet{position:relative;width:297mm;height:210mm;margin:16px auto;background:#fff;overflow:hidden;box-shadow:0 6px 28px rgba(4,11,45,.25)}
+:root{--s:1}
+.fit{width:calc(297mm*var(--s));height:calc(210mm*var(--s));margin:16px auto}
+.sheet{position:relative;width:297mm;height:210mm;margin:0;background:#fff;overflow:hidden;box-shadow:0 6px 28px rgba(4,11,45,.25);transform:scale(var(--s));transform-origin:0 0}
+@media screen and (max-width:1160px){:root{--s:.92}}
+@media screen and (max-width:1060px){:root{--s:.84}}
+@media screen and (max-width:960px){:root{--s:.74}}
+@media screen and (max-width:840px){:root{--s:.64}}
+@media screen and (max-width:720px){:root{--s:.54}}
+@media screen and (max-width:620px){:root{--s:.46}}
+@media screen and (max-width:540px){:root{--s:.4}}
+@media screen and (max-width:470px){:root{--s:.34}}
+@media screen and (max-width:400px){:root{--s:.29}}
+@media screen and (max-width:340px){:root{--s:.25}}
 .bg{position:absolute;inset:0;width:100%;height:100%}
 .frame{position:absolute;inset:9mm;border:1.2mm solid #04155d;pointer-events:none}
 .frame::after{content:"";position:absolute;inset:2.2mm;border:.3mm solid #2fd39a}
@@ -55,7 +67,7 @@ footer strong{color:#040b2d}
 .ident{margin:1mm 0 0;font-size:2.8mm;color:#505d78;overflow-wrap:anywhere}
 .brand{text-transform:uppercase;margin:2mm 0 0;font-size:3mm;letter-spacing:.8mm;color:#04155d;font-weight:500}
 .hint{max-width:297mm;margin:0 auto 16px;text-align:center;font-size:.9rem;color:#505d78}
-@media print{body{background:#fff}.sheet{margin:0;box-shadow:none;break-inside:avoid}.hint{display:none}}
+@media print{:root{--s:1}body{background:#fff}.fit{width:297mm;height:210mm;margin:0}.sheet{box-shadow:none;break-inside:avoid;transform:none}.hint{display:none}}
 `;
 
 export function certificateHtml({ name, moduleTitle, trackTitle, score, issuedAt, certificateId }) {
@@ -65,7 +77,7 @@ export function certificateHtml({ name, moduleTitle, trackTitle, score, issuedAt
     '<meta name="viewport" content="width=device-width, initial-scale=1"><title>Certificado | Controlla Academy</title>' +
     '<link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Ubuntu:400,500,700&amp;display=swap">' +
     '<style>' + styles + '</style></head><body>' +
-    '<main class="sheet">' + background + '<div class="frame"></div><div class="content">' +
+    '<div class="fit"><main class="sheet">' + background + '<div class="frame"></div><div class="content">' +
     '<header><img src="/controlla-logo.png" alt="Controlla"></header>' +
     '<p class="eyebrow">CONTROLLA ACADEMY</p>' +
     '<h1>Certificado de Conclusão</h1>' +
@@ -77,7 +89,7 @@ export function certificateHtml({ name, moduleTitle, trackTitle, score, issuedAt
     '<footer>' + seal + '<p><strong>Emitido em</strong> ' + escapeHtml(date) + '</p></footer>' +
     '<p class="brand">Controlla Group</p>' +
     '<p class="ident">Identificador ' + escapeHtml(certificateId) + '</p>' +
-    '</div></main>' +
+    '</div></main></div>' +
     '<p class="hint">Use a opção Imprimir do navegador (Ctrl+P) e escolha "Salvar como PDF", em A4 paisagem.</p>' +
     '</body></html>';
 }

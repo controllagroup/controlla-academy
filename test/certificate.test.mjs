@@ -32,3 +32,11 @@ test('aproveitamento de 100% com 5 acertos', () => {
   assert.ok(html.includes('Aproveitamento de 100%'));
   assert.ok(html.includes('5 de 5 acertos'));
 });
+
+test('certificado se ajusta a telas pequenas (escala em tela, tamanho real na impressão)', () => {
+  const html = certificateHtml(data());
+  assert.ok(html.includes('@media screen and (max-width:'), 'sem regra de escala para telas pequenas');
+  assert.ok(html.includes('--s:'), 'sem variável de escala');
+  assert.ok(html.includes('class="fit"'), 'sem contêiner de ajuste');
+  assert.ok(html.includes('@media print'));
+});
