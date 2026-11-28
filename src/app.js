@@ -20,7 +20,7 @@ const formatDate = value => value ? new Intl.DateTimeFormat('pt-BR',{dateStyle:'
 const route = () => location.hash.slice(1)||'inicio';
 let state, lessons, progress, team, currentLesson, busy = false, timer;
 let quiz = null, result = null;
-let filter = '', track = '', teamModule = '', teamPerson = '';
+let filter = '', track = '', teamModule = '', teamPerson = '', teamCompany = '';
 async function api(path,body) {
   const response = await fetch('/api/'+path,body===undefined?undefined:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
   const data = await response.json();
@@ -37,7 +37,7 @@ async function load() {
   lessons=state.catalog.flatMap(group=>group.lessons);
   progress=new Map(state.progress.map(row=>[row.lesson_id,row]));
   const initials=state.user.name.split(/\s+/).slice(0,2).map(part=>part[0]).join('').toUpperCase();
-  document.querySelector('#account').innerHTML='<span class="avatar">'+esc(initials)+'</span><span><strong>'+esc(state.user.name)+'</strong><small>'+(state.manager?'Gestão':'Colaborador')+'</small><form method="post" action="/logout"><button class="btn quiet">Sair</button></form></span>';
+  document.querySelector('#account').innerHTML='<span class="avatar">'+esc(initials)+'</span><span><strong>'+esc(state.user.name)+'</strong><small>'+(state.manager?'Administrador':'Usuário')+(state.companies.length?' · '+esc(state.companies.map(company=>company.name).join(', ')):'')+'</small><form method="post" action="/logout"><button class="btn quiet">Sair</button></form></span>';
 }
 const completed = items => items.filter(item=>progress.get(item.id)?.completed_at).length;
 function stat(label,value,symbol) {
@@ -47,7 +47,7 @@ function cards(groups, query='') {
   return groups.map((group,index)=>{
     const total=group.lessons.length, done=completed(group.lessons);
     const href='#modulo/'+group.id+(query?'?q='+encodeURIComponent(query):'');
-    return '<a class="card" href="'+esc(href)+'">'+tile(['book','file','chart'][index%3])+'<h3>'+esc(group.title)+'</h3><small>'+total+' conteúdos · '+done+' concluídos</small><div class="progress" role="progressbar" aria-label="Progresso do módulo" aria-valuenow="'+done+'" aria-valuemax="'+total+'"><span style="width:'+Math.round(100*done/total)+'%"></span></div></a>';
+    return '<a class="card" href="'+esc(href)+'">'+tile(['book','file','chart'][index%3])+'<h3>'+esc(group.title)+'</h3>'+(group.companies?.length?'<span class="chips">'+group.companies.map(name=>'<em>'+esc(name)+'</em>').join('')+'</span>':'')+'<small>'+total+' conteúdos · '+done+' concluídos</small><div class="progress" role="progressbar" aria-label="Progresso do módulo" aria-valuenow="'+done+'" aria-valuemax="'+total+'"><span style="width:'+(total?Math.round(100*done/total):0)+'%"></span></div></a>';
   }).join('');
 }
 function rows(items) {
@@ -59,7 +59,8 @@ function filtered() {
   return state.catalog.filter(group=>(!track || track===group.track) && (!q || norm(group.title).includes(q)||group.lessons.some(item=>norm(item.title+' '+item.description).includes(q))));
 }
 function catalogSection() {
-  return '<section class="section"><h2>Módulos de treinamento</h2><div class="toolbar"><input id="filter" class="search" type="search" aria-label="Buscar módulos e aulas" placeholder="Buscar módulos e aulas" value="'+esc(filter)+'"><select id="track" aria-label="Filtrar por trilha"><option value="">Todas as trilhas</option>'+['SAP Business One','Especializações'].map(value=>'<option '+(track===value?'selected':'')+'>'+value+'</option>').join('')+'</select></div><div class="grid" id="cards"></div></section>';
+  if (!state.catalog.length) return '<section class="section"><h2>Módulos de treinamento</h2>'+blank('Você ainda não tem trilhas liberadas. Fale com a Controlla.')+'</section>';
+  return '<section class="section"><h2>Módulos de treinamento</h2><div class="toolbar"><input id="filter" class="search" type="search" aria-label="Buscar módulos e aulas" placeholder="Buscar módulos e aulas" value="'+esc(filter)+'"><select id="track" aria-label="Filtrar por trilha"><option value="">Todas as trilhas</option>'+[...new Set(state.catalog.map(group=>group.track))].map(value=>'<option '+(track===value?'selected':'')+'>'+value+'</option>').join('')+'</select></div><div class="grid" id="cards"></div></section>';
 }
 function updateCards() {
   const grid=document.querySelector('#cards');
@@ -70,7 +71,7 @@ function updateCards() {
 function home() {
   const latest=[...progress.values()].filter(row=>!row.completed_at).sort((a,b)=>b.opened_at.localeCompare(a.opened_at))[0];
   const next=lessons.find(item=>item.id===latest?.lesson_id)||lessons.find(item=>!progress.get(item.id)?.completed_at);
-  return '<section class="hero"><div><span class="eyebrow">Desenvolvimento interno</span><h1>Controlla Academy</h1><p>Aprenda SAP Business One no seu ritmo e acompanhe seu progresso nas trilhas de treinamento.</p>'+(next?'<button class="btn" data-lesson="'+next.id+'">'+icon('play')+(progress.size?'Continuar treinamento':'Começar treinamento')+'</button>':'<a class="btn" href="#catalogo">Revisar módulos</a>')+'</div></section><div class="stats">'+stat('Módulos',state.catalog.length,'book')+stat('Vídeos',lessons.filter(item=>item.type==='video').length,'play')+stat('Conteúdos concluídos',completed(lessons),'check')+'</div>'+catalogSection();
+  return '<section class="hero"><div><span class="eyebrow">Treinamento</span><h1>Controlla Academy</h1><p>Aprenda no seu ritmo e acompanhe seu progresso nas trilhas liberadas para você.</p>'+(next?'<button class="btn" data-lesson="'+next.id+'">'+icon('play')+(progress.size?'Continuar treinamento':'Começar treinamento')+'</button>':'<a class="btn" href="#catalogo">Revisar módulos</a>')+'</div></section><div class="stats">'+stat('Módulos',state.catalog.length,'book')+stat('Vídeos',lessons.filter(item=>item.type==='video').length,'play')+stat('Conteúdos concluídos',completed(lessons),'check')+'</div>'+catalogSection();
 }
 function modulePage(id,query) {
   const group=state.catalog.find(item=>item.id===id);
@@ -85,47 +86,47 @@ function quizPage(id) {
   const start='<a class="btn quiet" href="#modulo/'+id+'">Voltar ao módulo</a><section class="section"><h1 class="page-title">Avaliação do módulo</h1><p class="sub">'+esc(group.title)+'</p>';
   if (!quiz) return start+'<p class="sub" role="status">Carregando avaliação…</p></section>';
   const score=result?'<p class="assessment-result" role="status">'+(result.passed?'Aprovado':'Tente novamente')+' · '+result.score+' de 5 acertos ('+result.score*20+'%)</p>':'';
+  if (quiz.unavailable) return start+'<p class="sub">Este módulo ainda não tem avaliação.</p></section>';
   if (quiz.certified) return start+score+'<p class="sub">Seu certificado de aproveitamento está disponível.</p><div class="actions"><a class="btn" href="/api/certificados/'+id+'" target="_blank" rel="noopener">Abrir certificado</a></div></section>';
   if (!quiz.ready) return start+'<p class="sub">Marque todos os vídeos do módulo como concluídos para liberar a avaliação.</p></section>';
   return start+score+'<p class="sub">Selecione uma alternativa por pergunta. A aprovação exige pelo menos quatro acertos.</p><form class="quiz-form" id="quiz-form" data-module="'+id+'">'+quiz.questions.map((item,index)=>'<fieldset class="panel"><legend>'+esc((index+1)+'. '+item.question)+'</legend>'+item.options.map((option,value)=>'<label><input type="radio" name="q'+index+'" value="'+value+'" required> '+esc(option)+'</label>').join('')+'</fieldset>').join('')+'<button class="btn">Enviar respostas</button></form></section>';
 }
 function myProgress() {
   const recent=[...progress.values()].sort((a,b)=>b.opened_at.localeCompare(a.opened_at)).map(row=>lessons.find(item=>item.id===row.lesson_id)).filter(Boolean);
-  return '<h1 class="page-title">Meu progresso</h1><div class="stats">'+stat('Conteúdos acessados',recent.length,'play')+stat('Conteúdos concluídos',completed(lessons),'check')+stat('Módulos concluídos',state.catalog.filter(group=>completed(group.lessons)===group.lessons.length).length,'book')+'</div><section class="section"><h2>Atividade recente</h2>'+(recent.length?rows(recent):blank('Suas aulas e materiais acessados aparecerão aqui.'))+'</section><section class="section"><h2>Progresso por módulo</h2><div class="grid section">'+cards(state.catalog)+'</div></section>';
+  return '<h1 class="page-title">Meu progresso</h1><div class="stats">'+stat('Conteúdos acessados',recent.length,'play')+stat('Conteúdos concluídos',completed(lessons),'check')+stat('Módulos concluídos',state.catalog.filter(group=>completed(group.lessons)===group.lessons.length).length,'book')+'</div><section class="section"><h2>Atividade recente</h2>'+(recent.length?rows(recent):blank('Suas aulas e materiais acessados aparecerão aqui.'))+'</section><section class="section"><h2>Meus certificados</h2>'+(state.certificates.length?'<div class="rows">'+state.certificates.map(item=>'<a class="row" href="/api/certificados/'+esc(item.module_id)+'" target="_blank" rel="noopener">'+tile('check')+'<span><strong>'+esc(item.title)+'</strong><small>'+esc(item.track)+' · '+item.certified_score*20+'% · '+formatDate(item.certified_at)+'</small></span><span class="pill">Abrir certificado</span></a>').join('')+'</div>':blank('Seus certificados aparecerão aqui quando você for aprovado em uma avaliação.'))+'</section><section class="section"><h2>Progresso por módulo</h2><div class="grid section">'+cards(state.catalog)+'</div></section>';
 }
 function teamRows() {
-  const selection=state.catalog.find(group=>group.id===teamModule);
-  const relevant=selection?.lessons||lessons;
+  const selection=team.catalog.find(group=>group.id===teamModule);
+  const relevant=selection?.lessons||team.catalog.flatMap(group=>group.lessons);
+  const companyName=new Map(team.companies.map(company=>[company.id,company.name]));
   const query=teamPerson.trim().toLocaleLowerCase('pt-BR');
-  const users=team.learners.filter(user=>!query||(user.name+' '+user.email).toLocaleLowerCase('pt-BR').includes(query));
+  const users=team.learners.filter(user=>(!query||(user.name+' '+user.email).toLocaleLowerCase('pt-BR').includes(query))&&(!teamCompany||(user.company_ids||[]).includes(teamCompany)));
   const byUser=Map.groupBy(team.progress,row=>row.user_id);
   return users.map(user=>{
     const valid=new Map((byUser.get(user.id)||[]).map(row=>[row.lesson_id,row]));
     const accessed=relevant.filter(item=>valid.has(item.id));
     const done=accessed.filter(item=>valid.get(item.id).completed_at).length;
     const detail=accessed.length?'<details><summary>Ver conteúdos</summary><ul>'+accessed.map(item=>'<li>'+esc(item.title)+' · '+status(valid.get(item.id))+' · '+formatDate(valid.get(item.id).completed_at||valid.get(item.id).opened_at)+'</li>').join('')+'</ul></details>':'';
-    return '<tr><td><strong>'+esc(user.name)+'</strong><small>'+esc(user.email)+'</small>'+detail+'</td><td>'+formatDate(user.first_access)+'</td><td>'+formatDate(user.last_access)+'</td><td>'+accessed.length+'</td><td>'+done+' / '+relevant.length+'</td></tr>';
-  }).join('')||'<tr><td colspan="5">Nenhum colaborador encontrado.</td></tr>';
+    return '<tr><td><strong>'+esc(user.name)+'</strong><small>'+esc(user.email)+'</small>'+detail+'</td><td>'+esc((user.company_ids||[]).map(id=>companyName.get(id)||id).join(', ')||'—')+'</td><td>'+formatDate(user.first_access)+'</td><td>'+formatDate(user.last_access)+'</td><td>'+accessed.length+'</td><td>'+done+' / '+relevant.length+'</td></tr>';
+  }).join('')||'<tr><td colspan="6">Nenhum usuário encontrado.</td></tr>';
 }
 function teamPage() {
-  if (!state.manager) return blank('O painel está disponível para gestores.');
+  if (!state.manager) return blank('O painel está disponível para administradores.');
   if (!team) return '<p role="status">Carregando acompanhamento…</p>';
-  return '<h1 class="page-title">Painel de gestores</h1><p class="sub">Acompanhe quem acessou o portal e quais conteúdos foram marcados como concluídos.</p><div class="stats">'+stat('Pessoas que acessaram',team.learners.length,'people')+stat('Pessoas com aulas acessadas',new Set(team.progress.map(row=>row.user_id)).size,'play')+stat('Conclusões registradas',team.progress.filter(row=>row.completed_at).length,'check')+'</div><section class="panel section"><h2>Atividade por colaborador</h2><div class="toolbar"><input id="person" type="search" aria-label="Buscar colaborador" placeholder="Buscar nome ou e-mail" value="'+esc(teamPerson)+'"><select id="team-module" aria-label="Filtrar por módulo"><option value="">Todos os módulos</option>'+state.catalog.map(group=>'<option value="'+group.id+'" '+(teamModule===group.id?'selected':'')+'>'+esc(group.title)+'</option>').join('')+'</select></div><div class="table-wrap"><table><thead><tr><th>Colaborador</th><th>Primeiro acesso</th><th>Último acesso</th><th>Conteúdos acessados</th><th>Concluídos</th></tr></thead><tbody id="team-rows">'+teamRows()+'</tbody></table></div></section>'+(state.isOwner?'<section class="panel section"><h2>Permissão de gestão</h2><p class="sub">Adicione o e-mail da conta do gestor. O acesso ao portal é liberado nas configurações de compartilhamento do site.</p><form id="managers"><input required type="email" name="email" aria-label="E-mail do gestor" placeholder="E-mail do gestor"><button class="btn">Adicionar gestor</button></form><div class="roles">'+team.managers.map(email=>'<button class="btn quiet" data-remove="'+esc(email)+'">Remover '+esc(email)+'</button>').join('')+'</div></section>':'');
+  return '<h1 class="page-title">Painel de acompanhamento</h1><p class="sub">Acompanhe quem acessou o portal e quais conteúdos foram marcados como concluídos, por empresa.</p><div class="stats">'+stat('Pessoas que acessaram',team.learners.length,'people')+stat('Pessoas com aulas acessadas',new Set(team.progress.map(row=>row.user_id)).size,'play')+stat('Conclusões registradas',team.progress.filter(row=>row.completed_at).length,'check')+'</div><section class="panel section"><h2>Atividade por usuário</h2><div class="toolbar"><input id="person" type="search" aria-label="Buscar usuário" placeholder="Buscar nome ou e-mail" value="'+esc(teamPerson)+'"><select id="team-company" aria-label="Filtrar por empresa"><option value="">Todas as empresas</option>'+team.companies.map(company=>'<option value="'+esc(company.id)+'" '+(teamCompany===company.id?'selected':'')+'>'+esc(company.name)+'</option>').join('')+'</select><select id="team-module" aria-label="Filtrar por módulo"><option value="">Todos os módulos</option>'+team.catalog.map(group=>'<option value="'+group.id+'" '+(teamModule===group.id?'selected':'')+'>'+esc(group.title)+'</option>').join('')+'</select></div><div class="table-wrap"><table><thead><tr><th>Usuário</th><th>Empresas</th><th>Primeiro acesso</th><th>Último acesso</th><th>Conteúdos acessados</th><th>Concluídos</th></tr></thead><tbody id="team-rows">'+teamRows()+'</tbody></table></div></section>';
 }
 function render() {
   const [page,query]=route().split('?');
   const active=(page.startsWith('modulo/')||page.startsWith('avaliacao/'))?'catalogo':page;
   const links=[['inicio','Início','home'],['catalogo','Treinamentos','book'],['progresso','Meu progresso','chart']];
-  if (state.manager) links.push(['gestao','Painel de gestores','people']);
-  if (state.setup) links.push(['ativar','Ativar gestão','people']);
+  if (state.manager) links.push(['gestao','Painel','people']);
   nav.innerHTML=links.map(([id,label,symbol])=>'<a href="#'+id+'" '+(id===active?'aria-current="page"':'')+'>'+icon(symbol)+esc(label)+'</a>').join('');
   let body;
-  if(page==='catalogo') body='<h1 class="page-title">Treinamentos</h1><p class="sub">Encontre aulas e materiais do SAP Business One.</p>'+catalogSection();
+  if(page==='catalogo') body='<h1 class="page-title">Treinamentos</h1><p class="sub">Encontre aulas e materiais das suas trilhas.</p>'+catalogSection();
   else if(page.startsWith('modulo/')) body=modulePage(page.split('/')[1],new URLSearchParams(query).get('q'));
   else if(page.startsWith('avaliacao/')) body=quizPage(page.split('/')[1]);
   else if(page==='progresso') body=myProgress();
   else if(page==='gestao') body=teamPage();
-  else if(page==='ativar' && state.setup) body='<h1 class="page-title">Ativar gestão</h1><section class="panel section"><p>Use o código de ativação para vincular a administração do portal à sua conta.</p><form id="setup"><input required type="password" name="code" autocomplete="off" aria-label="Código de ativação" placeholder="Código de ativação"><button class="btn">Ativar gestão</button></form></section>';
   else body=home();
   main.innerHTML='<p class="crumb">Controlla Group / Portal de treinamento</p>'+body;
   updateCards();
@@ -192,17 +193,11 @@ main.addEventListener('input',event=>{
 main.addEventListener('change',event=>{
   if(event.target.id==='track'){track=event.target.value;updateCards();}
   if(event.target.id==='team-module'){teamModule=event.target.value;document.querySelector('#team-rows').innerHTML=teamRows();}
+  if(event.target.id==='team-company'){teamCompany=event.target.value;document.querySelector('#team-rows').innerHTML=teamRows();}
 });
-async function changeManager(email,action) {
-  await api('managers',{email,action});
-  team=await api('team');render();
-  flash(action==='add'?'Permissão de gestão registrada.':'Permissão de gestão removida.');
-}
 main.addEventListener('click',async event=>{
   const lesson=event.target.closest('[data-lesson]');
-  const manager=event.target.closest('[data-remove]');
   if(lesson)await openLesson(lesson.dataset.lesson);
-  if(manager){manager.disabled=true;try{await changeManager(manager.dataset.remove,'remove');}catch(error){manager.disabled=false;flash(error.message);}}
 });
 main.addEventListener('submit',async event=>{
   event.preventDefault();
@@ -219,8 +214,6 @@ main.addEventListener('submit',async event=>{
         main.querySelector('.assessment-result')?.scrollIntoView({block:'center'});
       }
     }
-    if(form.id==='setup'){await api('setup',{code:fields.get('code').trim()});await load();location.hash='gestao';}
-    if(form.id==='managers')await changeManager(fields.get('email'),'add');
   } catch(error){flash(error.message);}
   finally {submit.disabled=false;}
 });

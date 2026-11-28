@@ -11,3 +11,6 @@
 @media(max-width:720px){.account{display:flex;margin-top:12px;padding-top:8px}.account form{display:inline-flex;margin:6px 0 0}}
 
 .quiz-form{display:grid;gap:16px;max-width:760px}.quiz-form fieldset{min-width:0;margin:0}.quiz-form legend{font-weight:700;padding:0 8px}.quiz-form label{display:flex;align-items:center;gap:9px;min-height:36px}.quiz-form input{min-height:0;accent-color:#04155d}.quiz-form button{justify-self:start}.assessment-result{font-weight:700;margin:18px 0;color:#04155d}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
+.chips em{font-style:normal;font-size:.75rem;color:#04155d;background:#e8edfb;border:1px solid #cfd8f3;padding:2px 8px;border-radius:999px}
+a.row{text-decoration:none}

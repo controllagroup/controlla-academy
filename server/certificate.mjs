@@ -49,11 +49,11 @@ h2{margin:2mm 0 0;max-width:210mm;font-size:12mm;line-height:1.15;font-weight:50
 .text strong{color:#04155d}
 .score{margin:4mm 0 0;font-size:4.4mm;font-weight:700;color:#04155d}
 .score span{font-weight:400;color:#505d78}
-footer{margin-top:auto;width:100%;display:grid;grid-template-columns:1fr auto 1fr;align-items:end;gap:8mm;font-size:3.2mm;color:#505d78}
-footer .left{text-align:left}footer .right{text-align:right;overflow-wrap:anywhere}
-footer strong{display:block;color:#040b2d;font-size:3.6mm}
+footer{margin-top:auto;display:flex;flex-direction:column;align-items:center;gap:1.5mm;font-size:3.3mm;color:#505d78}
+footer strong{color:#040b2d}
 .seal{display:block;width:20mm;height:20mm}
-.brand{text-transform:uppercase;margin:3mm 0 0;font-size:3mm;letter-spacing:.8mm;color:#04155d;font-weight:500}
+.ident{margin:1mm 0 0;font-size:2.8mm;color:#505d78;overflow-wrap:anywhere}
+.brand{text-transform:uppercase;margin:2mm 0 0;font-size:3mm;letter-spacing:.8mm;color:#04155d;font-weight:500}
 .hint{max-width:297mm;margin:0 auto 16px;text-align:center;font-size:.9rem;color:#505d78}
 @media print{body{background:#fff}.sheet{margin:0;box-shadow:none;break-inside:avoid}.hint{display:none}}
 `;
@@ -74,9 +74,9 @@ export function certificateHtml({ name, moduleTitle, trackTitle, score, issuedAt
     '<p class="text">concluiu com êxito o módulo <strong>' + escapeHtml(moduleTitle) + '</strong>' +
     (trackTitle ? ' da trilha <strong>' + escapeHtml(trackTitle) + '</strong>' : '') + '.</p>' +
     '<p class="score">Aproveitamento de ' + percent + '% <span>· ' + Number(score) + ' de 5 acertos</span></p>' +
-    '<footer><div class="left"><strong>Emitido em</strong>' + escapeHtml(date) + '</div>' + seal +
-    '<div class="right"><strong>Identificador</strong>' + escapeHtml(certificateId) + '</div></footer>' +
+    '<footer>' + seal + '<p><strong>Emitido em</strong> ' + escapeHtml(date) + '</p></footer>' +
     '<p class="brand">Controlla Group</p>' +
+    '<p class="ident">Identificador ' + escapeHtml(certificateId) + '</p>' +
     '</div></main>' +
     '<p class="hint">Use a opção Imprimir do navegador (Ctrl+P) e escolha "Salvar como PDF", em A4 paisagem.</p>' +
     '</body></html>';
