@@ -1,46 +1,83 @@
 # Controlla Academy
 
-Portal interno de treinamento SAP Business One com 18 módulos, avaliações de cinco perguntas, acompanhamento de progresso e certificados a partir de 80%. A aplicação usa Firebase Authentication para login e redefinição de senha e Firestore em `southamerica-east1` para armazenar contas e progresso.
+Plataforma de treinamento da Controlla para a equipe interna e para clientes. A Controlla cadastra **empresas**, **trilhas** (módulos e aulas) e **usuários**, e libera cada trilha para as empresas que podem vê-la. O usuário entra e vê apenas as trilhas liberadas às empresas dele. Cada módulo pode ter avaliação de cinco perguntas e certificado a partir de 80%.
+
+A aplicação usa Firebase Authentication (login e redefinição de senha) e Firestore em `southamerica-east1` (dados), e roda na Vercel.
+
+## Como funciona
+
+| Conceito | Regra |
+| --- | --- |
+| **Empresa** | Tipo `interna` (Controlla) ou `externa` (cliente). Pode ser desativada. |
+| **Trilha** | Classificação `interna`, `externa` ou `mista`. Contém módulos, que contêm aulas (vídeo do YouTube ou material do Drive). |
+| **Liberação** | Trilha → empresa. Trilha `interna` só pode ser liberada a empresa `interna`; `externa` e `mista` a qualquer empresa. |
+| **Usuário** | Papel `admin` (Controlla, faz tudo) ou `usuario`. Pode pertencer a **várias empresas** e vê as trilhas de todas elas, com o nome da empresa em cada módulo. |
+| **Cliente** | Não administra nada, nem os próprios usuários. Não existe gestor de cliente. |
+| **Histórico** | Certificados, avaliações e progresso continuam acessíveis ao usuário mesmo que a trilha seja ocultada. |
+| **Nada é apagado** | Empresas, trilhas, módulos, aulas e usuários só são desativados. |
+
+Os papéis antigos `gestor` e `colaborador` continuam sendo aceitos (`gestor` = `admin`).
+
+## Telas do administrador
+
+**Empresas**, **Usuários**, **Trilhas** (trilha → módulo → aula), **Liberações** e **Painel** (acompanhamento por empresa e módulo). Módulos criados pelas telas ainda não têm avaliação nem certificado; as avaliações dos módulos importados continuam valendo.
 
 ## Preparar o Firebase
 
 1. No projeto `controlla-academy`, habilite **Authentication > Provedores de acesso > E-mail/senha**.
-2. Em **Configurações do projeto**, crie um app Web e copie a **chave da API da Web** (`apiKey`). Cadastre-a no ambiente como `FIREBASE_API_KEY`.
-3. Em **Contas de serviço**, gere uma chave do Firebase Admin SDK. Mantenha o JSON privado e configure-o como `FIREBASE_SERVICE_ACCOUNT_JSON` no ambiente. Nunca o envie por chat, e-mail nem o inclua no repositório.
+2. Em **Configurações do projeto**, crie um app Web e copie a **chave da API da Web** (`apiKey`) para `FIREBASE_API_KEY`.
+3. Em **Contas de serviço**, gere uma chave do Firebase Admin SDK e configure o JSON como `FIREBASE_SERVICE_ACCOUNT_JSON`. Nunca o envie por chat, e-mail nem o inclua no repositório.
 4. Publique `firestore.rules`. As regras bloqueiam leitura e gravação diretas pelo navegador; o backend usa o Admin SDK.
-5. O aplicativo usa `accounts/{uid}`, `learners/{uid}`, subcoleções `progress` e `assessments`, além de `rateLimits`. Configure a expiração TTL para `rateLimits.expires_at`.
-
-O Firestore cria coleções e documentos quando recebe a primeira gravação; não há tabelas nem uma migração de schema. Para liberar login, cada usuário deve ter `accounts/{uid}` com os campos `email`, `name`, `role` (`colaborador` ou `gestor`) e `updated_at`. O portal cria `learners/{uid}` no primeiro acesso e as subcoleções de progresso e avaliações conforme a pessoa usa os módulos.
+5. Coleções usadas: `accounts/{uid}`, `companies`, `tracks`, `modules`, `meta`, `learners/{uid}` (com `progress` e `assessments`) e `rateLimits`. Configure a expiração TTL em `rateLimits.expires_at`.
 
 ## Configurar a Vercel
 
-O projeto Vercel `controlla-academy` já foi criado. Configure as variáveis abaixo em **Settings > Environment Variables**, nos ambientes Preview e Production:
+Variáveis em **Settings > Environment Variables** (Production e, se usar, Preview):
 
 | Variável | Valor |
 | --- | --- |
-| `FIREBASE_PROJECT_ID` | `controlla-academy` (já incluída no projeto) |
+| `FIREBASE_PROJECT_ID` | `controlla-academy` |
 | `FIREBASE_API_KEY` | Chave da API Web do Firebase |
-| `FIREBASE_SERVICE_ACCOUNT_JSON` | JSON integral da chave de serviço do Firebase Admin SDK; marcar como Sensitive |
+| `FIREBASE_SERVICE_ACCOUNT_JSON` | JSON integral da chave de serviço (marcar como Sensitive) |
 
-A implantação usa Node.js 24, executa `npm ci`, compila os arquivos do site e encaminha as rotas à função `api/handler.mjs`. Após alterar variáveis, crie uma nova implantação.
+A implantação usa Node.js 24, roda `npm ci`, compila os arquivos do site e encaminha as rotas à função `api/handler.mjs`. Cada push na `main` gera um deploy de produção. Após alterar variáveis, faça um novo deploy.
 
-## Criar ou promover contas
+## Primeiro uso após a publicação: importar o catálogo atual
 
-Não há cadastro público. Uma pessoa administradora cria/libera contas pelo comando abaixo, executado localmente com acesso ao projeto Firebase:
+Enquanto o catálogo não for importado, o portal continua funcionando como antes (todos veem as mesmas trilhas). Para ativar o novo modelo:
+
+1. Entre no portal com uma conta administradora (papel `admin` ou `gestor`).
+2. Abra **Empresas** (ou **Liberações**) e use **Importar catálogo atual**. Há também **Simular**, que mostra o que seria feito sem gravar nada.
+
+A importação só acrescenta dados e pode ser repetida: cria a empresa **Controlla** (interna), a trilha **SAP Business One** (interna, com os 18 módulos e as aulas atuais, mantendo os mesmos ids) e vincula à Controlla as contas existentes. O papel das contas não é alterado.
+
+## Cadastrar empresas, trilhas e usuários
+
+Use as telas do administrador. Depois de cadastrar um usuário, a pessoa usa **Criar ou redefinir senha** na tela de login para definir a senha.
+
+Também é possível criar um usuário pelo terminal, localmente, com o `.env` preenchido:
 
 ```sh
 npm ci
-npm run build
-npm run conta -- pessoa@controllagroup.com "Nome da Pessoa" colaborador
-npm run conta -- gestor@controllagroup.com "Nome do Gestor" gestor
+npm run conta -- pessoa@empresa.com "Nome da Pessoa" usuario controlla
+npm run conta -- admin@controllagroup.com "Nome do Admin" admin controlla
 ```
 
-O comando cria o usuário no Firebase Authentication sem senha e grava seu papel em `accounts/{uid}`. A pessoa usa **Criar ou redefinir senha** no portal para receber do Firebase o link de criação de senha. Conceda o papel `gestor` apenas a quem deve consultar o acompanhamento da equipe.
+O último argumento é opcional e aceita várias empresas separadas por vírgula.
 
-## Acesso e domínio
+## Desenvolvimento
 
-O projeto Vercel está protegido pelo SSO da equipe. Para colaboradores sem conta Vercel, use um domínio próprio validado no projeto ou solicite a alteração da proteção de acesso do projeto. O login do aplicativo continua exigindo uma conta liberada no Firebase.
+```sh
+npm test      # testes automáticos (node:test, Firestore falso em memória)
+npm run dev   # http://localhost:3100/?as=admin  (também: controlla, duas, sem)
+```
 
-## Migração e validação
+`npm run dev` usa dados de exemplo em memória, sem Firebase nem credenciais, e serve apenas em `localhost`.
 
-A implantação na Vercel não importa automaticamente os usuários ou dados da versão local para Windows. Antes da entrada em produção, cadastre as contas e faça a validação funcional de login, reset por e-mail, progresso, avaliações, painel do gestor e certificados. Se a versão Windows já tiver dados de uso, exporte e valide o mapeamento antes da migração.
+## Certificado
+
+Layout A4 paisagem com a identidade da Controlla (logo, faixas azul-marinho e verde, fundo, moldura e selo). Para gerar PDF, abra o certificado e use Imprimir > Salvar como PDF, em A4 paisagem.
+
+## Limites desta etapa
+
+Não há gestor de cliente, cadastro público, pagamento, nem medição do tempo real assistido e da velocidade dos vídeos. Isso está previsto para as próximas etapas (tempo assistido; painéis por empresa e trilha com exportação).
