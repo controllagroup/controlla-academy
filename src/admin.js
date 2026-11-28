@@ -161,7 +161,7 @@ function usersPage(params) {
         <p class="sub" style="margin:0;">Cadastre quem pode acessar a plataforma, atribua os níveis de permissão e vincule cada profissional às suas empresas.</p>
       </div>
       <div>
-        <a class="btn" href="#novo-usuario-painel" onclick="document.querySelector('#novo-usuario-painel')?.scrollIntoView({behavior:'smooth'});return false;">+ Novo usuário</a>
+        <button type="button" class="btn" data-scroll="novo-usuario-painel">+ Novo usuário</button>
       </div>
     </div>
     ${statsHeader}
@@ -266,7 +266,7 @@ function tracksPage(params) {
           <p class="sub" style="margin:0;">Organize o catálogo em trilhas temáticas, defina o público e vincule os cursos aos seus respectivos caminhos de formação.</p>
         </div>
         <div>
-          <a class="btn" href="#trilhas-nova" onclick="document.querySelector('#nova-trilha-painel')?.scrollIntoView({behavior:'smooth'});return false;">+ Nova trilha</a>
+          <button type="button" class="btn" data-scroll="nova-trilha-painel">+ Nova trilha</button>
         </div>
       </div>
       ${statsHeader}
@@ -844,6 +844,11 @@ function onAdminInput(event) {
 export function initAdmin(context) {
   ctx = context;
   ctx.main.addEventListener('submit', onSubmit);
+  // A política de segurança do site bloqueia onclick dentro do HTML; a rolagem até o formulário é feita aqui.
+  ctx.main.addEventListener('click', event => {
+    const target = event.target.closest('[data-scroll]');
+    if (target) ctx.main.querySelector('#' + target.dataset.scroll)?.scrollIntoView({ behavior: 'smooth' });
+  });
   ctx.main.addEventListener('change', onTreeChange);
   ctx.main.addEventListener('change', async event => { // arquivo CSV: o texto vai para a caixa, onde dá para conferir e corrigir
     if (event.target.id !== 'bulk-file' || !event.target.files?.[0]) return;

@@ -344,7 +344,7 @@ function home() {
           const tDoneLessons = tModules.reduce((s, g) => s + completed(g.lessons), 0);
           const tPct = tTotalLessons ? Math.round(100 * tDoneLessons / tTotalLessons) : 0;
           return `
-            <a href="#catalogo" onclick="track='${esc(tName)}';render();return false;" class="card" style="text-decoration:none;padding:1.25rem;border-radius:12px;display:flex;flex-direction:column;justify-content:space-between;min-height:140px;">
+            <a href="#catalogo" data-track-card="${esc(tName)}" class="card" style="text-decoration:none;padding:1.25rem;border-radius:12px;display:flex;flex-direction:column;justify-content:space-between;min-height:140px;">
               <div>
                 <span class="pill" style="background:#e0f2fe;color:#0369a1;font-size:0.75rem;font-weight:600;margin-bottom:0.5rem;">Trilha</span>
                 <h3 style="margin:0.4rem 0 0.25rem 0;font-size:1.1rem;color:var(--brand-navy,#040b2d);">${esc(tName)}</h3>
@@ -1116,6 +1116,13 @@ main.addEventListener('change', event => {
   }
 });
 main.addEventListener('click', async event => {
+  const trackCard = event.target.closest('[data-track-card]');
+  if (trackCard) { // filtra o catálogo pela trilha escolhida (sem onclick no HTML: a política de segurança bloqueia)
+    event.preventDefault();
+    track = trackCard.dataset.trackCard;
+    if (route() === 'catalogo') render(); else location.hash = '#catalogo';
+    return;
+  }
   const begin = event.target.closest('#start-assessment');
   if (begin) {
     const id = begin.dataset.module;

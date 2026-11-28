@@ -17,3 +17,7 @@ test('admin.js mantém os campos de tempo de resposta enviados ao servidor', () 
     assert.ok(admin.includes(part), part);
   }
 });
+
+test('sem onclick/onchange dentro do HTML: a política de segurança (CSP) bloqueia scripts inline', () => {
+  for (const [name, source] of [['app.js', app], ['admin.js', admin]]) assert.equal(/\son(click|change|input|submit)=/.test(source), false, name);
+});

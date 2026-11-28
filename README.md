@@ -45,6 +45,14 @@ Depois de **concluir** o vídeo (assistido ou marcado como concluído) a pessoa 
 
 **Tempo de resposta:** na aula (quiz do vídeo) e no treinamento (avaliação final) há o campo de minutos, de 1 a 180; vazio ou 0 = sem limite. Com tempo, as perguntas só chegam quando a pessoa clica em *Começar*; o relógio é do servidor (tolerância de 15 s) e, quando acaba, o navegador envia o que foi marcado (em branco conta como erro). A avaliação final só aparece quando todos os vídeos do treinamento estão concluídos.
 
+## Retomar, prazos e cadastro em lote
+
+**Retomar de onde parou:** o vídeo volta ao ponto em que a pessoa saiu (exceto nos primeiros 10 s e nos últimos 15 s) e o botão *Continuar* abre a aula aberta mais recentemente que ainda não foi concluída.
+
+**Prazos:** em **Liberações**, dentro de cada trilha liberada, o administrador define o prazo (data) por empresa. O aluno vê o prazo nos cartões, no treinamento e num aviso na tela inicial; se a pessoa está em mais de uma empresa, vale o prazo mais próximo. No **Painel → Prazos e atrasos** ficam os atrasados primeiro, com exportação em CSV. A data de hoje é a de Brasília.
+
+**Cadastro em lote:** em **Usuários → Cadastrar vários usuários de uma vez**, cole ou carregue um CSV com *nome;e-mail* (até 100 por vez) e marque as empresas. Use *Conferir a lista* para ver o que aconteceria sem gravar nada. Todos entram como aluno; quem já existe só ganha as empresas novas; só as pessoas novas recebem o convite por e-mail.
+
 ## Convites por e-mail
 
 Ao cadastrar um usuário novo, o portal envia o e-mail de definição de senha do Firebase; há também **Reenviar convite** (3 por 30 minutos por e-mail). Para personalizar o texto: Console Firebase > Authentication > Modelos > Redefinição de senha.
