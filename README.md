@@ -39,6 +39,12 @@ Em **Trilhas → módulo → Avaliação do módulo** o administrador cadastra a
 
 O certificado traz o endereço `/verificar/{identificador}`, uma página **pública** que confirma nome, módulo, trilha, aproveitamento e data (sem e-mail). **O nome impresso é o da data da aprovação** (o cadastro público mostra o mesmo): peça às pessoas que corrijam o nome em Meu perfil antes da avaliação. Para atualizar certificados já emitidos depois de corrigir um nome, use **Usuários → Atualizar nome nos certificados**. Certificados antigos entram no cadastro público ao aplicar a importação (Manutenção do catálogo).
 
+## Nota, quiz do vídeo e tempo de resposta
+
+Depois de **concluir** o vídeo (assistido ou marcado como concluído) a pessoa vê a nota de 1 a 5 estrelas e o quiz daquele vídeo; antes disso o quiz nem aparece. O administrador cadastra as perguntas em **Cadastro de treinamentos → aula** (até 10 por vídeo) e acompanha nota média e acerto no **Painel → Qualidade dos vídeos**.
+
+**Tempo de resposta:** na aula (quiz do vídeo) e no treinamento (avaliação final) há o campo de minutos, de 1 a 180; vazio ou 0 = sem limite. Com tempo, as perguntas só chegam quando a pessoa clica em *Começar*; o relógio é do servidor (tolerância de 15 s) e, quando acaba, o navegador envia o que foi marcado (em branco conta como erro). A avaliação final só aparece quando todos os vídeos do treinamento estão concluídos.
+
 ## Convites por e-mail
 
 Ao cadastrar um usuário novo, o portal envia o e-mail de definição de senha do Firebase; há também **Reenviar convite** (3 por 30 minutos por e-mail). Para personalizar o texto: Console Firebase > Authentication > Modelos > Redefinição de senha.
