@@ -107,6 +107,17 @@ O banco de perguntas (`questions.txt`) continua embutido no build, por id de mó
 - Papéis armazenados como `admin|usuario`, aceitando `gestor|colaborador` antigos.
 - Leitura de trilhas/módulos com cache curto (cerca de 60 s) na função, para não ler o banco inteiro a cada requisição; o cache é invalidado quando o administrador salva.
 
+## Decisões adicionais após a revisão (calls minhas, a conferir)
+
+1. **Administrador e visibilidade.** Nas telas de administração o `admin` não passa pelo filtro de empresa: vê todas as empresas, usuários, trilhas (inclusive inativas e não liberadas) e o painel de equipe lista todos os usuários. Na área de aprendizado ele é um usuário comum: vê as trilhas liberadas às empresas dele. Uma única função decide a visibilidade; as rotas de administração usam outra, explícita.
+2. **Histórico preservado.** Certificados emitidos, avaliações e progresso continuam acessíveis ao próprio usuário mesmo se a trilha for desativada, desliberada, reclassificada ou se ele sair da empresa; a rota de certificado é exceção à regra de visibilidade e "Meu progresso" mostra esse histórico. Atividade nova (abrir aula, marcar, responder avaliação) exige a trilha visível.
+3. **Progresso é por usuário.** Se duas empresas do usuário receberam a mesma trilha, ela aparece uma vez, com os nomes das duas empresas, e usa um só registro de progresso.
+4. **Cache só de conteúdo.** O cache de ~60 s guarda apenas trilhas e módulos. Contas e empresas (vínculos e liberações) são lidas ao vivo, então remover acesso vale na hora. Uma edição de conteúdo (por exemplo, um link) pode levar até 60 s para aparecer em outras instâncias; isso é aceito, sem promessa de invalidação global.
+5. **Edição de aulas e módulos.** Nunca se apaga; só desativa ou reordena. Ids novos são gerados pelo sistema (formato `[a-z0-9-]+`, a partir do título mais sufixo aleatório) e são imutáveis. O percentual de conclusão conta apenas aulas ativas.
+6. **Usuários e Firebase Auth.** Desativar usuário desativa a conta no Firebase Authentication, revoga as sessões e marca `active=false` em `accounts`; o servidor também confere o campo a cada requisição. Cadastrar um e-mail que já existe atualiza a conta e soma as empresas, sem duplicar. Um administrador não pode rebaixar a si mesmo nem desativar o último administrador.
+7. **Ordem segura de lançamento.** (a) Backup do Firestore; (b) rodar a migração com `--simular` (mostra o que faria) e depois de verdade; ela é só aditiva: acrescenta `company_ids`, cria empresa/trilhas/módulos e **não altera** `role`; (c) só então publicar o código novo, que aceita `gestor|colaborador` e `admin|usuario`. Assim nenhum usuário atual fica sem acesso entre a migração e o deploy. O `catalog.json` permanece no repositório como fonte da importação.
+8. **Tipos de aula** são os do catálogo atual: `video` (YouTube, com id de 11 caracteres) e `material` (Google Drive, sem vídeo). Hoje: 252 vídeos e 1 material. Nada além disso nesta etapa.
+
 ## O que fica para quem construir
 
 Formato exato das telas, divisão em arquivos, nomes de rotas, estratégia de testes e ordem de implementação.
